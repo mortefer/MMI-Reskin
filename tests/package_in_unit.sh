@@ -105,8 +105,34 @@ ssh)
     echo hang > /tmp/how; shown; ok "stop a hanging one" MMIRESKIN_STOPPED "`sh $D/stop.sh`"; over; ok "picture back" "76 0" "`cat /tmp/ctx` `programs`"
     shown; ok "uninstall over SSH while it hangs" MMIRESKIN_REMOVED "`sh $D/uninstall.sh | tail -1`"; ok "picture back" 76 "`cat /tmp/ctx`"
     N=0; while [ $N -lt 60 ]; do sleep 1; N=`expr $N + 1`; done; same "after it"; ok "nothing left in /tmp" 0 "`ls /tmp | grep -c '^mmi-reskin'`"
-    inst; : > /tmp/mount_fails; ok "unit stays read-only: it says so" MMIRESKIN_REMOVE_FAILED "`sh $D/uninstall.sh | tail -1`"; rm /tmp/mount_fails
+    inst; : > /tmp/mount_fails; cp $D/uninstall.sh /tmp/u.sh; ok "unit cannot be written: it says so" 1 "`sh $D/uninstall.sh | grep -c "Could not make"`"; rm /tmp/mount_fails; inst
     ok "uninstall over SSH" MMIRESKIN_REMOVED "`sh $D/uninstall.sh | tail -1`"; same "after it"
+    ;;
+broken)
+    # Whatever is wrong with the copy on the unit, each way takes all of it off.
+    # c: what is broken; w: ssh = its own script, card = the card's, hand = the line in the README.
+    for w in ssh card hand; do for c in whole nocommon nostop garbage half empty hanging; do
+        inst
+        case $c in
+        nocommon) rm $D/common.sh ;;
+        nostop) rm $D/stop.sh $D/common.sh $D/mmi3d ;;
+        garbage) for f in common.sh stop.sh run.sh; do echo 'if ((( "' > $D/$f; done ;;
+        half) mkdir $D.new; cp $D/mmi3d $D.new/; rm $D/version.txt $D/files.lst ;;
+        empty) mkdir $D.new; rm /eso/hmi/engdefs/mmi-reskin.esd ;;
+        hanging) echo hang > /tmp/how; shown ;;
+        esac
+        case $w in
+        ssh) R=`sh $D/uninstall.sh 2>/dev/null | tail -1` ;;
+        card) : > $K/UNINSTALL; R=`upd` ;;
+        hand) rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; R=MMIRESKIN_REMOVED
+            # Without its files a hanging test is ended by its own guard; the fake has none.
+            for p in /proc/[0-9]*; do case "`/simtools/tr '\000' ' ' < $p/cmdline 2>/dev/null`" in *mmi3d*) kill -9 ${p#/proc/} ;; esac; done ;;
+        esac
+        tree > /tmp/now
+        ok "$w, $c: removed, unit as before" "MMIRESKIN_REMOVED `cat /tmp/stock`" "$R `cat /tmp/now`"
+        if [ $w != hand ]; then ok "$w, $c: picture back" 76 "`cat /tmp/ctx`"; fi
+        if [ -f $T.busy ]; then sleep 1; rm -f $T.busy; fi
+    done; done
     ;;
 esac
 echo "$PART: failures $F"

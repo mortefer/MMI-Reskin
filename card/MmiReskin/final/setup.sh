@@ -16,23 +16,23 @@ bytes() { wc -c < "$1" | sed 's/ //g'; }
 
 # Everything off again, by the files of this card, whatever is on the unit.
 remove() {
-    [ -n "$CARD" ] || return 1
-    if [ -f $DIR/stop.sh ]; then sh $DIR/stop.sh > /dev/null 2>&1; fi
-    mount -uw /mnt/app || { echo "Could not make /mnt/app writable."; return 1; }
-    rm -rf /mnt/app/mmi-reskin
-    rm -f $ESD
-    sync
-    mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after the restart."
-    [ ! -d $DIR ] && [ ! -f $ESD ]
+    # The card's own copy: the one on the unit may be broken.
+    sh "$PKG/unit/uninstall.sh" > "$PKG/remove.tmp" 2>&1
+    cat "$PKG/remove.tmp"
+    grep MMIRESKIN_REMOVED "$PKG/remove.tmp" > /dev/null
+    GONE=$?
+    rm -f "$PKG/remove.tmp"
+    return $GONE
 }
 
 install() {
     TRAIN=`grep "Current train" /net/rcc/dev/shmem/version.txt 2>/dev/null`
     echo "$TRAIN"
-    case "$TRAIN" in
-        *MHI2_ER_AU57x_K3663*) ;;
-        *) echo "This test build is for MHI2_ER_AU57x_K3663 only."; return 1 ;;
-    esac
+    FITS=
+    while read -r T; do
+        case "$TRAIN" in *"$T"*) FITS=yes ;; esac
+    done < "$PKG/unit/trains.txt"
+    if [ -z "$FITS" ]; then echo "This test build is only for: `cat "$PKG/unit/trains.txt"`"; return 1; fi
     if [ ! -f /eso/content.kzb ] && [ ! -f /mnt/app/eso/content.kzb ]; then echo "The unit's 3D file is missing."; return 1; fi
     if [ ! -f /eso/bin/apps/dmdt ]; then echo "The unit's screen tool is missing."; return 1; fi
     # The whole package must be readable before anything is written.
@@ -45,7 +45,7 @@ install() {
 
     if [ -f $DIR/stop.sh ]; then sh $DIR/stop.sh > /dev/null 2>&1; fi
     mount -uw /mnt/app || { echo "Could not make /mnt/app writable."; return 1; }
-    rm -rf /mnt/app/mmi-reskin
+    rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new
     mkdir -p $DIR || { echo "Could not make $DIR."; return 1; }
     while read -r NAME SIZE; do
         if ! cp "$PKG/unit/$NAME" "$DIR/$NAME" || [ "`bytes "$DIR/$NAME"`" != "$SIZE" ]; then echo "$NAME did not arrive whole."; return 1; fi
@@ -65,7 +65,7 @@ install() {
         if [ -f "$F" ]; then DO=remove; fi
     done
     if [ $DO = remove ]; then
-        if remove; then echo MMIRESKIN_REMOVED; else echo MMIRESKIN_FAILED; fi
+        if remove; then :; else echo MMIRESKIN_FAILED; fi
     elif install; then
         echo MMIRESKIN_INSTALLED
     else

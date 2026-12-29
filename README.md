@@ -33,6 +33,10 @@ usual, and a restart. `MmiReskin/result.txt` on the card says how it went.
 It ends by itself after about a minute; a guard ends it when it hangs. The
 result is also on the card, in `MmiReskin/results/`.
 
+**With the phone app**: a private build of MIB2 Companion (0.8.2-reskin1) takes
+this same zip and installs, runs, stops and removes it over the car's Wi-Fi: no
+card, no `metainfo2.txt` to swap and no restart.
+
 **Bring the picture back at once**:
 
     ssh mib 'sh /mnt/app/mmi-reskin/stop.sh'
@@ -43,7 +47,7 @@ Nothing starts by itself, so a restart of the unit always ends it too.
 
     ssh mib 'sh /mnt/app/mmi-reskin/uninstall.sh'
     # by hand, should the script be missing:
-    ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; mount -ur /mnt/app'
+    ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; mount -ur /mnt/app'
 
 or green menu, MmiReskin, 4; or put an empty file named `UNINSTALL` in the
 `MmiReskin` folder on the card and run the software update again.
@@ -56,8 +60,12 @@ What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
 - Nothing of Audi's goes in here: no 3D files, pictures, fonts, jars or
   decompiled code. The program reads the car from the unit's own
   `/eso/content.kzb`, in the car.
-- Every package can be removed three ways: in the green menu, with the card,
-  and with one SSH command.
+- Everything can be removed, also when it is broken: in the green menu, with
+  the card, with one SSH command and from the phone app. After it the unit is
+  byte for byte as before; `tests/package.sh` checks that for whole and for
+  broken copies, and every new version has to pass it.
+- Nothing of the unit's own is changed in place, and nothing starts by itself
+  that a restart, SSH or the card cannot get rid of.
 
 ## Building and checking
 
