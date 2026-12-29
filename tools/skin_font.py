@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Makes the two fonts of the inner screens from Roboto:  tools/skin_font.py <folder with Roboto-*.ttf> <out folder>
 
-The interface finds a font by its name, so they get names of their own. Line
+The interface finds a font by its name, so they get names of their own. Bold
+has to have the word Bold in name 2: the unit's library takes a font only when
+name and kind are both the ones asked for (0.17 to 0.19 did not have it). Line
 height as the stock font has it, so that no text moves up or down. Characters
 the interface has and Roboto lacks (arrows, squares) are drawn here.
 """
@@ -48,7 +50,7 @@ for weight, name in (("Regular", "MMI Reskin"), ("Medium", "MMI Reskin Bold")):
     bold = name.endswith("Bold")            # marked as Audi's two are: asked for bold, the unit makes one that is not marked so bolder itself
     f["head"].macStyle, x.fsSelection, x.usWeightClass = (65, 0x20, 700) if bold else (64, 0x40, 400)
     n = f["name"]; n.names = []
-    for i, t in ((0, "Based on Roboto, Copyright 2011 Google Inc., Apache License 2.0"), (1, name), (2, "Regular"), (3, f"{name} 1"), (4, name), (5, "Version 1.0"), (6, name.replace(" ", "-")), (13, "Apache License 2.0")):
+    for i, t in ((0, "Based on Roboto, Copyright 2011 Google Inc., Apache License 2.0"), (1, name), (2, "Bold" if bold else "Regular"), (3, f"{name} 1"), (4, name), (5, "Version 1.0"), (6, name.replace(" ", "-")), (13, "Apache License 2.0")):
         n.setName(t, i, 3, 1, 0x409); n.setName(t, i, 1, 0, 0)
     for t in ("DSIG", "LTSH", "VDMX", "hdmx", "gasp"):
         if t in f: del f[t]

@@ -164,7 +164,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.16 | looks for the screen size every 0.2 s instead of 2 s, to be there sooner | not tried |
 | 0.17 | first new look of the inner screens: lists, windows, corner buttons, colours, font | not tried |
 | 0.18 | the playing FM station as drawn, glowing bars at the corner buttons, white titles | not tried |
-| 0.19 | the stations' logos in the FM list and on the playing station's screen | not tried |
+| 0.19 | the stations' logos in the FM list and on the playing station's screen | seen in the car; Audi's font stayed: the bold font's kind was wrong, fixed in 0.20 |
+| 0.20 | sound, phone, media: rings that turn like the main menu, lit knob, lists over the car, now playing, info card | not tried |
 
 ## Pictures (outside this repo)
 
@@ -459,3 +460,11 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - A method that takes a stream need not read it: the drawing library's own part never gets it. Look at what is passed on.
 - What the unit has never been seen to do (pictures with a table of colours) is not relied on, if a plain way exists.
 - "Never a wrong logo" was tested with every station of the file, not with six: it also showed how many get none and why.
+
+### Sound, phone, media (0.20, not tried in the car yet)
+- `Rings.java`: which screens get what. `Turning.java`: ring menus turn like the main menu; Audi's own light animation
+  (`highlightPosition`) drives it. No box, no arrow; the user disliked Audi's way of marking what is chosen.
+- `Playing.java`: what plays. `skin_inner.py`: all pictures; backgrounds from `tests/stills.sh`, well faded (user's wish).
+- Small rings (options over a playing title, during a call) still have a box round the name.
+- Next idea (user): the unit draws the backgrounds itself, so that each car shows its own model. `tests/stills.sh` takes another
+  car already: A6 nearly right; RS6 too dark and A7 with a wrong picture on its body; the floor's height differs for all three.

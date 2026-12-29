@@ -33,7 +33,7 @@ final class Screens extends WidgetRegistry {
     private static final int STATION = 10053, TOP = 100;     /* the screen, and where its texts begin */
     static final int LIST = 10024;
     /* Our own numbers, free in Audi's system pictures. */
-    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 9996;
+    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10006;
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -46,6 +46,7 @@ final class Screens extends WidgetRegistry {
     private final Vector station = new Vector(), all = new Vector();      /* what was there before: part, field, value */
     private Vector notes = all;
     private Logo logo;
+    private final Rings rings = new Rings(this);
     private boolean off;
 
     Screens(Object fontLoader) {
@@ -60,10 +61,19 @@ final class Screens extends WidgetRegistry {
                     back(station);
                 }
                 notes = all;
-                walk(s);
+                walk(s, 0, 0);
                 if (s.getID() == LIST && !done.containsKey(s)) {
-                    done.put(s, s);
                     rows(s);
+                }
+                if (first(s)) {
+                    int before = all.size();
+                    try {
+                        rings.put(s);
+                    } catch (Throwable e) {
+                        /* Only this screen stays Audi's. */
+                        back(all, before);
+                        Menu.log("inner screens: as Audi has it, screen ".concat(String.valueOf(s.getID())), e);
+                    }
                 }
                 if (now && station.size() == 0) {
                     notes = station;
@@ -79,40 +89,54 @@ final class Screens extends WidgetRegistry {
         super.newScreenConnected(s);
     }
 
-    private void walk(Object w) throws Exception {
+    /** dx, dy: where the part it is in begins. */
+    private void walk(Object w, int dx, int dy) throws Exception {
+        String is = w.getClass().getName();
         List c = (List) get(w, "children");
-        if (c == null || done.containsKey(w)) {
+        if (done.containsKey(w)) {
             return;
         }
-        String is = w.getClass().getName();
         if (is.endsWith(".SoftKeyWidgetD4")) {
-            corner(w, c);
-        } else if (is.endsWith(".ContainerCellWidget") && at(w, 250, 8, 300, 50) && "title".equals(get(w, "widgetName")) && get(w, "colors") == null) {
+            corner(w, c, dx, dy);
+        } else if (c != null && title(w) && get(w, "colors") == null) {
             done.put(w, w);
             set(w, "colors", new int[][] {{BLACK, WHITE, OFF, WHITE}});
-        } else {
+        } else if (c != null) {
+            boolean group = is.endsWith(".view.ContainerWidget");
+            int x = group ? dx + field(w, "x").getInt(w) : dx, y = group ? dy + field(w, "y").getInt(w) : dy;
             for (int i = 0; i < c.size(); i++) {
-                walk(c.get(i));
+                walk(c.get(i), x, y);
             }
         }
     }
 
-    private void corner(Object key, List c) throws Exception {
+    private boolean title(Object w) throws Exception {
+        String name = (String) get(w, "widgetName");
+        return name != null && name.startsWith("title") && (at(w, 250, 8, 300, 50) || at(w, 236, 8, 328, 50));
+    }
+
+    private void corner(Object key, List c, int dx, int dy) throws Exception {
         for (int i = 0; i < CORNERS.length; i++) {
             int[] k = CORNERS[i];
-            if (!at(key, k[0], k[1], 208, 44)) {
+            if (!at(key, k[0] - dx, k[1] - dy, 208, 44)) {
                 continue;
             }
+            if (c == null || c.size() == 0) {
+                /* A key that says nothing: no line for it. */
+                done.put(key, key);
+                set(key, "bitmapIndices", new int[] {8047, 8047, 8047, 8047, 8047});
+                return;
+            }
             for (int j = 0; j < c.size(); j++) {
-                if (!label(c.get(j)) || !at(c.get(j), k[2], k[3], 208, 44)) {
+                if (!label(c.get(j)) && !c.get(j).getClass().getName().endsWith(".ContainerCellWidget") || !at(c.get(j), k[2] - dx, k[3] - dy, 208, 44)) {
                     return;
                 }
             }
             done.put(key, key);
-            place(key, k[4], k[5], 208, 44);
+            place(key, k[4] - dx, k[5] - dy, 208, 44);
             set(key, "bitmapIndices", new int[] {k[8], k[8], k[8], k[8], k[8]});
             for (int j = 0; j < c.size(); j++) {
-                place(c.get(j), k[6], k[7], 208, 44);
+                place(c.get(j), k[6] - dx, k[7] - dy, 208, 44);
                 font(c.get(j), true, 23);
             }
             return;
@@ -219,7 +243,7 @@ final class Screens extends WidgetRegistry {
         f.set(row, value);
     }
 
-    private Object find(Object w, String name) throws Exception {
+    Object find(Object w, String name) throws Exception {
         List c = (List) get(w, "children");
         Object hit = named(w, name);
         for (int i = 0; hit == null && c != null && i < c.size(); i++) {
@@ -234,7 +258,7 @@ final class Screens extends WidgetRegistry {
         set(w, "colors", new int[][] {{BLACK, colour, OFF, colour}});
     }
 
-    private void font(Object w, boolean bold, int size) throws Exception {
+    void font(Object w, boolean bold, int size) throws Exception {
         String name = (String) Menu.field(Skin.VIEW.concat("FontLoader"), bold ? "STANDARD_FONT_BOLD" : "STANDARD_FONT_PLAIN").get(null);
         Object f = loader.getClass().getMethod("getFont", new Class[] {name.getClass(), Integer.TYPE, Integer.TYPE})
                 .invoke(loader, new Object[] {name, new Integer(bold ? 2 : 0), new Integer(size)});
@@ -248,7 +272,7 @@ final class Screens extends WidgetRegistry {
         set(w, "fonts", few);
     }
 
-    private static boolean label(Object w) {
+    static boolean label(Object w) {
         for (Class c = w == null ? null : w.getClass(); c != null; c = c.getSuperclass()) {
             if (c.getName().endsWith(".view.LabelWidget")) {
                 return true;
@@ -267,30 +291,48 @@ final class Screens extends WidgetRegistry {
         return null;
     }
 
-    private boolean at(Object w, int x, int y, int width, int height) throws Exception {
+    boolean at(Object w, int x, int y, int width, int height) throws Exception {
         return field(w, "x").getInt(w) == x && field(w, "y").getInt(w) == y && field(w, "width").getInt(w) == width && field(w, "height").getInt(w) == height;
     }
 
-    private void place(Object w, int x, int y, int width, int height) throws Exception {
+    void place(Object w, int x, int y, int width, int height) throws Exception {
         set(w, "x", new Integer(x));
         set(w, "y", new Integer(y));
         set(w, "width", new Integer(width));
         set(w, "height", new Integer(height));
     }
 
-    private Object get(Object w, String name) throws Exception {
+    Object get(Object w, String name) throws Exception {
         return field(w, name).get(w);
     }
 
-    private void set(Object w, String name, Object value) throws Exception {
+    void set(Object w, String name, Object value) throws Exception {
         Field f = field(w, name);
         notes.addElement(new Object[] {w, f, f.get(w)});
         f.set(w, value);
     }
 
+    int number(Object w, String name) throws Exception {
+        return field(w, name).getInt(w);
+    }
+
+    void change(Object w, Field f, Object value) throws Exception {
+        notes.addElement(new Object[] {w, f, f.get(w)});
+        f.set(w, value);
+    }
+
+    /** Not seen before. */
+    boolean first(Object part) {
+        return done.put(part, part) == null;
+    }
+
     /** The last change first. */
     private static void back(Vector v) {
-        for (int i = v.size() - 1; i >= 0; i--) {
+        back(v, 0);
+    }
+
+    private static void back(Vector v, int to) {
+        for (int i = v.size() - 1; i >= to; i--) {
             Object[] n = (Object[]) v.elementAt(i);
             try {
                 ((Field) n[1]).set(n[0], n[2]);
@@ -298,7 +340,7 @@ final class Screens extends WidgetRegistry {
                 Menu.log("inner screens: could not put back", e);
             }
         }
-        v.removeAllElements();
+        v.setSize(to);
     }
 
     private Field field(Object w, String name) throws Exception {

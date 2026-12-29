@@ -1,2 +1,2 @@
 package fi.hybrid.a2dg;
-public final class SolidPaint extends Paint { final int c; public SolidPaint(int c) { this.c = c; } public int getColor() { return c; } }
+public final class SolidPaint extends Paint { public SolidPaint(int v) { c = v; } public void setColor(int v) { c = v; } public int getColor() { return c; } }

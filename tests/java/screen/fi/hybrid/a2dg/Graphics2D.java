@@ -1,17 +1,21 @@
 package fi.hybrid.a2dg;
-import java.awt.*;
+import fi.hybrid.hwg.Bitmap;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+/** Lines and shapes drawn by the interface itself: the scale of a knob, the needle, the mask of the ring. */
 public final class Graphics2D extends fi.hybrid.hwg.Resource {
-    private static final Graphics2D ONE = new Graphics2D(); private fi.hybrid.hwg.Bitmap to; private final Transform t = new Transform(); private float width = 1;
+    private static final Graphics2D ONE = new Graphics2D(); private Bitmap to; private BufferedImage i; private java.awt.Graphics2D g; private Paint stroke, fill; private float width = 1; private final Transform t = new Transform();
     public static Graphics2D getInstance() { return ONE; }
-    public void bindTarget(fi.hybrid.hwg.Bitmap b) { to = b; }
-    public void releaseTarget() { to = null; }
-    public void clear(int c) { }
+    public void bindTarget(Bitmap b) { to = b; i = new BufferedImage(b.getWidth(), b.getHeight(), BufferedImage.TYPE_INT_ARGB); g = i.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE); }
+    public void clear(int c) { g.setComposite(AlphaComposite.Src); g.setColor(new Color(c, true)); g.fillRect(0, 0, i.getWidth(), i.getHeight()); g.setComposite(AlphaComposite.SrcOver); }
+    public void releaseTarget() { to.drawn(i); g.dispose(); }
+    public void setStroke(Paint p) { stroke = p; } public void setFill(Paint p) { fill = p; } public void setStrokeWidth(float w) { width = w; }
+    public void setStrokeCapStyle(int s) { } public void setStrokeLineJoinStyle(int s) { } public void setRenderingQuality(int q) { }
     public Transform getTransform() { return t; }
-    public void setStrokeWidth(float w) { width = w; }
-    public void setStroke(Paint p) { }
-    public void strokePath(Path p) {
-        BufferedImage i = new BufferedImage(to.w, to.h, BufferedImage.TYPE_BYTE_GRAY); java.awt.Graphics2D g = i.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.setTransform(t.t); g.setStroke(new BasicStroke(width, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)); g.setColor(Color.WHITE); g.draw(p.p); g.dispose(); to.fill(i);
-    }
+    public void strokePath(Path p) { g.setTransform(t.t); g.setColor(new Color(stroke.c, true)); g.setStroke(new BasicStroke(width)); g.draw(p.shape()); }
+    public void fillPath(Path p) { g.setTransform(t.t); g.setColor(new Color(fill.c, true)); g.fill(p.shape()); }
+    public void fillAndStrokePath(Path p) { fillPath(p); strokePath(p); }
 }

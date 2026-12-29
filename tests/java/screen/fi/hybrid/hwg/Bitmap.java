@@ -14,10 +14,15 @@ public class Bitmap extends Drawable {
         return b;
     }
     public void fill(BufferedImage i) { for (int y = 0, k = 0; y < h; y++) for (int x = 0; x < w; x++, k += 4) { g[k] = g[k + 1] = g[k + 2] = 1; g[k + 3] = Math.max(g[k + 3], i.getRaster().getSample(x, y, 0) / 255f); } }
+    /** The interface drew on it. */
+    public void drawn(BufferedImage i) { for (int y = 0, k = 0; y < h; y++) for (int x = 0; x < w; x++, k += 4) { int c = i.getRGB(x, y); g[k] = format == 3 ? 1 : (c >> 16 & 255) / 255f; g[k + 1] = format == 3 ? 1 : (c >> 8 & 255) / 255f; g[k + 2] = format == 3 ? 1 : (c & 255) / 255f; g[k + 3] = (format == 3 ? c >> 16 & 255 : c >>> 24) / 255f; } }
+    boolean mirror; float first, fall; public void setMirror(int gap, float a, float b) { first = a; fall = b; } public void enableMirror(boolean b) { mirror = b; }
     public int getWidth() { return w; }
     public int getHeight() { return h; }
+    public void initTiling(int a, int b) { }
+    public void setTiling(int a, int b) { }
     public int getFormat() { return format; }
     public void setModulateColor(int c) { mod = c; }
     public int getModulateColor() { return mod; }
-    float[] at(float px, float py) { int a = (int) Math.floor(px), b = (int) Math.floor(py); if (a < 0 || b < 0 || a >= w || b >= h) return null; int k = (b * w + a) * 4; float[] c = { g[k], g[k + 1], g[k + 2], g[k + 3] }; Composite.tint(c, mod); return c; }
+    float[] at(float px, float py) { int a = (int) Math.floor(px), b = (int) Math.floor(py); if (a < 0 || b < 0 || a >= w || b >= (mirror ? 2 * h : h)) return null; float seen = 1; if (b >= h) { seen = Math.max(0, first * (1 - (b - h) / (.45f * h))); b = 2 * h - 1 - b; } int k = (b * w + a) * 4; float[] c = { g[k], g[k + 1], g[k + 2], g[k + 3] }; c[3] *= seen; Composite.tint(c, mod); return c; }
 }
