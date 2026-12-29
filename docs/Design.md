@@ -19,7 +19,7 @@ Tried as pictures first: cards, tiles, list with a live panel, 3D. 3D won.
   the car in the entry's colour, a dark shiny floor with the car's reflection.
 - The car stays **silver**; only light and strips take the entry's colour.
 - The ring lies flat around the car. The entry in front is big, in a coloured
-  disc with a glow; the others are small and dim, farther ones dimmer.
+  disc with a glow; the others are small and fade outwards (rule 11).
 - Under the ring: the name (bold, 30 px) and one line of small grey text.
   Later that line is live: song, station, "Connected". At the top: small status.
 - Fonts: Roboto and Material Symbols Rounded (both free), baked by
@@ -37,6 +37,7 @@ Tried as pictures first: cards, tiles, list with a live panel, 3D. 3D won.
 | Media | music_note | 255 45 75 | a ring of equaliser bars around the car | bars play |
 | Radio | radio | 255 150 50 | camera to the roof antenna, waves from it | waves go on |
 | Sound | graphic_eq | 165 95 255 | see-through car, speakers light up | speakers beat |
+| Any other | | | camera to the grille (rule 10) | |
 
 The engine, globe, bars, pin, map and speakers are our own shapes, made in
 `src/scene.c`: Audi's model has no engine.
@@ -79,8 +80,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 1. Speed test in the car: done, 20 to 39 fps.
 2. Make heavy scenes lighter: goes on, see Speed.
 3. The knob add-on, one line in the unit's `lsd.sh`: done, runs in the car.
-4. **The live menu over the stock one** (now): shown by hand in the car on 2026-12-29, by itself from 0.12 on, to be seen.
-5. Then: how soon radio and camera are there after the start, and what the stock 3D beneath ours costs.
+4. The live menu over the stock one: **done, comes by itself in the car since 0.14** (2026-12-29).
+5. Now: 0.15 in the car (no stock menu at the start), then 0.16, a faster start (see From the start). To be asked: are
+   radio and camera there as soon as before? To be measured: what the stock 3D beneath ours costs.
+6. Next, from 2026-12-30: radio, media and the other screens behind the menu (see The next screens).
 
 ## How the unit does it
 
@@ -109,6 +112,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - **How a screen opens**: `ScreenManager.connectScreen` calls `connected()` (it hands the 3D engine the entries), only
   then makes the screen the current one, and later draws it. `HWGManager.swapBuffers` switches the setup when the
   number it wants is not the one on the screen.
+- **How the interface starts** (`HMITerminalImplMIBHigh3D.start`): `-Dshow3D=true` in `lsd.sh` makes it build its 3D
+  engine (`KanziApplication`) at once. Connecting that to `/dev/kanzi` writes a log line through `KanziUtil`: our code
+  starts there, some 7 s before the first screen opens. A screen takes the engine from the static field
+  `ScreenWidget3D.engine3D` and asks for one only when it is empty, so what we put there first is what it uses.
 - **Screen setups**: a list of windows from top to bottom. 0 = {16}: the menu's window alone. `dmdt dc` adds one, the
   interface can switch to it as to its own. `dmdt gs` tells which is on.
 - **The clock bar** covers 432 to 479 of 480, the soft keys the top 65.
@@ -227,8 +234,9 @@ Our Java writes what it does to `/tmp/mmi-reskin.java.log` (milliseconds since t
 starts 10.7, window ready 14.6, menu noticed open about 15, first shown 15.7 (empty stage), car there 16.6. Dark for
 0.45 s. 316 pictures in 14.2 s and 130 in 6.9 s (22 and 19 fps), longest 454 ms while loading, then 150 ms. 1.5 GB free.
 Afterwards "screen 0" is right: a flat screen such as radio was open. Trial passed (`GOOD`).
-To do: `date` is not found that early (harmless, two error lines in the log); 3 s pass between our Java and `mmi3d`,
-perhaps `menu.sh` waiting 2 s for the screen size: look again every 0.2 s, and the car may be there before the menu is.
+**To do in 0.16**: take `date` out of `menu.sh` (not there that early, harmless, two error lines in the log); 3 s pass
+between our Java and `mmi3d`, perhaps `menu.sh` waiting 2 s for the screen size (a guess): look again every 0.2 s, and
+the car may be there before the menu is. Starting before the interface itself is the riskier step, only if needed.
 
 The user wants the stock menu replaced, not seen first. The main menu opens by itself when the car starts, so:
 - the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
@@ -250,8 +258,6 @@ Restarted sooner: the next start is the stock one (the user's choice, 2026-12-29
 again). From `GOOD` on it stays on over any restart; off stays off. Installing a new version starts a new trial.
 The stock menu comes back about a second after our program stops answering, at once when it ends.
 To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has more to do than in the speed test.
-- The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
-- The app called 0.5's good result failed: it wanted DONE as the last line. The program now ends with it.
 
 ## The knob: how the menu follows
 
@@ -266,6 +272,20 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
   not AbstractWidget. With the computer busy the count was once seen as stopped: it now gets a second (7 looks).
 - The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
 - Still to do: a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
+
+## The next screens: radio, media and others (planned, nothing built)
+
+The user wants the "ugly screens of media player, radio and other" to look good next (2026-12-29). Pictures first, then
+building, as with the menu. First look only, from the names in the interface's Java:
+
+- They are not one screen but many: `TunerScreenBag1` to `5` for radio, `MediaScreenBag1` to `8` for media, each with
+  its `...ScreenFactory` and a `FontFactory`, in `de/audi/tghu/{tuner,media}/hmi/mibhigh3d`. The same pattern holds for
+  phone, navigation, address book, messages, tone, settings, car, online and more.
+- They are ordinary flat screens (screen setup 0, the menu's window alone), drawn by the interface itself: lists,
+  texts and plain pictures. None of these classes makes a `ScreenWidget3D` itself.
+- Two ways, not decided: change what the interface draws (pictures, colours, fonts, places), or draw our own over it as
+  in the main menu. The second needs the live data: station, song, cover, lists, what is selected.
+- To find out first: which screens the user really sees, where their data comes from, how colours and fonts are set.
 
 ## When the menu does not show: what to look at in the car
 
@@ -290,3 +310,8 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   nowhere, and cost the user a second trip through install and restart.
 - A photo of the real screen shows what no check does: the clock bar over our title.
 - Falling back to the stock menu worked every time: nothing was ever broken in the car.
+- A stand-in must also write its files like the real program. Ours emptied the heartbeat file before each write, and a
+  read in between looked like "the program is gone". The real one overwrites it in place; our Java forgives one empty read.
+- Taking over something that is open already always shows the old one for a moment. To replace it, be there before it is made.
+- Early in the unit's start not every program is there yet (`date` was not). `menu.sh` must not depend on such extras.
+- Turning things off while something is being started is a race: `.keep` is taken away first, and the test tries 24 moments.

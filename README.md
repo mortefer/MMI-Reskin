@@ -12,11 +12,10 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
 
 ## Where it stands
 
-1. **3D speed test (now)**: shows the allroad on the centre screen for a
-   minute and measures how fast the unit draws it. It changes nothing of the
-   stock menu and starts only when asked.
-2. Plain icons in place of the stock main menu, with a way back.
-3. The whole menu.
+1. 3D speed test: done, 20 to 39 pictures a second. Still in the green menu.
+2. **The main menu: works in the car by itself** (0.14, 2026-12-29). 0.15 is to
+   keep the stock menu from showing at the start; not tried yet.
+3. Next: radio, media and the other screens behind it. Pictures first.
 
 ## The 3D test in the car
 
