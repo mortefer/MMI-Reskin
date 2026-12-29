@@ -273,19 +273,39 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
 - The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
 - Still to do: a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
 
-## The next screens: radio, media and others (planned, nothing built)
+## The next screens: radio, media and others (look approved, nothing built)
 
-The user wants the "ugly screens of media player, radio and other" to look good next (2026-12-29). Pictures first, then
-building, as with the menu. First look only, from the names in the interface's Java:
+The user wants the "ugly screens of media player, radio and other" to look good next. First look for four screens on
+2026-12-29 (radio list, radio playing, message, settings list): "your renders look superb". Pictures and the pages that
+make them: `Tooling/mmi-reskin/pictures/inner/`, `tools/inner/`; the car's own screens: `pictures/stock-screens/`.
 
-- They are not one screen but many: `TunerScreenBag1` to `5` for radio, `MediaScreenBag1` to `8` for media, each with
-  its `...ScreenFactory` and a `FontFactory`, in `de/audi/tghu/{tuner,media}/hmi/mibhigh3d`. The same pattern holds for
-  phone, navigation, address book, messages, tone, settings, car, online and more.
-- They are ordinary flat screens (screen setup 0, the menu's window alone), drawn by the interface itself: lists,
-  texts and plain pictures. None of these classes makes a `ScreenWidget3D` itself.
-- Two ways, not decided: change what the interface draws (pictures, colours, fonts, places), or draw our own over it as
-  in the main menu. The second needs the live data: station, song, cover, lists, what is selected.
-- To find out first: which screens the user really sees, where their data comes from, how colours and fonts are set.
+- **Look**: background, fonts and colours of the main menu. Selected row: a rounded glowing bar in the area's colour.
+  A slim straight bar instead of the scroll arc. A short coloured line marks each corner label; the labels stay in the
+  corners, they belong to the real buttons round the knob. Radio playing: the antenna scene behind it. Message: a card
+  with a big icon. Only words the car itself shows. Small text not under 23 px.
+- **Rows stay 50 px apart and in the same order**, so the knob feels the same.
+- **How Audi draws them**: flat screens (setup 0) built from shared parts in `de/audi/tghu/hmi/view`: `d4/BorderWidgetD4`
+  (frame), `d4/SoftKeyWidgetD4` (corners), `ListWidget`/`d4/MenuWidgetD4`, `d4/CursorBarWidgetD4` (selection),
+  `d4/ScrollBarWidgetD4`, `d4/StatusBarWidgetD4`, sizes in `d4/LayoutD4`. Frame and corners are small pictures tinted with
+  the area's colour (`setModulateColor`). Restyle these and most screens follow.
+- Order of work: these shared parts; then logos and the radio screen; the moving scene behind it last (a still first).
+- Not known yet: how to change the font; which row is what (for icons); media and phone screens (photos asked for).
+
+### Station logos (the user's question, 2026-12-29: feasible)
+
+- The unit's software has the service (`/eso/bin/apps/radiodata`, interface `DSIRadioData.requestRadioStationLogos`) and
+  `activate_radio_stationlogo_DB.sh` / `deactivate_...` in the engineering menu's scripts. The Audi interface of K3663
+  never calls it, and K3663's update brings no database.
+- The updates of K3342, K3346, P4521, P4526 and P4709 do: `RadioStationDB/data/0/default/stl.1vw`, goes to
+  `/mnt/boardbook/RSDB/VW_STL_DB.sqlite`. Plain SQLite, 107-118 MB, 1.10.40 is from 2022-11-29: 13,012 stations (9,272 FM),
+  7,300 logos, PNG 160x120 with transparency.
+- Tables: `Stations` (country, piSid, frequency in kHz, shortName, logoId), `StationLogos` (logoId, stationLogo).
+- **Match by the station's code (PI) and frequency, not by name**: some stations send the song in their name. The radio
+  gives both (`org.dsi.ifc.radio.Station`: pi, frequency, name). Some have no code in the database (FFFF): then frequency
+  and name. A code alone is not unique across countries.
+- Not checked: whether `radiodata` runs on this unit and takes the database. We need neither: our own small file, made on
+  the computer from the user's update for the countries they want, is a few MB and leaves the unit's things alone.
+- The database and the logos belong to others: never in this repo, never in a public package.
 
 ## When the menu does not show: what to look at in the car
 
