@@ -64,20 +64,51 @@ public final class MenuCheck {
             e.finishViewInitialization(-1); current = screen; if (paintsAtOnce) screen.getDisplayController().switchToTargetContext(); return null; });
         if (!paintsAtOnce) onHmi(() -> { screen.getDisplayController().switchToTargetContext(); return null; });
     }
+    /** As SystemScreenBag1 builds the main menu: the ring is in a frame, not on the screen itself. */
+    static Object frame() throws Exception { Object b = blank(de.audi.tghu.hmi.view.d4.BorderWidgetD4.class); f(b.getClass(), "children").set(b, new ArrayList<Object>(List.of(wizard))); return b; }
     static boolean paintsAtOnce; static volatile int onScreen;
     static void close(int id) throws Exception { onHmi(() -> { onScreen = 0; IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.stopRendering(); e.exitView(id); current = null; return null; }); }
     static Integer switched() throws Exception { return switches.poll(2, TimeUnit.SECONDS); }
 
     public static void main(String[] a) {
         Thread end = new Thread(() -> { try { Thread.sleep(40000); } catch (InterruptedException e) { } System.out.println("FAIL  took too long"); System.exit(1); }); end.setDaemon(true); end.start();
-        try { run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
+        try { if (a.length > 1) early(a); else run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
+    }
+
+    /** The car's start: the main menu is open before anybody listens. How the program behaves: a[1]. */
+    static void early(String[] a) throws Exception {
+        String how = a[1]; System.setProperty("mmireskin.dark", how.equals("never") ? "1500" : "15000");
+        KanziApplication app = setup(a, how.equals("fails") ? "sleep 1; exit 1" : "sleep 20");
+        wizard = blank(WizardWidget3D.class); AbstractButtonWidget[] bs = new AbstractButtonWidget[9];
+        for (int i = 0; i < 9; i++) { final int k = i; bs[i] = blank(ButtonWidget3D.class); f(ButtonWidget3D.class, "functionID").setInt(bs[i], IDS[i]); f(ButtonWidget3D.class, "text").set(bs[i], i == 8 ? null : NAMES[i] + " "); f(ButtonWidget3D.class, "widgetState").setInt(bs[i], i == 3 ? 615 & ~4 : 615); }
+        f(WizardWidget3D.class, "buttons").set(wizard, bs); f(WizardWidget3D.class, "buttonCount").setInt(wizard, 9); f(WizardWidget3D.class, "focusedFunction").setInt(wizard, 1007); f(WizardWidget3D.class, "focusedPosition").setInt(wizard, 4); wizard.setTooltipMode(1);
+        f(AbstractWidget.class, "children").set(screen, new ArrayList<Object>(List.of(frame(), screen.getDisplayController())));
+        Field wz = f(terminal.getClass(), "wizard3d"); app.initializeEngine(41, false, blank(NullLogChannel.class)); wz.set(null, app); f(ScreenWidget3D.class, "engine3D").set(null, app); app.registerWizardListener((IEngine3DWizardListener) Engine3DWizardListener.class.getConstructor(int.class, EventDispatcher.class).newInstance(0, AbstractWidget.hmiService.getEventDispatcher()));
+        f(ScreenWidget3D.class, "id").setInt(screen, 1); onHmi(() -> { current = screen; screen.getDisplayController().switchToTargetContext(); return null; });
+        check(how + ": the stock menu was open first", switched() == 24);
+        Integer s = switched(); check(how + ": nothing behind it while ours comes, labels off", s != null && s == 0 && wizard.getTooltipMode() == 3);
+        String[] l = file(); int[] h = head(); check(how + ": its entries are read from the menu itself", h[1] == 1 && h[2] == 1007 && h[5] == 8 && l[1].equals("1003 1 Automobilis") && l[4].equals("1012 0 Android Auto") && l[8].equals("1010 1 Garsas ąčę"));
+        if (how.equals("comes")) {
+            Thread.sleep(700); beating = true; s = switched(); check("comes: ours takes over the open menu", s != null && s == 99 && wizard.getTooltipMode() == 3);
+            engineAt = 4; onHmi(() -> { terminal.get3DWizard().keyTurned(1, 1, 1); return null; }); check("comes: the knob is followed", until(() -> head()[2] == 1008, 1000));
+        } else {
+            s = switched(); check(how + ": the stock menu is back, with its label", s != null && s == 24 && wizard.getTooltipMode() == 1);
+            if (how.equals("never")) { beating = true; s = switched(); check("never: comes after all, ours takes over", s != null && s == 99 && wizard.getTooltipMode() == 3); }
+        }
+        close(1); check(how + ": closed", head()[1] == 0); Thread.sleep(400); check(how + ": no switch after that", switches.isEmpty());
+        System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
 
     static void run(String[] a) throws Exception {
+        KanziApplication app = setup(a, ":"); DisplayControllerWidget dc = screen.getDisplayController(); LogChannel no = blank(NullLogChannel.class); EventDispatcher ed = AbstractWidget.hmiService.getEventDispatcher();
+        run(app, dc, no, ed);
+    }
+
+    static KanziApplication setup(String[] a, String script) throws Exception {
         tmp = Path.of(a[0]); ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
         System.setProperty("platform", "WIN32"); System.setProperty("tcpPort", "" + ss.getLocalPort());
-        System.setProperty("mmireskin.tmp", tmp + "/r"); System.setProperty("mmireskin.dir", tmp.toString()); System.setProperty("mmireskin.wait", "200");
-        Files.writeString(tmp.resolve("ON"), "1\n"); Files.writeString(tmp.resolve("menu.sh"), "echo started > " + tmp + "/started\n");
+        System.setProperty("mmireskin.tmp", tmp + "/r"); System.setProperty("mmireskin.dir", tmp.toString()); 
+        Files.writeString(tmp.resolve("ON"), "1\n"); Files.writeString(tmp.resolve("menu.sh"), "echo started > " + tmp + "/started\n" + script + "\n");
         Thread t = new Thread(() -> engine(ss)); t.setDaemon(true); t.start();
         Thread b = new Thread(() -> { for (;;) try { if (beating) Files.writeString(tmp.resolve("r.alive"), ++beat + "\n"); Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
         LogChannel no = blank(NullLogChannel.class);
@@ -92,9 +123,12 @@ public final class MenuCheck {
         terminal = blank(HMITerminalImplMIBHigh3D.class); f(terminal.getClass(), "rootWindow").set(terminal, root);
         screen = blank(ScreenWidget3D.class); wizard = blank(WizardWidget3D.class); DisplayControllerWidget dc = blank(DisplayControllerWidget.class);
         f(DisplayControllerWidget.class, "staticContext").setInt(dc, 24); f(AbstractWidget.class, "terminal").set(dc, terminal); f(AbstractWidget.class, "terminal").set(screen, terminal);
-        f(ScreenWidget.class, "displayController").set(screen, dc); f(AbstractWidget.class, "children").set(screen, new ArrayList<Object>(List.of(dc, wizard))); wizard.setTooltipMode(4);
+        f(ScreenWidget.class, "displayController").set(screen, dc); f(AbstractWidget.class, "children").set(screen, new ArrayList<Object>(List.of(frame(), dc))); wizard.setTooltipMode(1);
 
-        KanziApplication app = new KanziApplication(); f(terminal.getClass(), "engine3d").set(null, app);
+        KanziApplication app = new KanziApplication(); f(terminal.getClass(), "engine3d").set(null, app); return app;
+    }
+
+    static void run(KanziApplication app, DisplayControllerWidget dc, LogChannel no, EventDispatcher ed) throws Exception {
         check("nothing is started before the menu connects to its engine", Thread.getAllStackTraces().keySet().stream().noneMatch(x -> x.getName().equals("MmiReskin")));
         app.initializeEngine(41, false, no);
         check("started by the menu's own class", until(() -> Thread.getAllStackTraces().keySet().stream().anyMatch(x -> x.getName().equals("MmiReskin")), 2000));
@@ -106,7 +140,7 @@ public final class MenuCheck {
         check("then stands in for the engine", until(() -> wz.get(null) != app && f(ScreenWidget3D.class, "engine3D").get(null) != app, 1000));
         check("the program is started once", until(() -> Files.exists(tmp.resolve("started")), 2000));
 
-        open(1); check("program not there: stock screen", switched() == 24 && dc.getTargetContextID() == 24 && wizard.getTooltipMode() == 4);
+        open(1); check("program not there: stock screen", switched() == 24 && dc.getTargetContextID() == 24 && wizard.getTooltipMode() == 1);
         close(1); program(true);
         engineAt = 0; open(1); check("program there: our screen, stock labels off", switched() == 99 && wizard.getTooltipMode() == 3);
         String[] l = file(); int[] h = head();
@@ -125,7 +159,7 @@ public final class MenuCheck {
         engineAt = 0; open(1); check("opened again", switched() == 99);
         t0 = System.nanoTime(); program(false); Integer sw = switched(); double ms = (System.nanoTime() - t0) / 1e6;
         System.out.printf("      program dead, stock menu back after %.0f ms%n", ms);
-        check("the program dies with the menu open: the stock menu comes back", sw != null && sw == 24 && wizard.getTooltipMode() == 4 && ms > 700 && ms < 1800);
+        check("the program dies with the menu open: the stock menu comes back", sw != null && sw == 24 && wizard.getTooltipMode() == 1 && ms > 700 && ms < 1800);
         answers.clear(); onHmi(() -> { terminal.get3DWizard().keyTurned(1, 1, 999); return null; }); q = answers.poll(2, TimeUnit.SECONDS); check("and the knob still works", q != null && q[1] == 1004);
         close(1); program(true); open(1); check("it lives again: ours at the next opening", switched() == 99);
         t0 = System.nanoTime(); beating = false; Thread.sleep(150); Files.deleteIfExists(tmp.resolve("r.alive")); sw = switched(); ms = (System.nanoTime() - t0) / 1e6;

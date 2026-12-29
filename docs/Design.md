@@ -55,6 +55,11 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 6. A picture or video first; build once it is liked.
 7. The zip chosen in MIB2 Companion decides which software the app is about, so
    it can go into the public app later. Nothing of that is pushed before then.
+8. **The stock menu is to be replaced, not shown first.** It is only the way back when ours fails.
+9. A loading screen: the empty stage while the car is loaded. Smooth edges stay on. Icons 1.25 times the first size
+   (1.5 was too big). More entries to be seen than the two neighbours.
+10. In the user's car every test starts with the unit freshly on: a first run is always disturbed, never compare it with
+    a later one.
 
 ## Ideas not built
 
@@ -68,13 +73,11 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 
 ## The steps
 
-1. **Speed test in the car** (now). Needed from it: fps of each scene, longest
-   picture, fast turning in step with the screen, least free memory.
-2. Make heavy scenes lighter if they need it.
-3. **The knob add-on**: a small Java class of our own that hears the menu (below).
-   It changes one line in the unit's `lsd.sh`, so only with the user's yes, with a
-   backup and a way back over Wi-Fi and with the card.
-4. The live menu over the stock one; the stock one stays underneath as the way back.
+1. Speed test in the car: done, 20 to 39 fps.
+2. Make heavy scenes lighter: goes on, see Speed.
+3. The knob add-on, one line in the unit's `lsd.sh`: done, runs in the car.
+4. **The live menu over the stock one** (now): shown by hand in the car on 2026-12-29, by itself from 0.12 on, to be seen.
+5. Then: how soon radio and camera are there after the start, and what the stock 3D beneath ours costs.
 
 ## How the unit does it
 
@@ -90,15 +93,22 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - **Free memory** is the size of `/proc`.
 - **The stock menu** is Java (`SystemScreenBag1.mainGroupsWizard`, screen 1): knob,
   selection, labels and events; only its icons are painted by the 3D engine.
-- **Hearing the knob** (studied, not built): the 3D engine answers every turn with an
+- **Hearing the knob**: the 3D engine answers every turn with an
   `Engine3DCallbackEvent`: function 20000, param1 = the entry, param2 = the turn's
-  number; 20001 pressed, 20002 released. `EventDispatcher.addEventFilter` lets our
-  own class listen without changing one of Audi's.
+  number; 20001 pressed, 20002 released. We stand between menu and engine (The knob).
 - Entries: 1002 charge, 1003 car, 1004 telephone, 1005 connect, 1006 info,
   1007 navigation, 1008 media, 1009 radio, 1010 sound, 1011 breakdown,
   1012 smartphone, 1013 CarPlay, 1014 Android Auto.
 - Our Java there must get along with ClusterMap's starter, be class version 46 and
   hold no StackMapTable.
+- **How the stock menu is built** (`SystemScreenBag1`): the screen (id 1) holds a `BorderWidgetD4`, that holds the ring
+  (`WizardWidget3D`, 13 buttons, label mode 1: all names; 3: none). The screen setup is a fixed number, 24 = {16, 41}.
+- **How a screen opens**: `ScreenManager.connectScreen` calls `connected()` (it hands the 3D engine the entries), only
+  then makes the screen the current one, and later draws it. `HWGManager.swapBuffers` switches the setup when the
+  number it wants is not the one on the screen.
+- **Screen setups**: a list of windows from top to bottom. 0 = {16}: the menu's window alone. `dmdt dc` adds one, the
+  interface can switch to it as to its own. `dmdt gs` tells which is on.
+- **The clock bar** covers 432 to 479 of 480, the soft keys the top 65.
 
 ## Testing without the car
 
@@ -126,7 +136,14 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.1 | speed test, car on a ring | not tried; could leave the storage writable |
 | 0.2, 0.3 | clean removal, stop, phone app | 0.3: file, memory and window fine, shaders refused |
 | 0.4 | the whole menu, eight scenes, fast turning | not tried, has 0.3's fault |
-| 0.5 | finds the shader compiler; one refused effect no longer ends the test | not tried |
+| 0.5 | finds the shader compiler; one refused effect no longer ends the test | runs, 13-18 fps |
+| 0.6 | faster, seven entries to be seen | 22-28 fps, smooth edges cost next to nothing |
+| 0.7 | duplicate corners joined | not tried |
+| 0.8 | the menu itself inside, off; off-screen blocks left out; bigger icons | not tried |
+| 0.9 | loading screen | 29-39 fps, smooth 20-26 (right after the start); menu runs, unseen |
+| 0.10 | says how busy the unit is | not sent |
+| 0.11 | switches at the right moment | still the stock menu; by hand our picture is there |
+| 0.12 | finds the ring; from the start, no stock menu first; clear of the clock bar | not tried |
 
 ## Pictures (outside this repo)
 
@@ -181,11 +198,32 @@ behind a bar of light in about a second, then its scene starts. No word for it i
   the shapes, without one graphics call. `scene_more()`: once per picture, hands the chip 150 KB or compiles one shader.
 - The threads tell each other what is ready by TELL and ASK only. The thread has 512 KB of stack: the unit gives little.
 - `Anim.there` goes from 0 to 1 once `coming` is set; no scene starts before it is 1.
-- The real menu starts loading 20 s after the interface: only a menu opened very early shows the stage. In the speed
-  test it stays for at least a second, to be seen.
+- Since 0.12 the real menu starts loading with the interface (20 s after it before). In the speed test the stage stays
+  for at least a second, to be seen.
 - `tests/threads.sh`: the thread checker, 48 stops at different moments of the loading, broken files.
 
-### Turning the menu on (0.8, not tried in a car yet)
+### In the car (2026-12-29): 0.9 ran, unseen
+
+The line, the trial, the jar, the program and its drawing all worked in the user's car, but the stock menu stayed on the
+screen. `initializeWizard` is called from `ScreenManager.connectScreen`, which hands the window its current screen only
+afterwards: our code asked "is this the main menu?" too early. 0.11 does the switch as the next event on the interface's
+own thread, and looks once more 300 ms later. `MenuCheck` had the order wrong and has it right now.
+0.11 stayed unseen too: the ring of entries is not on the screen itself but in a frame on it (`SystemScreenBag1`:
+BorderWidgetD4), and we only looked on the screen. Fixed in 0.12, and the test has the frame. By hand
+(`dmdt sc 0 99`) our picture was on the screen at once: the window order is right. The photo also showed the menu's clock
+bar over our title: it covers 432 and below, the ring and the words moved up by 17.
+Our Java writes what it does to `/tmp/mmi-reskin.java.log`.
+
+### From the start (0.12, not tried in a car yet)
+
+The user wants the stock menu replaced, not seen first. The main menu opens by itself when the car starts, so:
+- the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
+- a menu that is open already is taken over: its entries are read from the menu's own buttons;
+- until our stage is there the menu has setup 0 (its window alone, nothing behind it) and no labels: dark, not stock.
+  For 15 s at the most and only while `menu.sh` runs; then the stock menu, until ours is there after all.
+The very first moments may still show the stock menu: its engine is there before we can step in.
+
+### Turning the menu on (since 0.8)
 
 `menu_on.sh` adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the
 jar is loaded. Without our folder, or with a broken `boot.sh`, the interface starts as it always did. The first start is
@@ -196,16 +234,39 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
 - The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
 - The app called 0.5's good result failed: it wanted DONE as the last line. The program now ends with it.
 
-## The knob: how the menu will follow (built and tested on the Mac, not in any package)
+## The knob: how the menu follows
 
 - `java/`: `KanziUtil` (our stand-in for a small stock class that logs) starts `local.mmireskin.Menu`. Menu puts `Wizard`
   and `Engine` between the stock menu and its 3D engine by reflection; they pass every call on and note the entries,
   their names in the car's language and the one in front in `/tmp/mmi-reskin.menu`. No Audi class is patched.
 - `src/live.c` (`mmi3d live ...`) reads that file, draws only while the menu is on, and counts in `/tmp/mmi-reskin.alive`.
 - For the main menu only, the screen setup becomes 99 = {16 the menu's window, 5 ours, 41 the stock 3D} and the stock
-  labels go off. 99, not 70: ClusterMap uses 70. When the count stops, the stock menu is back in about half a second.
+  labels go off. 99, not 70: ClusterMap uses 70. When the count stops, the stock menu is back in about a second.
 - `tests/menu.sh` runs it inside Audi's own classes with a stand-in engine. Found so: a screen's `id` is in ScreenWidget,
-  not AbstractWidget. Once, with the computer busy, the count was seen as stopped: look at that before it goes into a car.
+  not AbstractWidget. With the computer busy the count was once seen as stopped: it now gets a second (7 looks).
 - The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
-- Still to do: menu.sh (start mmi3d, `dmdt dc 99 16 5 41`), the line in lsd.sh with backup and removal, tests of the live
-  mode, a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
+- Still to do: a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
+
+## When the menu does not show: what to look at in the car
+
+Over SSH, with the main menu open. `/tmp` is empty after every start.
+
+    sh -c '. /mnt/app/mmi-reskin/common.sh; cat $DIR/version.txt; ls $DIR; cat $T.java.log; tail -n 8 $T.menu.log; echo "screen `context`"; rm -f $OUT'
+
+- Folder: `ON` = turned on; `TRY` = trial at the next start; `GOOD` = trial passed. `ON` alone: the trial failed or
+  the menu was turned on and the unit not restarted yet.
+- `.menu.log`: our program and "shown for ... s": it follows the stock menu even when it cannot be seen.
+- `.java.log` (since 0.12): what our Java did and why not; "screen setup 99" is ours, 24 stock, 0 dark.
+- By hand: `dmdt sc 0 99` puts our picture on the screen until the menu is left.
+- Installing a version with the phone app turns the menu off: green menu 4 and a restart after it.
+
+## What we learned the hard way
+
+- **A stand-in only finds what it copies.** Twice in one evening the checks were green and the car showed the stock
+  menu, since our copy of the menu was simpler than Audi's: the order of opening, then the frame round the ring. Before
+  relying on a stand-in, read how the real thing is built (`SystemScreenBag1`, `ScreenManager`) and copy that. When the
+  car says otherwise: first make the test fail the same way, then fix.
+- **Our code must say why it gives up**, in a file that can be read in the car. "The menu is not as expected" went
+  nowhere, and cost the user a second trip through install and restart.
+- A photo of the real screen shows what no check does: the clock bar over our title.
+- Falling back to the stock menu worked every time: nothing was ever broken in the car.

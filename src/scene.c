@@ -340,6 +340,7 @@ static V3 way(float u) {              /* the route on the ground */
     for (k = 0; k < 2; k++) { float a = c[i ? i - 1 : 0][k], b = c[i][k], d = c[i + 1][k], e = c[i < 4 ? i + 2 : 5][k]; o[k] = .5f * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); }
     return v3(o[0], .03f, o[1] + CZ);
 }
+#define RINGY 259                   /* the menu's clock bar covers 432 and below */
 static void band(List *l, float x0, float x1, float y0, float y1, float a0, float a1) { V3 p = v3(a0, 0, 0), q = v3(a1, 0, 0); quad(l, v3(x0, y0, 0), v3(x1, y0, 0), v3(x1, y1, 0), v3(x0, y1, 0), p, p, q, q); }
 static void shapes(List *s) {         /* everything that is ours besides the engine */
     int i, k; V3 u = v3(0, 1, 0), w = v3(1, 0, 0), o = v3(0, 0, 0);
@@ -349,7 +350,7 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
     }
     for (i = 0; i < 128; i++) for (k = 0; k < 4; k++) {     /* the ring: a soft line with a halo. The front half comes first */
         static const float r[5] = { -4, -1.3f, 0, 1.3f, 4 }, al[5] = { 0, .22f, 1, .22f, 0 }; float a = i * PI / 64, b = (i + 1) * PI / 64;
-#define E(a, r) v3(400 + (348 + (r)) * cosf(a), 276 + (74 + (r)) * sinf(a), 0)
+#define E(a, r) v3(400 + (348 + (r)) * cosf(a), RINGY + (74 + (r)) * sinf(a), 0)
         quad(&s[RING], E(a, r[k]), E(b, r[k]), E(b, r[k + 1]), E(a, r[k + 1]), v3(al[k], 0, 0), v3(al[k], 0, 0), v3(al[k + 1], 0, 0), v3(al[k + 1], 0, 0)); }
 #undef E
     band(&s[SHADE], 0, 800, 300, 399, 0, .82f); band(&s[SHADE], 0, 800, 399, 480, .82f, .96f); band(&s[SHADE], 0, 800, 0, 60, .6f, 0);
@@ -629,7 +630,7 @@ static float place(const Anim *a, int i) {
     return PI / 2 - s * g * PI / 180;
 }
 static void button(M4 px, const Anim *a, int i, float al, const float *C) {
-    float A = place(a, i), X = 400 + 348 * cosf(A), Y = 276 + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
+    float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
     d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = dep * dep; if (u > o) o = u; o = al * (.45f + .55f * o); if (o < .01f) return;
     for (k = 0; k < 3; k++) { static const float F[3] = { .052f, .06f, .08f }, B[3] = { .59f, .62f, .67f }; f[k] = F[k] + (C[k] * .45f - F[k]) * u; b[k] = B[k] + (C[k] * .65f + .35f - B[k]) * u; }
     if (u > 0) { M4 g = rect(X, Y, R + 36, R + 36); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
@@ -764,8 +765,8 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     ring(px, 0, C, 1 - .55f * e);
     for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float s = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < 0 || (d < .7f) != k) continue; button(px, a, i, k ? 1 : back + (1 - back) * ease(s, 0, .25f), C); }
     e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
-    if (txt->title) text(px, txt->title, 1, 400, 433, 1, 1, 1, 1, e);
-    if (txt->line) text(px, txt->line, 0, 400, 460, 1, .68f, .71f, .76f, e);
+    if (txt->title) text(px, txt->title, 1, 400, RINGY + 157, 1, 1, 1, 1, e);
+    if (txt->line) text(px, txt->line, 0, 400, RINGY + 184, 1, .68f, .71f, .76f, e);
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     }

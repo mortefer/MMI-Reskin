@@ -8,5 +8,10 @@ mkdir "$T/c" "$T/run"; javac -nowarn -XDignore.symbol.file -encoding UTF-8 -cp "
 J=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); O=$PWD/out
 # On a computer the menu starts its engine as a program: one that does nothing, ours answers on the socket.
 mkdir "$T/win32"; printf '#!/bin/sh\nexit 0\n' > "$T/win32/MIBHigh_executable.exe"; chmod +x "$T/win32/MIBHigh_executable.exe"; cd "$T"
-java -Xverify:all -cp "$O/MmiReskin.jar:$J:$T/c" MenuCheck "$T/run" > "$T/log" 2>&1 && R=0 || R=$?
-grep -v "^KanziApplication.log\|^path:" "$T/log" || true; exit $R
+# The whole life of a menu, and three starts of the car; each in its own Java, all at once.
+for H in "" comes never fails; do
+    ( mkdir -p "$T/run$H"; java -Xverify:all -cp "$O/MmiReskin.jar:$J:$T/c" MenuCheck "$T/run$H" $H > "$T/log$H" 2>&1 && echo 0 > "$T/r$H" || echo 1 > "$T/r$H" ) &
+done
+wait; R=0
+for H in "" comes never fails; do grep -v "^KanziApplication.log\|^path:" "$T/log$H" || true; [ "$(cat "$T/r$H")" = 0 ] || R=1; done
+exit $R

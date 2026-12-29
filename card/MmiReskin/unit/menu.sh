@@ -1,15 +1,15 @@
 #!/bin/sh
-# Runs the 3D menu for as long as the unit is on. Started by MmiReskin.jar after the unit's start, never by hand.
+# Runs the 3D menu for as long as the unit is on. Started by MmiReskin.jar with the interface, never by hand.
 . /mnt/app/mmi-reskin/common.sh
 trap '' 1 13
 if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
 exec < /dev/null > $T.menu.log 2>&1
-echo "MMI-Reskin menu `cat $DIR/version.txt`"
+echo "MMI-Reskin menu `cat $DIR/version.txt`, started `date`"
 if [ ! -f $DIR/GOOD ]; then
-    # The interface started us 20 s after its own start. Still there after 40 more: the trial went well (boot.sh).
+    # The interface started us with itself. Still there after a minute: the trial went well (boot.sh).
     (
-        sleep 40
+        sleep 60
         if kill -0 $PPID && [ -f $DIR/ON ]; then mount -uw /mnt/app; echo 1 > $DIR/GOOD; sync; mount -ur /mnt/app; echo "the trial went well"; fi
     ) &
 fi
@@ -35,12 +35,12 @@ echo 24 > $T.before
 PROG=$!
 echo $PROG > $T.pid
 N=0
-while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 40 ]; do sleep 1; N=`expr $N + 1`; done
+while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 200 ]; do sleep 0.2 2>/dev/null || sleep 1; N=`expr $N + 1`; done
 if [ -f $T.ready ]; then
     # Top to bottom: the menu's own window with its pop-ups, ours, the stock 3D. The HMI switches to it by itself.
     dmdt dc $CTX 16 $WIN 41
     : > $T.go
-    echo "the menu is ready"
+    echo "the menu is ready `date`"
 fi
 wait $PROG
 echo "program returned $?"

@@ -27,5 +27,5 @@ turn_on() {
 }
 if turn_on; then R=0; else R=1; fi
 mount -ur /mnt/app 2>/dev/null
-if [ $R = 0 ]; then echo "Restart the unit: the menu comes about half a minute after it."; echo "Leave it on for two minutes the first time, or it is off again at the next start."; echo MMIRESKIN_MENU_ON; else echo MMIRESKIN_FAILED; fi
+if [ $R = 0 ]; then echo "Restart the unit: the menu is there from the start."; echo "Leave it on for two minutes the first time, or it is off again at the next start."; echo MMIRESKIN_MENU_ON; else echo MMIRESKIN_FAILED; fi
 exit $R
