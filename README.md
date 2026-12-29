@@ -15,7 +15,7 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
 1. 3D speed test: done, 20 to 39 pictures a second. Still in the green menu.
 2. **The main menu: works in the car by itself** (0.14, 2026-12-29). 0.15 and
    0.16 are to keep the stock menu from showing at the start; not tried yet.
-3. **The inner screens: first version in 0.17**, not tried in the car yet. Green
+3. **The inner screens: first version in 0.17, the playing radio station in 0.18**, not tried in the car yet. Green
    menu 6 (or `look.sh`) switches this look alone off and on, from the next
    restart. Next: row icons, station logos, the antenna scene, the blue Setup.
 

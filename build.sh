@@ -12,6 +12,7 @@ $P-strip out/unit/mmi3d out/unit/libflush.so
 $P-objdump -p out/unit/mmi3d | grep NEEDED'
 java/build.sh > /dev/null
 PY=${PYTHON:-python3}           # with numpy, Pillow and fontTools
-$PY -W ignore tools/skin.py out/skin > /dev/null
-$PY tools/skin_font.py "${ROBOTO:-../Tooling/mmi-reskin/fonts/roboto}" out/skin
+P=../Tooling/mmi-reskin
+$PY -W ignore tools/skin.py out/skin "${CAR:-$P/pictures/inner/station-car.png}" "$P/fonts" > /dev/null
+$PY tools/skin_font.py "$P/fonts/roboto" out/skin
 $PY tools/package.py

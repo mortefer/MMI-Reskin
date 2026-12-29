@@ -66,6 +66,43 @@ final class Skin {
         } catch (Throwable e) {
             Menu.log("inner screens: Audi's colours", e);
         }
+        try {
+            screens(t);
+        } catch (Throwable e) {
+            Menu.log("inner screens: Audi's places", e);
+        }
+    }
+
+    /** Last, and only with our pictures: the bars and the car are among them. */
+    private static void screens(Object t) throws Exception {
+        for (int i = Screens.BAR_LEFT; i <= Screens.INFO; i++) {
+            if (!ours.containsKey(new Integer(i))) {
+                throw new IllegalStateException("no picture ".concat(String.valueOf(i)));
+            }
+        }
+        String c = VIEW.concat("HMITerminalImpl");
+        Field f = Menu.field(c, "widgetRegistry");
+        Object old = f.get(t), moves = Menu.field(c, "animationController").get(t);
+        Field in = Menu.field(VIEW.concat("AnimationController"), "widgetRegistry");
+        if (in.get(moves) != old) {
+            throw new IllegalStateException("another registry is in use");
+        }
+        Screens s = new Screens(Menu.field(c, "fontLoader").get(null));
+        copy(VIEW.concat("WidgetRegistry"), old, s);
+        in.set(moves, s);
+        f.set(t, s);
+        Menu.log("inner screens: our places");
+    }
+
+    /** What the old one was told so far. */
+    private static void copy(String name, Object from, Object to) throws Exception {
+        Field[] all = Class.forName(name).getDeclaredFields();
+        for (int i = 0; i < all.length; i++) {
+            if ((all[i].getModifiers() & java.lang.reflect.Modifier.STATIC) == 0) {
+                all[i].setAccessible(true);
+                all[i].set(to, all[i].get(from));
+            }
+        }
     }
 
     /** The unit reads its font folders as it starts (lsd.sh names ours). A font it does not find must never be asked for. */
@@ -139,14 +176,7 @@ final class Skin {
         Field f = Menu.field(VIEW.concat("HMITerminalImpl"), "redrawContext");
         Object old = f.get(t);
         Colours c = new Colours();
-        Class k = Class.forName(VIEW.concat("RedrawContext"));
-        Field[] all = k.getDeclaredFields();            /* what it was told so far */
-        for (int i = 0; i < all.length; i++) {
-            if ((all[i].getModifiers() & java.lang.reflect.Modifier.STATIC) == 0) {
-                all[i].setAccessible(true);
-                all[i].set(c, all[i].get(old));
-            }
-        }
+        copy(VIEW.concat("RedrawContext"), old, c);
         f.set(t, c);
         Menu.log("inner screens: our colours");
     }

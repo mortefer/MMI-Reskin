@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the look of the inner screens: out/skin/<number>.png and two fonts.
 
-  tools/skin.py [folder]      (needs numpy, Pillow, fontTools)
+  tools/skin.py [folder [frame with the car] [fonts folder]]      (needs numpy, Pillow, fontTools)
 
 Every picture is our own drawing. Number and size are the stock ones, as the
 interface puts them together by size (docs/Design.md, "The inner screens").
@@ -152,4 +152,28 @@ edge(8036, False, False); edge(8037, True, False); edge(8038, False, True); edge
 # ---- the bar at the bottom ----
 bar = np.linspace(.055, .085, 47)[:, None]
 save(8848, (bar, np.ones((47, 1)))); save(8849, (np.array([[.16], [.10], [.055], [.055]]), np.ones((4, 1))))
+# ---- our own numbers, put on the screens by Screens.java ----
+# 9990, 9991: the glowing bar beside a corner button's text, in the screen's colour.
+for n, at in ((9990, 10.), (9991, 26.)):
+    x, y, k = grid(40, 60); d = box(x, y, at, 18, at + 4, 42, 2.)
+    save(n, small(np.maximum(np.clip(.5 - d, 0, 1), .62 * np.exp(-(np.clip(d, 0, None) / 5.2) ** 1.35)) * np.clip((13 - d) / 4, 0, 1), k), (255, 255, 255))
+# 9993: there is more text from the station.
+x, y, k = grid(34, 34); d = np.hypot(x - 17, y - 17) - 13
+i = np.maximum(np.clip(.5 - box(x, y, 15.6, 15, 18.4, 23.6, .8), 0, 1), np.clip(.5 - (np.hypot(x - 17, y - 11.4) - 1.8), 0, 1))
+a = small(np.clip(.5 - d, 0, 1), k); t = small(i, k)
+Image.fromarray(np.uint8(np.dstack([c * (1 - t) + o * t for c, o in zip((255, 150, 50), (16, 18, 22))] + [a * 255])), "RGBA").save(OUT / "9993.png")
+# 9992: the playing station: the car and its waves, a frame of our own 3D menu (Audi's car: the frame is never in the repo).
+if len(sys.argv) > 2:
+    W, H = 800, 431; BG = np.array([5, 6, 9.])
+    f = np.full((H, 1100, 3), BG); im = np.asarray(Image.open(sys.argv[2]).convert("RGB").resize((800, 480), Image.LANCZOS)).astype(float); f[:, 215:1015] = im[36:36 + H]; f = f[:, :W]
+    y = np.arange(H)[:, None] + .5; x = np.arange(W)[None, :] + .5
+    down = np.interp(y, [0, 90, 300, 435], [.85, 0, 0, 1]); side = np.interp(x, [215, 330, 560], [1, .86, 0])
+    for v in (down + 0 * x, side + 0 * y): f = f * (1 - v[..., None]) + BG * v[..., None]
+    from PIL import ImageDraw, ImageFont
+    m = Image.fromarray(np.uint8(np.clip(f + np.random.default_rng(1).random(f.shape) - .5, 0, 255) + .5)); g = ImageDraw.Draw(m)
+    fonts = pathlib.Path(sys.argv[3]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
+    code = dict(l.split() for l in (fonts / "symbols/names.codepoints").read_text().splitlines())["radio"]
+    g.text((44, 125), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm")
+    g.text((76, 125), "FM", font=ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19), fill=(255, 150, 50), anchor="lm")
+    m.crop((4, 0, W, H)).convert("RGBA").save(OUT / "9992.png")
 print(len(list(OUT.glob("*.png"))), "pictures")

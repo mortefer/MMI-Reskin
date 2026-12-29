@@ -3,6 +3,8 @@ import java.awt.image.BufferedImage;
 public class TextElement extends Drawable {
     Font font; String s; int color = -1, w; BufferedImage i;
     TextElement(Font f, String s) { font = f; this.s = s; w = f.stringWidth(s); }
+    public void setString(String t) { s = t; w = font.stringWidth(t); i = null; }
+    public void setFont(Font f) { font = f; setString(s); }
     public void setColor(int c) { color = c; }
     public int getColor() { return color; }
     public int getWidth() { return w; }

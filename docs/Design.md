@@ -159,6 +159,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.15 | in place before the interface's first screen: the stock menu is not drawn once; started again when it dies while shown | not tried |
 | 0.16 | looks for the screen size every 0.2 s instead of 2 s, to be there sooner | not tried |
 | 0.17 | first new look of the inner screens: lists, windows, corner buttons, colours, font | not tried |
+| 0.18 | the playing FM station as drawn, glowing bars at the corner buttons, white titles | not tried |
 
 ## Pictures (outside this repo)
 
@@ -316,7 +317,7 @@ of colours and one of distances. `Skin.java` exchanges those four once, before
 the first screen; no screen, entry or key is touched. Each part checks itself
 and leaves Audi's in its place when it does not fit.
 
-- **Pictures**: `tools/skin.py` draws all 82, each with the size and kind of the
+- **Pictures**: `tools/skin.py` draws all 86; 82 of them each with the size and kind of the
   one it replaces. `Pictures.java` is Audi's loader, except that a number we
   have is read from `/mnt/app/mmi-reskin/<number>.png`. Frame 8010-8045, row
   8081-8106, corner buttons 8000/8005/8119/8124, status bar 8848/8849, car
@@ -340,8 +341,29 @@ and leaves Audi's in its place when it does not fit.
   real screens of the car (0.1 to 1.3 of 255 apart), then with ours. It found
   two corner pictures (8034, 8035) swapped. What it cannot show: whether the
   unit's own font code takes ours, and screens nobody has looked at.
-- Log lines to look for in the car: "inner screens: our font / our pictures, 82 /
-  our colours".
+- Log lines to look for in the car: "inner screens: our font / our pictures, 86 /
+  our colours / our places".
+
+### The places: how 0.18 does it (not tried in the car yet)
+
+`Screens.java` takes the place of the interface's `WidgetRegistry`, which hears of every screen just before its parts are
+drawn, and moves them. Only places, sizes, fonts, colours and picture numbers change; keys, events and texts do not.
+
+- **Every screen**: the corner buttons become the glowing bar beside a bolder text (numbers 9990/9991), the title white.
+  Only where place and size are exactly Audi's; anything else keeps the 0.17 look.
+- **The FM station that plays** (screen 10053, `TunerScreenBag3.tunFmNowPlayingScreen`): Audi's box is made invisible,
+  its icon becomes the picture behind everything (9992: car, waves and "FM", a still frame of our 3D menu made by
+  `tools/skin.py` from a file outside this repo), then large name, title, artist, and our own (i) (9993).
+- What goes in the lines depends on the unit (`Utilities.isSinglePiMode`): on = name, artist, title; off = frequency,
+  name, artist, title. Both are laid out; the user's car shows the first.
+- The box puts what it holds at layer 69, before the corner buttons (100; the lower number is in front). So the picture
+  hangs on the screen itself, layer 500. The box takes its height from what it holds: that stays 236.
+- Screen 10091 uses the same parts: they go back for it. Every change is noted with the old value; one surprise puts
+  everything back, says so in the log and ends it until the next start.
+- Numbers from 9990 are free: Audi's highest system picture is 9235, and a number it does not know is read as RGBA.
+- **Check**: `tests/skin.sh` has Audi's own code build both screens, then ours moves the parts and Audi's draws them.
+- Not yet: AM (10054), DAB, presets; the car and the waves stand still. Live 3D behind the screen looks possible (screen
+  setup 99, our window under a see-through one); the user asked about it 2026-12-29. First the still one in the car.
 
 ### Station logos (the user's question, 2026-12-29: feasible)
 

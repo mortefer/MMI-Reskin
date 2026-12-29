@@ -1,0 +1,3 @@
+package de.audi.tghu.hmi.view;
+import de.audi.atip.hmi.view.Screen;
+public class WidgetRegistry { public void newScreenConnected(Screen s) { } }

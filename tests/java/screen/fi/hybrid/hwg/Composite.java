@@ -6,7 +6,8 @@ public class Composite extends Drawable {
     static void tint(float[] c, int m) { if (m == -1) return; c[0] *= (m >> 16 & 255) / 255f; c[1] *= (m >> 8 & 255) / 255f; c[2] *= (m & 255) / 255f; c[3] *= (m >>> 24) / 255f; }
     public int getWidth() { return w; }
     public int getHeight() { return h; }
-    public boolean addDrawable(Drawable d, int z) { in.remove(d); depth.put(d, z); int i = 0; while (i < in.size() && depth.get(in.get(i)) <= z) i++; in.add(i, d); return true; }
+    /** The lower number is in front: Audi's text has 60, the row behind it 65. */
+    public boolean addDrawable(Drawable d, int z) { in.remove(d); depth.put(d, z); int i = 0; while (i < in.size() && depth.get(in.get(i)) >= z) i++; in.add(i, d); return true; }
     public boolean removeDrawable(Drawable d) { return in.remove(d); }
     public void clearDrawables() { in.clear(); }
     public Drawable[] getAllDrawables() { return in.toArray(new Drawable[0]); }
