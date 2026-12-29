@@ -28,19 +28,21 @@ public final class SkinCheck {
 
     static void unit(String fonts) throws Exception {
         LogChannel no = blank(NullLogChannel.class); EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> nothing(m));
-        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> { switch (m.getName()) { case "getLogChannel": return no; case "getHMIService": return AbstractWidget.hmiService; case "getLanguageMgr": return stand(m.getReturnType(), (q, k, w) -> k.getName().matches("is(Ltr|LTR|LeftToRight).*") ? (Object) true : k.getName().equals("getTextDirection") ? (Object) 0 : nothing(k)); case "getBundleCxt": return bundle(); default: return nothing(m); } });
-        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getEventDispatcher": return ed; case "getHMITerminal": return terminal;
-            case "getImage": case "getUncachedImage": return HMITerminalImpl.imageLoader.loadHybridImage((Integer) v[0], path((Integer) v[0]), false, false, (Integer) v[2], (Integer) v[3], 0); default: return nothing(m); } });
+        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> { switch (m.getName()) { case "getLogChannel": return no; case "getHMIService": return AbstractWidget.hmiService; case "getLanguageMgr": return stand(m.getReturnType(), (q, k, w) -> k.getName().matches("is(Ltr|LTR|LeftToRight).*") ? (Object) true : k.getName().equals("getTextDirection") ? (Object) 0 : nothing(k)); case "getBundleCxt": return bundle(); case "getMonotonicTimeSource": return stand(m.getReturnType(), (q, k, w) -> k.getReturnType() == long.class ? (Object) (System.nanoTime() / 1000000) : nothing(k)); default: return nothing(m); } });
+        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getEventDispatcher": return ed; case "getHMITerminal": return terminal; case "getModel": return stations;
+            case "getImage": { Object got = ((ImageLoader) HMITerminalImpl.imageLoader).getHybridImageFromCache((Integer) v[0], (Integer) v[3], 0); if (got != null) return got; }
+            case "getUncachedImage": return HMITerminalImpl.imageLoader.loadHybridImage((Integer) v[0], path((Integer) v[0]), false, false, (Integer) v[2], (Integer) v[3], 0); default: return nothing(m); } });
         for (Field x : AbstractWidget.class.getDeclaredFields()) if (x.getType() == LogChannel.class && Modifier.isStatic(x.getModifiers())) { x.setAccessible(true); x.set(null, no); }
         for (Class<?> c : new Class<?>[] { HWGManager.class, FontLoader.class, CursorBarWidgetD4.class, BorderWidgetD4.class, StatusBarWidgetD4.class }) for (Field x : c.getDeclaredFields()) if (x.getType() == LogChannel.class && Modifier.isStatic(x.getModifiers())) { x.setAccessible(true); if (x.get(null) == null) x.set(null, no); }
+        f(de.audi.atip.timer.TimerDispatcher.class, "framework").set(null, AbstractWidget.framework);
         f(HWGManager.class, "hmiService").set(null, AbstractWidget.hmiService);
         f(AbstractWidget.class, "widgetsActivator").set(null, blank(de.audi.tghu.hmi.view.d4.WidgetsActivatorD4.class));
-        Graphics.folder(fonts); terminal = blank(HMITerminalImplMIBHigh3D.class); manager = blank(HWGManager.class); Class<?> t = HMITerminalImpl.class;
+        Graphics.folder(fonts); terminal = blank(HMITerminalImplMIBHigh3D.class); Constructor<HWGManager> hm = HWGManager.class.getDeclaredConstructor(HMITerminalImpl.class); hm.setAccessible(true); manager = hm.newInstance(terminal); Class<?> t = HMITerminalImpl.class;
         f(t, "layout").set(terminal, new LayoutMIBHigh3D()); f(t, "hwgManager").set(terminal, manager); f(t, "framework").set(terminal, AbstractWidget.framework); f(t, "bundleContext").set(terminal, bundle());
-        f(t, "redrawContext").set(terminal, new RedrawContext()); f(t, "widgetRegistry").set(terminal, new WidgetRegistry()); AnimationController an = blank(AnimationControllerMIBHigh3D.class); f(t, "animationController").set(terminal, an); f(AnimationController.class, "widgetRegistry").set(an, terminal.getWidgetRegistry()); for (String s : new String[] { "Standard", "POI", "RessourceIcons" }) f(t, "imageCacheSize" + s).setInt(terminal, 1000000);
+        f(t, "redrawContext").set(terminal, new RedrawContext()); f(t, "widgetRegistry").set(terminal, new WidgetRegistry()); Constructor<?> ac = AnimationControllerMIBHigh3D.class.getDeclaredConstructors()[0]; ac.setAccessible(true); AnimationController an = (AnimationController) ac.newInstance(); for (Field x : AnimationController.class.getDeclaredFields()) if (x.getType() == List[].class) { x.setAccessible(true); List[] v = (List[]) x.get(an); if (v != null) for (int i = 0; i < v.length; i++) if (v[i] == null) v[i] = new ArrayList<>(); } f(t, "animationController").set(terminal, an); f(AnimationController.class, "widgetRegistry").set(an, terminal.getWidgetRegistry()); for (String s : new String[] { "Standard", "POI", "RessourceIcons" }) f(t, "imageCacheSize" + s).setInt(terminal, 1000000);
         f(HWGManager.class, "graphicsHWG").set(null, new Graphics()); f(HWGManager.class, "terminal").set(manager, terminal); f(HWGManager.class, "layout").set(manager, terminal.getLayout());
         ImageLoader l = new ImageLoaderMIBHigh(1000000, 1000000, 1000000, terminal, ed, bundle()); f(HWGManager.class, "imageLoader").set(manager, l); HMITerminalImpl.imageLoader = l;
-        Constructor<FontLoader> k = FontLoader.class.getDeclaredConstructor(HMITerminalImpl.class); k.setAccessible(true); HMITerminalImpl.fontLoader = k.newInstance(terminal); Constructor<?> su = StringUtility.class.getDeclaredConstructors()[0]; su.setAccessible(true); f(t, "stringUtility").set(terminal, su.newInstance(terminal));
+        Constructor<FontLoader> k = FontLoader.class.getDeclaredConstructor(HMITerminalImpl.class); k.setAccessible(true); HMITerminalImpl.fontLoader = k.newInstance(terminal); Constructor<?> su = StringUtility.class.getDeclaredConstructors()[0]; su.setAccessible(true); f(t, "stringUtility").set(terminal, su.newInstance(terminal)); Constructor<?> cf = CellFactoryMIBHigh.class.getDeclaredConstructors()[0]; cf.setAccessible(true); f(t, "cellFactory").set(terminal, cf.newInstance(terminal));
     }
     static org.osgi.framework.BundleContext bundle() { return stand(org.osgi.framework.BundleContext.class, (p, m, v) -> m.getName().equals("createFilter") ? stand(m.getReturnType(), (q, k, w) -> nothing(k)) : nothing(m)); }
 
@@ -91,6 +93,8 @@ public final class SkinCheck {
     public static void main(String[] a) throws Exception {
         images = a[0]; System.setProperty("ImageRoot", images); System.setProperty("mmireskin.dir", a[2]); System.setProperty("mmireskin.tmp", a[3] + "/log"); String out = a[3], real = a.length > 4 ? a[4] : null; new File(out).mkdirs();
         unit(a[1]);
+        stations = Proxy.newProxyInstance(SkinCheck.class.getClassLoader(), new Class<?>[] { de.audi.atip.hmi.modelaccess.FolderListModelGUI.class, de.audi.atip.hmi.model.HMIModel.class, de.audi.atip.hmi.modelaccess.ChoiceModelApp.class }, (p, m, v) -> { switch (m.getName()) { case "getLength": case "getMaxRows": return ON_AIR.length; case "getMaxColumns": return 22; case "getSelected": if (v != null) { ((int[]) v[0])[0] = marked; return null; } return marked; case "getModelType": return 12; case "getRowID": case "getRowForID": return v[0];
+            case "getCell": return cell((Integer) v[0], (Integer) v[1]); case "getColumnType": return cell(0, (Integer) v[0]).getClass(); case "getRow": for (int i = 0; i < 22; i++) ((Object[]) v[1])[i] = cell((Integer) v[0], i); return true; default: return nothing(m); } });
         radio(); BufferedImage r = picture("radio-stock", out); setup(); BufferedImage s = picture("setup-stock", out);
         if (real != null) {
             BufferedImage x = javax.imageio.ImageIO.read(new File(real, "radio-list.png")), y = javax.imageio.ImageIO.read(new File(real, "setup-mmi.png"));
@@ -99,6 +103,8 @@ public final class SkinCheck {
             check("the stand-in draws Audi's look as the unit does", d[0] < 3 && d[1] < 3 && d[2] < 3 && d[3] < 6 && d[4] < 3); }
         for (int al : new int[] { 9, 10, 12, 13 }) { empty(); window(al, 150); bar(2, 1, 5, WHITE, false); picture("window" + al + "-stock", out); }
         empty(); bar(1, 1, 5, RED, true); picture("car-stock", out); empty(); bar(1, 2.6f, 5, GREEN); picture("tall-stock", out);
+        BufferedImage whole = list("stations-stock", out); Arrays.fill((Object[]) f(Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.FontFactory"), "fontArrays").get(null), null);      /* in the car ours come before the first screen */
+        if (real != null) { BufferedImage x = javax.imageio.ImageIO.read(new File(real, "radio-list.png")); System.out.printf("      Audi's whole FM list, difference from the real screen (of 255): %.1f%n", differs(whole, x, 0, 60, 570, 389)); }
 
         Class<?> k = Class.forName("local.mmireskin.Skin"); Method put = k.getDeclaredMethod("put"), fonts = k.getDeclaredMethod("fonts", Object.class); put.setAccessible(true); fonts.setAccessible(true);
         Object old = HMITerminalImpl.imageLoader; File no = new File(a[2], "NOLOOK"); no.createNewFile(); put.invoke(null); no.delete();
@@ -112,19 +118,19 @@ public final class SkinCheck {
         check("the row is where Audi's is", (q.getRGB(400, 223) >> 16 & 255) > 190 && (q.getRGB(400, 269) >> 16 & 255) > 190 && (q.getRGB(400, 246) >> 16 & 255) > 25 && (q.getRGB(400, 205) >> 16 & 255) < 3 && (q.getRGB(400, 287) >> 16 & 255) < 3);
         for (int al : new int[] { 9, 10, 12, 13 }) { empty(); window(al, 150); bar(2, 1, 5, WHITE, false); picture("window" + al + "-ours", out); }
         empty(); bar(1, 1, 5, RED, true); picture("car-ours", out); empty(); bar(1, 2.6f, 5, GREEN); picture("tall-ours", out);
-        Graphics.fail = 8089; radio(); Bitmap b = manager.getBitmap(8089, 0, true, 0); check("a damaged picture: Audi's instead", b.from.startsWith(images)); Graphics.fail = -1;
-        station(out);
+        Graphics.fail = 8089; radio(); Bitmap b = manager.getBitmap(8089, 0, true, 0); check("a damaged picture: Audi's instead", b.from.startsWith(images)); Graphics.fail = -1; ((Map<Object, Object>) f(k, "ours").get(null)).put(8089, a[2] + "/8089.png");
+        logos(out); station(out);
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
     /* ---- a whole screen, put together by the radio's own code ---- */
-    static final class Texts extends de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory { Texts() { super(null); } public String getText(int n) { return String.valueOf(n); } }
+    static final class Texts extends de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory { Texts() { super(null); } public String getText(int n) { return n == 10132 ? "Info" : n == 10045 ? "Pop" : n == 10046 ? "Rock" : n == 10154 ? "Religion" : ""; } }
     static Object factory; static final Map<String, String> SAYS = new HashMap<>();
     static ScreenWidget make(String bag, String screen) throws Exception {
         Class<?> k = Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory"); if (factory == null) factory = made(k);
         Method m = Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenBag" + bag).getDeclaredMethod(screen, k, int.class); m.setAccessible(true); return (ScreenWidget) m.invoke(null, factory, 0); }
     static Object made(Class<?> k) throws Exception { Object o = blank(k); f(k, "refWidgets").set(o, new AbstractWidget[7][80]); f(k, "colorArrays").set(o, new int[60][][]); f(k, "framework").set(o, AbstractWidget.framework); return o; }
     static BufferedImage screen(ScreenWidget s, String name, String out) throws Exception {
-        empty(); f(AbstractWidget.class, "terminal").set(s, terminal); context.setScreen(s); context.setScreenFactory(blank(Texts.class)); terminal.getWidgetRegistry().newScreenConnected(s); context.setCompositeID(1); Composite[] all = (Composite[]) f(HWGManager.class, "containerComposites").get(manager); all[1] = new Composite(796, 480); all[1].setPosition(4, 0); root.addDrawable(all[1], 0);
+        empty(); f(AbstractWidget.class, "terminal").set(s, terminal); context.setScreen(s); context.setScreenID(s.getID()); context.setScreenFactory(blank(Texts.class)); terminal.getWidgetRegistry().newScreenConnected(s); context.setCompositeID(1); Composite[] all = (Composite[]) f(HWGManager.class, "containerComposites").get(manager); all[1] = new Composite(796, 480); all[1].setPosition(4, 0); root.addDrawable(all[1], 0);
         RedrawContext c = terminal.getRedrawContext(); List<?> kids = s.getChildren();
         for (Object w : kids) if (!w.getClass().getName().endsWith("StatusBarStub")) ((AbstractWidget) w).connected(context);
         for (Object w : kids) if (!w.getClass().getName().endsWith("StatusBarStub")) shown((AbstractWidget) w);
@@ -132,10 +138,24 @@ public final class SkinCheck {
         for (Object w : kids) if (!w.getClass().getName().endsWith("StatusBarStub")) ((AbstractWidget) w).managePaint(c);
         status(); text(404, 462, "20:59", false, 27, -1, -1); BufferedImage p = picture(name, out); for (Object w : kids) if (!w.getClass().getName().endsWith("StatusBarStub")) ((AbstractWidget) w).disconnecting(); return p; }
     static void shown(AbstractWidget w) throws Exception {
+        if ("fastScroll".equals(w.getWidgetName())) { w.setVisible(false); return; }
         String t = SAYS.get(w.getWidgetName()); if (t != null) say(w, t); w.setOnScreen(true); w.setCompositesDirty(true); if (w.getChildren() != null) for (Object x : w.getChildren()) shown((AbstractWidget) x); }
     static void say(AbstractWidget w, String t) throws Exception { f(w.getClass(), "text").set(w, t); Field e = f(w.getClass(), "textElements"); e.set(w, Array.newInstance(e.getType().getComponentType(), 1)); }
     static String places(AbstractWidget w) throws Exception { StringBuilder b = new StringBuilder(); for (String n : new String[] { "x", "y", "width", "height" }) b.append(f(AbstractWidget.class, n).get(w)).append(' '); b.append(Arrays.toString((int[]) f(AbstractWidget.class, "bitmapIndices").get(w))).append(Arrays.deepToString((int[][]) f(AbstractWidget.class, "colors").get(w))).append(Arrays.toString((Object[]) f(AbstractWidget.class, "fonts").get(w))).append('\n'); if (w.getChildren() != null) for (Object x : w.getChildren()) b.append(places((AbstractWidget) x)); return b.toString(); }
     static AbstractWidget find(AbstractWidget w, String n) { if (n.equals(w.getWidgetName())) return w; if (w.getChildren() != null) for (Object x : w.getChildren()) { AbstractWidget r = find((AbstractWidget) x, n); if (r != null) return r; } return null; }
+    /* ---- the radio's FM list, with invented stations ---- */
+    static final Object[][] ON_AIR = { { "ONE", 0, 88100, 3 }, { "HARBOUR", 0x1001, 90000, 0 }, { "QUIET FM", 0, 91000, 10 }, { "NORTH FM", 0x1002, 92000, 11 }, { "", 0, 98500, 20 }, { "Lanterns", 0x1003, 93000, 10 } };
+    static int marked = 3; static Object stations;
+    static de.audi.atip.hmi.model.ListCell cell(int r, int c) throws Exception {
+        Object[] a = ON_AIR[r]; switch (c) { case 5: return new de.audi.atip.hmi.model.TextListCell((String) a[0]); case 6: return new de.audi.atip.hmi.model.TextListCell(String.format("%.1fMHz", (Integer) a[2] / 1000f).replace('.', ','));
+            case 10: return new de.audi.atip.hmi.model.IntegerListCell((Integer) a[3]); case 7: return new de.audi.atip.hmi.model.IntegerListCell(a[0].equals("") ? 1 : 0); case 0: return new de.audi.atip.hmi.model.IntegerListCell(r + 1); case 8: return new de.audi.atip.hmi.model.IntegerListCell((Integer) a[1]); case 9: return new de.audi.atip.hmi.model.IntegerListCell((Integer) a[2]);
+            case 12: org.dsi.ifc.radio.Station s = new org.dsi.ifc.radio.Station(); s.name = (String) a[0]; s.pi = (Integer) a[1]; s.frequency = (Integer) a[2]; return new de.audi.atip.hmi.model.ObjectListCell(s); default: return new de.audi.atip.hmi.model.IntegerListCell(0); } }
+    static BufferedImage list(String name, String out) throws Exception { factory = null; SAYS.clear(); String[] t = { "skNWLabel", "Memory", "skNELabel", "Waveband", "skSWLabel", "Functions", "skSELabel", "Settings" }; for (int i = 0; i < t.length; i += 2) SAYS.put(t[i], t[i + 1]);
+        f(Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory"), "hmiService").set(null, AbstractWidget.hmiService);
+        ScreenWidget s = make("1", "tunSelectFM"); ((MenuWidgetD4) find(s, "menu")).setToolTipTime(0); AbstractWidget l = find(s, "tGHUFolderList"); l.setModel((de.audi.atip.hmi.modelaccess.HMIModelGUI) stations); return screen(s, name, out); }
+    static void logos(String out) throws Exception { list("stations-ours", out); factory = null; SAYS.clear();
+        check("the FM list asks for logos", Graphics.read.stream().filter(x -> x.contains(".logo")).count() == 4);
+    }
     static void station(String out) throws Exception {
         String[] t = { "skNWLabel", "Memory", "skNELabel", "Waveband", "skSWLabel", "Functions", "skSELabel", "Settings", "line1", "NORTH FM", "line2", "THE EXAMPLES", "line3", "Northern Lights" }; for (int i = 0; i < t.length; i += 2) SAYS.put(t[i], t[i + 1]);
         f(Class.forName("de.audi.tghu.tuner.app.Utilities"), "singlePiMode").setBoolean(null, true);

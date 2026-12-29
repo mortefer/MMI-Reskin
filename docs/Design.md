@@ -160,6 +160,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.16 | looks for the screen size every 0.2 s instead of 2 s, to be there sooner | not tried |
 | 0.17 | first new look of the inner screens: lists, windows, corner buttons, colours, font | not tried |
 | 0.18 | the playing FM station as drawn, glowing bars at the corner buttons, white titles | not tried |
+| 0.19 | the stations' logos in the FM list and on the playing station's screen | not tried |
 
 ## Pictures (outside this repo)
 
@@ -365,7 +366,7 @@ drawn, and moves them. Only places, sizes, fonts, colours and picture numbers ch
 - Not yet: AM (10054), DAB, presets; the car and the waves stand still. Live 3D behind the screen looks possible (screen
   setup 99, our window under a see-through one); the user asked about it 2026-12-29. First the still one in the car.
 
-### Station logos (the user's question, 2026-12-29: feasible)
+### Station logos (0.19, not tried in the car yet)
 
 - The unit's software has the service (`/eso/bin/apps/radiodata`, interface `DSIRadioData.requestRadioStationLogos`) and
   `activate_radio_stationlogo_DB.sh` / `deactivate_...` in the engineering menu's scripts. The Audi interface of K3663
@@ -382,6 +383,21 @@ drawn, and moves them. Only places, sizes, fonts, colours and picture numbers ch
   97 MB as they are, about 22 MB with a palette of 128 colours (from a sample of 250).
 - Which logo: code + frequency + name leaves 8 of 8,211 FM stations with a code unclear (code alone 3,104, code +
   frequency 248); the 1,061 without a code: frequency + name leaves none. Unclear, or song in the name: our icon, never a guess.
+- **The file**: `tools/logos.py` makes `logos.bin` (layout at its top): 9,258 FM stations, 6,037 different logos, each as a
+  tile of 42 and of 112 pixels with round corners, 17.6 MB. `build.sh` takes the database from `STATIONS`.
+- **As the unit reads it**: none of Audi's 3,461 pictures has a table of colours, so whether the unit takes one is not
+  known. `Logos.java` therefore writes a plain RGBA picture to `/tmp/mmi-reskin.logo0..11.png` and has that loaded. A
+  file, because the drawing library's `createBitmap(int, InputStream, int)` never hands the stream to its native part.
+- **In the list** (screen 10024): the rows get one more picture cell in front, fed by the column with the frequency in kHz.
+  So Audi's list asks for "picture 98500"; `Pictures.java` answers with the logo, on this screen only (Audi has real
+  pictures with such numbers). The texts stay where they were.
+- **On the station's screen** (10053): `Logo.java`, a part of our own, looks at every drawing which station plays.
+- 9994, 9996: our radio icon, small and large, for a station without a logo. 9995: "the logo of what plays".
+- **Match** (`Logos.search`, first that fits): code + name + frequency; code + name; code + frequency; name + frequency when
+  one side has no code; the name within the same country's codes. Two different logos fitting equally: none.
+- **Check** (`tests/java/LogosCheck.java`): every station of the file asked for in four ways: 91 to 97 of 100 get their
+  logo, the rest none, never another's. A missing, cut or damaged file: no logos, everything else as before.
+- Not yet: AM, DAB, presets. The code of a station that is not received yet is unknown: the logo may come a little later.
 - The database and the logos belong to others: never in this repo, never in a public package.
 
 ## When the menu does not show: what to look at in the car

@@ -19,7 +19,10 @@ import java.util.Vector;
  * - corner buttons and the title, on every screen: only where they are in
  *   Audi's usual places and hold nothing but a text;
  * - the FM station that plays (screen 10053): the car with the waves, a large
- *   name, title and artist.
+ *   name, title and artist, and the station's logo;
+ * - the FM list (screen 10024): the logo before each name. Its row gets one more
+ *   place for a picture, whose number is the row's frequency: Pictures.java
+ *   turns that into the logo.
  *
  * Only places, sizes, fonts, colours and picture numbers change, no event, key
  * or text. A part that is not as expected is left alone. Every change is noted
@@ -27,9 +30,10 @@ import java.util.Vector;
  * back for that one, and one fault puts all of them back and ends this for good.
  */
 final class Screens extends WidgetRegistry {
-    private static final int STATION = 10053, TOP = 134;     /* the screen, and where its texts begin */
+    private static final int STATION = 10053, TOP = 100;     /* the screen, and where its texts begin */
+    static final int LIST = 10024;
     /* Our own numbers, free in Audi's system pictures. */
-    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993;
+    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 9996;
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -41,6 +45,7 @@ final class Screens extends WidgetRegistry {
     private final Hashtable done = new Hashtable();     /* parts that are ours already */
     private final Vector station = new Vector(), all = new Vector();      /* what was there before: part, field, value */
     private Vector notes = all;
+    private Logo logo;
     private boolean off;
 
     Screens(Object fontLoader) {
@@ -56,6 +61,10 @@ final class Screens extends WidgetRegistry {
                 }
                 notes = all;
                 walk(s);
+                if (s.getID() == LIST && !done.containsKey(s)) {
+                    done.put(s, s);
+                    rows(s);
+                }
                 if (now && station.size() == 0) {
                     notes = station;
                     station(s);
@@ -133,6 +142,10 @@ final class Screens extends WidgetRegistry {
         List with = new ArrayList((List) get(s, "children")), without = new ArrayList((List) get(in, "children"));
         without.remove(icon);
         with.add(icon);
+        if (logo == null || with.contains(logo)) {
+            logo = new Logo(40, 88, 112, line[0], Menu.field(Skin.VIEW.concat("AbstractLabelWidget"), "text"));
+        }
+        with.add(logo);
         set(in, "children", without);
         set(s, "children", with);
         place(in, 0, TOP, 796, 236);
@@ -140,25 +153,83 @@ final class Screens extends WidgetRegistry {
         set(icon, "depth", new Integer(500));
         set(icon, "autoScaleEnabled", Boolean.FALSE);
         set(icon, "bitmapIndices", new int[] {CAR, CAR, CAR, CAR});
-        place(info, 38, 312 - TOP, 34, 34);
+        place(info, 38, 306 - TOP, 34, 34);
         set(info, "bitmapIndices", new int[] {INFO, INFO, INFO, INFO});
-        text(line[0], 134, 74, 470, true, 52, WHITE);
         /* With the frequency on its own line (a setting of the unit) everything is one line further down. */
         boolean one = Boolean.TRUE.equals(Class.forName("de.audi.tghu.tuner.app.Utilities").getMethod("isSinglePiMode", new Class[0]).invoke(null, new Object[0]));
+        text(line[0], 172, one ? 116 : 108, 66, 340, true, 46, WHITE);
         if (one) {
-            text(line[2], 218, 44, 470, true, 30, WHITE);
-            text(line[1], 256, 40, 440, false, 24, GREY);
-            text(line[3], 336, 32, 440, false, 22, GREY);
+            text(line[2], 40, 216, 44, 470, true, 30, WHITE);
+            text(line[1], 40, 256, 40, 440, false, 24, GREY);
+            text(line[3], 84, 306, 30, 400, false, 22, GREY);
         } else {
-            text(line[1], 192, 34, 440, true, 22, ORANGE);
-            text(line[3], 230, 44, 470, true, 30, WHITE);
-            text(line[2], 268, 40, 440, false, 24, GREY);
+            text(line[1], 172, 166, 34, 330, true, 22, ORANGE);
+            text(line[3], 40, 216, 44, 470, true, 30, WHITE);
+            text(line[2], 40, 256, 40, 440, false, 24, GREY);
         }
-        text(more, 336, 32, 440, false, 22, GREY);
+        text(more, 84, 306, 30, 400, false, 22, GREY);
     }
 
-    private void text(Object w, int y, int h, int width, boolean bold, int size, int colour) throws Exception {
-        place(w, 40, y - TOP, width, h);
+    /** One more place in front of a row that begins with the station's name or frequency; the texts stay where they are. */
+    private void rows(Screen s) throws Exception {
+        Object list = find(s, "tGHUFolderList");
+        Object[] kinds = list == null ? null : (Object[]) part("FolderListWidget", "lineDescriptions").get(list);
+        if (kinds == null) {
+            throw new IllegalStateException("another list");
+        }
+        for (int i = 0; i < kinds.length; i++) {
+            int[] type = (int[]) of(kinds[i], "cellTypes"), column = (int[]) of(kinds[i], "columnMapping"), space = (int[]) of(kinds[i], "cellSpaces");
+            int[][] at = (int[][]) of(kinds[i], "cellAttributes"), side = (int[][]) of(kinds[i], "alignment");
+            if (type[0] != 1 || column[0] != 5 && column[0] != 6 || at[0][0] != 52 || at[0][1] != 0) {
+                continue;
+            }
+            put(kinds[i], "cellTypes", front(type, 3));
+            put(kinds[i], "columnMapping", front(column, 9));
+            put(kinds[i], "cellSpaces", front(space, 0));
+            put(kinds[i], "cellAttributes", front(at, new int[] {0, 0, 44, 0, -1, 1, 0, 0}));
+            put(kinds[i], "alignment", front(side, new int[] {1, 0, 0, -1}));
+        }
+    }
+
+    private static int[] front(int[] a, int first) {
+        int[] b = new int[a.length + 1];
+        b[0] = first;
+        System.arraycopy(a, 0, b, 1, a.length);
+        return b;
+    }
+
+    private static int[][] front(int[][] a, int[] first) {
+        int[][] b = new int[a.length + 1][];
+        b[0] = first;
+        System.arraycopy(a, 0, b, 1, a.length);
+        return b;
+    }
+
+    private static Field part(String cls, String name) throws Exception {
+        return Menu.field(Skin.VIEW.concat(cls), name);
+    }
+
+    private static Object of(Object row, String name) throws Exception {
+        return part("ListLineDescription", name).get(row);
+    }
+
+    private void put(Object row, String name, Object value) throws Exception {
+        Field f = part("ListLineDescription", name);
+        notes.addElement(new Object[] {row, f, f.get(row)});
+        f.set(row, value);
+    }
+
+    private Object find(Object w, String name) throws Exception {
+        List c = (List) get(w, "children");
+        Object hit = named(w, name);
+        for (int i = 0; hit == null && c != null && i < c.size(); i++) {
+            hit = find(c.get(i), name);
+        }
+        return hit;
+    }
+
+    private void text(Object w, int x, int y, int h, int width, boolean bold, int size, int colour) throws Exception {
+        place(w, x, y - TOP, width, h);
         font(w, bold, size);
         set(w, "colors", new int[][] {{BLACK, colour, OFF, colour}});
     }

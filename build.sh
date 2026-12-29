@@ -14,5 +14,7 @@ java/build.sh > /dev/null
 PY=${PYTHON:-python3}           # with numpy, Pillow and fontTools
 P=../Tooling/mmi-reskin
 $PY -W ignore tools/skin.py out/skin "${CAR:-$P/pictures/inner/station-car.png}" "$P/fonts" > /dev/null
+# The station logos, from the user's own copy of another unit's update: for the user's car only.
+$PY tools/logos.py "${STATIONS:-../Trains/P4526/RadioStationDB/data/0/default/stl.1vw}" out/skin/logos.bin > /dev/null
 $PY tools/skin_font.py "$P/fonts/roboto" out/skin
 $PY tools/package.py

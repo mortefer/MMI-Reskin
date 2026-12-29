@@ -11,3 +11,5 @@ __pycache__/
 *.mp4
 *.png
 *.log
+# Made from other people's logos
+*.bin

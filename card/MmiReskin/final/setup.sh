@@ -10,7 +10,7 @@ CARD=$1
 PKG=$CARD/MmiReskin
 DIR=/mnt/app/mmi-reskin
 ESD=/mnt/app/eso/hmi/engdefs/mmi-reskin.esd
-NEED_KB=5000
+NEED_KB=40000
 
 bytes() { wc -c < "$1" | sed 's/ //g'; }
 

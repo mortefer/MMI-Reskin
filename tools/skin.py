@@ -17,7 +17,8 @@ from PIL import Image
 R = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else R / "out/skin"
 OUT.mkdir(parents=True, exist_ok=True)
-for old in OUT.glob("*.*"): old.unlink()
+for old in OUT.glob("*.*"):
+    if old.suffix != ".bin": old.unlink()
 CAR = (255, 74, 66)
 
 def save(n, a, rgb=None):
@@ -173,7 +174,14 @@ if len(sys.argv) > 2:
     m = Image.fromarray(np.uint8(np.clip(f + np.random.default_rng(1).random(f.shape) - .5, 0, 255) + .5)); g = ImageDraw.Draw(m)
     fonts = pathlib.Path(sys.argv[3]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
     code = dict(l.split() for l in (fonts / "symbols/names.codepoints").read_text().splitlines())["radio"]
-    g.text((44, 125), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm")
-    g.text((76, 125), "FM", font=ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19), fill=(255, 150, 50), anchor="lm")
+    bold = ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19)
+    g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
+    # 9994, 9996: a station whose logo we do not know, in the list and on its own screen.
+    for n, size, r, glyph in ((9994, 42, 21, 22), (9996, 112, 20, 58)):
+        k = 4; t = Image.new("RGBA", (size * k, size * k)); q = 4 if n == 9994 else 0
+        ImageDraw.Draw(t).rounded_rectangle((q * k, q * k, (size - q) * k - 1, (size - q) * k - 1), (r - q) * k, fill=(29, 32, 39, 255), outline=(62, 67, 78, 255), width=k)
+        v = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), glyph * k); v.set_variation_by_axes([1, 0, 24, 400])
+        ImageDraw.Draw(t).text((size * k / 2, size * k / 2), chr(int(code, 16)), font=v, fill=(186, 193, 205) if n == 9994 else (255, 150, 50), anchor="mm")
+        t.resize((size, size), Image.LANCZOS).save(OUT / f"{n}.png")
     m.crop((4, 0, W, H)).convert("RGBA").save(OUT / "9992.png")
 print(len(list(OUT.glob("*.png"))), "pictures")

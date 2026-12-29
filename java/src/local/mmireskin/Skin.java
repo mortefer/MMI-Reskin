@@ -75,10 +75,15 @@ final class Skin {
 
     /** Last, and only with our pictures: the bars and the car are among them. */
     private static void screens(Object t) throws Exception {
-        for (int i = Screens.BAR_LEFT; i <= Screens.INFO; i++) {
-            if (!ours.containsKey(new Integer(i))) {
+        for (int i = Screens.BAR_LEFT; i <= Screens.LAST; i++) {
+            if (i != Screens.PLAYING && !ours.containsKey(new Integer(i))) {
                 throw new IllegalStateException("no picture ".concat(String.valueOf(i)));
             }
+        }
+        try {
+            Logos.load();
+        } catch (Exception e) {
+            Menu.log("inner screens: no station logos", e);
         }
         String c = VIEW.concat("HMITerminalImpl");
         Field f = Menu.field(c, "widgetRegistry");
