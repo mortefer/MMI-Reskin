@@ -1,0 +1,52 @@
+/* The window on the unit, made with the factory's libdisplayinit as its own programs do. */
+#include "window.h"
+#include <EGL/egl.h>
+#include <dlfcn.h>
+#include <stdio.h>
+#include <sys/stat.h>
+
+static EGLDisplay dpy = EGL_NO_DISPLAY; static EGLSurface sur = EGL_NO_SURFACE; static EGLContext ctx = EGL_NO_CONTEXT;
+static int kd; static void *lib;
+#define FAIL(...) do { snprintf(err, errlen, __VA_ARGS__); return 0; } while (0)
+
+static EGLint pick(EGLConfig *c, int samples) {
+    EGLint n = 0, a[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 1, EGL_DEPTH_SIZE, 16,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_SAMPLE_BUFFERS, samples ? 1 : 0, EGL_SAMPLES, samples, EGL_NONE };
+    if (!eglChooseConfig(dpy, a, c, 1, &n)) n = 0;
+    return n;
+}
+int window_open(int w, int h, int id, int smooth, int *got, char *err, int errlen) {
+    void (*init)(int, int); void (*create)(EGLDisplay, EGLConfig, int, int, int, EGLNativeWindowType *, int *);
+    EGLConfig c; EGLNativeWindowType win = 0; EGLint s = 0; const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+    lib = dlopen("libdisplayinit.so", RTLD_LAZY);
+    if (!lib) FAIL("libdisplayinit.so: %s", dlerror());
+    init = (void (*)(int, int))dlsym(lib, "display_init");
+    create = (void (*)(EGLDisplay, EGLConfig, int, int, int, EGLNativeWindowType *, int *))dlsym(lib, "display_create_window");
+    if (!init || !create) FAIL("libdisplayinit.so is not as expected");
+    init(0, 0);
+    dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (dpy == EGL_NO_DISPLAY || !eglInitialize(dpy, NULL, NULL)) FAIL("no graphics (0x%x)", eglGetError());
+    if (!(smooth && pick(&c, 4)) && !pick(&c, 0)) FAIL("no fitting picture format");
+    eglGetConfigAttrib(dpy, c, EGL_SAMPLES, &s); *got = s;
+    create(dpy, c, w, h, id, &win, &kd);
+    if (!win) FAIL("the window was not made");
+    sur = eglCreateWindowSurface(dpy, c, win, NULL);
+    if (sur == EGL_NO_SURFACE) FAIL("no window surface (0x%x)", eglGetError());
+    eglBindAPI(EGL_OPENGL_ES_API);
+    ctx = eglCreateContext(dpy, c, EGL_NO_CONTEXT, ca);
+    if (ctx == EGL_NO_CONTEXT || !eglMakeCurrent(dpy, sur, sur, ctx)) FAIL("no graphics context (0x%x)", eglGetError());
+    eglSwapInterval(dpy, 0);
+    return 1;
+}
+void window_interval(int n) { eglSwapInterval(dpy, n); }
+int window_swap(void) { return eglSwapBuffers(dpy, sur) == EGL_TRUE; }
+void window_close(void) {
+    /* the window goes with the process: display_destroy_window's arguments are not known */
+    if (dpy == EGL_NO_DISPLAY) return;
+    eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+    if (ctx != EGL_NO_CONTEXT) eglDestroyContext(dpy, ctx);
+    if (sur != EGL_NO_SURFACE) eglDestroySurface(dpy, sur);
+    eglTerminate(dpy); dpy = EGL_NO_DISPLAY;
+}
+/* QNX gives the free memory as the size of /proc. */
+long window_free_kb(void) { struct stat s; return stat("/proc", &s) ? -1 : (long)(s.st_size / 1024); }

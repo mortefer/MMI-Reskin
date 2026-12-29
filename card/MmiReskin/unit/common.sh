@@ -1,0 +1,65 @@
+# Shared by run.sh, stop.sh and uninstall.sh. Unit shell: pdksh 5.2.14, few commands, no folders in /tmp.
+PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
+export PATH
+DIR=/mnt/app/mmi-reskin
+ESD=/mnt/app/eso/hmi/engdefs/mmi-reskin.esd
+T=/tmp/mmi-reskin
+OUT=$T.dmdt.$$      # each script its own, they can run at the same time
+CTX=99      # a screen setup no part of the unit uses
+WIN=5       # our window; mmi3d has the same number
+
+# dmdt <arguments>: the unit's own screen tool, at most 8 s. What it says goes to $OUT.
+dmdt() {
+    (
+        cd /eso || exit 1
+        LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib; IPL_CONFIG_DIR=/etc/eso/production
+        LD_PRELOAD=$DIR/libflush.so
+        export LD_LIBRARY_PATH IPL_CONFIG_DIR LD_PRELOAD
+        exec ./bin/apps/dmdt "$@"
+    ) < /dev/null > $OUT 2>&1 &
+    DP=$!; DN=0
+    while kill -0 $DP 2>/dev/null; do
+        if [ $DN -ge 40 ]; then kill -9 $DP 2>/dev/null; echo "dmdt $1 did not answer"; break; fi
+        sleep 0.2 2>/dev/null || sleep 1
+        DN=`expr $DN + 1`
+    done
+    wait $DP 2>/dev/null
+}
+
+# The setup now on the centre screen, or nothing.
+context() {
+    dmdt gs
+    awk '/^display /{ n++ } n == 1 && /context id:/ { sub(/.*context id: */, ""); sub(/[^-0-9].*/, ""); print; exit }' $OUT
+}
+
+# Puts the picture back that was there before. Only if ours is still on the
+# screen: the reversing camera or a call may have taken it meanwhile.
+screen_back() {
+    NOW=`context`
+    if [ -n "$NOW" ] && [ "$NOW" != $CTX ]; then return 0; fi
+    dmdt sb 0
+    NOW=`context`
+    if [ "$NOW" = $CTX ] && [ -s $T.before ]; then dmdt sc 0 "`cat $T.before`"; NOW=`context`; fi
+    if [ "$NOW" = $CTX ]; then echo "the test is still on the screen: restart the MMI"; return 1; fi
+    return 0
+}
+
+# running: is our program running? Its number is in $T.pid.
+running() {
+    [ -s $T.pid ] || return 1
+    PID=`cat $T.pid`
+    kill -0 "$PID" 2>/dev/null || return 1
+    # Another program may have got the number since.
+    case "`pidin -p "$PID" ar 2>/dev/null | grep -v grep | grep "$PID"`" in ""|*mmi3d*) return 0 ;; esac
+    return 1
+}
+
+end_program() {
+    if running; then
+        kill -15 "$PID" 2>/dev/null
+        EN=0
+        while running && [ $EN -lt 4 ]; do sleep 1; EN=`expr $EN + 1`; done
+        if running; then kill -9 "$PID" 2>/dev/null; fi
+    fi
+    rm -f $T.pid $T.go $T.ready
+}

@@ -1,0 +1,13 @@
+out/
+.DS_Store
+._*
+__pycache__/
+# Never in here: anything of the unit's own (3D files, pictures, fonts, libraries, jars) or made from it
+*.kzb
+*.jar
+*.ifs
+*.img
+*.ppm
+*.mp4
+*.png
+*.log

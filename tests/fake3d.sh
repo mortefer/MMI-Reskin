@@ -1,0 +1,18 @@
+#!/bin/sh
+# Stands in for mmi3d in the stand-in unit. /tmp/how: ok, crash (at the start),
+# late (crash while shown), hang (only kill -9 ends it), camera (reverse gear meanwhile).
+HOW=`cat /tmp/how`
+echo "mmi3d $*"
+echo "$*" > /tmp/args
+if [ $HOW = crash ]; then echo "ERROR: no graphics"; exit 6; fi
+if [ $HOW = hang ]; then trap '' 15; else trap 'echo STOPPED; exit 0' 15; fi
+: > /tmp/mmi-reskin.ready
+while [ ! -f /tmp/mmi-reskin.go ]; do sleep 0.2; done
+cat /tmp/ctx > /tmp/shown
+if [ $HOW = late ]; then exit 11; fi
+N=0
+while [ $N -lt 60 ] || [ $HOW = hang ]; do
+    sleep 1; N=`expr $N + 1`
+    if [ $HOW = camera ] && [ $N = 5 ]; then echo 17 > /tmp/ctx; fi
+done
+echo DONE

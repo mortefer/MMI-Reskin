@@ -1,0 +1,6 @@
+leak:libEGL
+leak:libgallium
+leak:swrast
+leak:_dri
+leak:libGLES
+leak:libglapi

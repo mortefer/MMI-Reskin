@@ -1,0 +1,28 @@
+# Green menu page of MMI-Reskin. Main -> MmiReskin
+screen MmiReskin Main
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "3D speed test. Park the car first."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "Takes about a minute. Leave the knob alone."
+    poll    0
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/run.sh"
+    label   "1. Run the test"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/run_smooth.sh"
+    label   "2. Run it with smooth edges"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/result.sh"
+    label   "3. Show the last result"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
+    label   "4. Remove MMI-Reskin (then restart)"
