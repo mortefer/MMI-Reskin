@@ -4,7 +4,15 @@
 #include "kzb.h"
 /* Draws the menu with OpenGL ES 2.0. Needs a current context. */
 typedef struct { const char *title, *line, *left, *right, *engine; } Words;     /* each may be NULL, but engine */
-int  scene_init(Car *c, char *err, int errlen);     /* the car's memory may be freed after it */
+/* The empty stage comes first and the car while one looks at it:
+ *   scene_read     starts reading the car in a second thread; needs no context yet
+ *   scene_stage    what the empty stage needs; from here on scene_draw works
+ *   scene_more     a little more of the car for the chip, once per picture: 0 not yet, 1 it is there, below 0 failed
+ * scene_init does all of it at once, for the tests; the car's memory may be freed after it. */
+int  scene_read(const char *file);
+int  scene_stage(char *err, int errlen);
+int  scene_more(char *err, int errlen);
+int  scene_init(Car *c, char *err, int errlen);
 void scene_draw(int w, int h, const Anim *a, const Words *t);
 void scene_free(void);
 /* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */

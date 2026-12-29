@@ -59,7 +59,7 @@ static void costs(int w, int h, Anim *a, Words *t) {
 }
 
 int main(int argc, char **argv) {
-    static Car car; static Anim an; Words tx = { "MMI", "starting", "3D test", NULL, "V6 TDI" }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
+    static Anim an; Words tx = { "", "", "3D test", NULL, "V6 TDI" }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
     if (argc == 6 && !strcmp(argv[1], "live")) {
         w = atoi(argv[2]); h = atoi(argv[3]);
         if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
@@ -77,18 +77,27 @@ int main(int argc, char **argv) {
     if (pthread_create(&th, NULL, guard, &limit)) { printf("ERROR: no guard, not starting\n"); return 1; }
     say("start"); low = window_free_kb();
     if (low >= 0 && low < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
+    if (!scene_read(argv[4])) { printf("ERROR: no thread to read the car\n"); return 1; }
     t0 = now();
-    if (!kzb_load(argv[4], "/Scenes/AU572_Allroad_PA_Geometry/", "/Resource Files/Images/Texture_Car/Atlas_A6_PA_Allroad_1024.png", &car, err, sizeof err)) { printf("ERROR: %s\n", err); return 5; }
-    printf("car read in %.2f s\n", now() - t0); say("car read");
-    if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); kzb_free(&car); return 6; }
+    if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
     printf("graphics: %s, %s\nwindow %d x %d, smooth edges %s\n", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION), w, h, got ? "on" : smooth ? "NOT AVAILABLE" : "off");
-    t0 = now(); scene_covers = COVERS(got); i = scene_init(&car, err, sizeof err); kzb_free(&car);
-    if (!i) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
-    printf("prepared in %.2f s, %.1f MB on the graphics chip, %d corners\n", now() - t0, scene_gpu_bytes / 1048576., scene_corners);
-    anim_init(&an, RING, N, 0); scene_draw(w, h, &an, &tx); glFinish(); window_swap(); say("ready");
+    scene_covers = COVERS(got);
+    if (!scene_stage(err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
+    anim_init(&an, RING, N, 0); an.there = 0; tx.title = NAME[0]; tx.line = "loading"; scene_draw(w, h, &an, &tx); glFinish(); window_swap();
+    printf("the empty stage after %.2f s\n", now() - t0); say("ready");
     { FILE *r = fopen(TMP ".ready", "w"); if (r) { fputs("1\n", r); fclose(r); } }
-    for (i = 0; i < 100 && !stopping && access(TMP ".go", F_OK); i++) { usleep(100000); scene_draw(w, h, &an, &tx); window_swap(); }
-    if (access(TMP ".go", F_OK)) { printf("ERROR: nobody put the window on the screen\n"); stopping = 1; rc = 8; }
+    /* the stage until the car is read; it stays for a second even if the car is faster, to be seen */
+    {   double t = now(), last = t, begin = t, shown = 0, worst = 0; long n = 0; int car = 0; window_interval(1);
+        while (!stopping && an.there < 1) {
+            t = now(); if (shown > 0) { n++; if (n > 1 && t - last > worst) worst = t - last; }
+            if (!(shown > 0)) { if (!access(TMP ".go", F_OK)) shown = t; else if (t - begin > 10) { printf("ERROR: nobody put the window on the screen\n"); stopping = 1; rc = 8; break; } else if (car) usleep(20000); }
+            if (!car && (car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); stopping = 1; rc = -car; break; }
+            if (car && shown > 0 && t - shown >= 1) an.coming = 1;
+            anim_step(&an, (float)(t - last)); last = t; scene_draw(w, h, &an, &tx);
+            if (!window_swap()) { printf("ERROR: a picture was refused\n"); stopping = 1; rc = 6; }
+        }
+        if (!rc && n) printf("loading: %ld pictures in %.2f s, longest %.0f ms\n", n, t - shown, worst * 1000);
+        say("car there"); }
     tx.right = right;
     /* each scene by itself as fast as it goes, then fast turning: as fast as it goes, and in step with the screen */
     for (i = 0; i < N + 2 && !stopping; i++) {

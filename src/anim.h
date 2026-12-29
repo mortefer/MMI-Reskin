@@ -10,6 +10,7 @@ typedef struct {
     float pos, posv, car, carv;     /* the ring, and the car that follows it */
     float E[NKIND], Ev[NKIND];      /* how much of each scene is on, 0 to 1 */
     float Z[NKIND], Zv[NKIND];      /* how near its camera is, 0 to 1 */
+    float there; int coming;        /* the car on its stage, 0 to 1: it comes in once coming is set. 1 from anim_init */
     float t, wheel;                 /* seconds, and the angle of the wheels */
 } Anim;
 void anim_init(Anim *a, const int *kind, int n, int first);

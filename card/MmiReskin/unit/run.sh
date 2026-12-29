@@ -46,7 +46,7 @@ run_test() {
     PROG=$!
     echo $PROG > $T.pid
     N=0
-    while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 20 ]; do sleep 1; N=`expr $N + 1`; done
+    while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 60 ]; do sleep 0.2 2>/dev/null || sleep 1; N=`expr $N + 1`; done
     SHOWN=0
     if [ -f $T.ready ]; then
         SHOWN=1

@@ -161,6 +161,19 @@ scripts, `firmware/` Audi's files for the tests. Never share those last two.
   42, Telephone 34, the other scenes 0-3. `tests/same.sh` proves that it never shows.
 - 0.8: icons a quarter bigger (1.5 times was too big for the user).
 
+### Loading (0.9, the user's wish; the pictures were shown first and approved)
+
+The empty stage at once, the icons already follow the knob, a light runs round the place of the car; then the car appears
+behind a bar of light in about a second, then its scene starts. No word for it in the menu itself (the test says "loading").
+
+- `scene_stage()`: seven shaders, our own shapes, the font. `scene_read()`: a second thread reads the 3D file and prepares
+  the shapes, without one graphics call. `scene_more()`: once per picture, hands the chip 150 KB or compiles one shader.
+- The threads tell each other what is ready by TELL and ASK only. The thread has 512 KB of stack: the unit gives little.
+- `Anim.there` goes from 0 to 1 once `coming` is set; no scene starts before it is 1.
+- The real menu starts loading 20 s after the interface: only a menu opened very early shows the stage. In the speed
+  test it stays for at least a second, to be seen.
+- `tests/threads.sh`: the thread checker, 48 stops at different moments of the loading, broken files.
+
 ### Turning the menu on (0.8, not tried in a car yet)
 
 `menu_on.sh` adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the

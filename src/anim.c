@@ -6,7 +6,7 @@ int anim_front(const Anim *a) { return wrap((int)(a->pos + 1000 * a->n + .5f), a
 void anim_init(Anim *a, const int *kind, int n, int first) {
     int i; memset(a, 0, sizeof *a); if (n > MAXITEMS) n = MAXITEMS; if (n < 1) n = 1;
     a->n = n; for (i = 0; i < n; i++) a->kind[i] = kind[i] >= 0 && kind[i] < NKIND ? kind[i] : K_PLAIN;
-    a->target = wrap(first, n); a->pos = a->car = a->target;
+    a->target = wrap(first, n); a->pos = a->car = a->target; a->there = 1;
 }
 void anim_turn(Anim *a, int clicks) {
     a->target += clicks;
@@ -23,6 +23,10 @@ void anim_step(Anim *a, float s) {
         s -= h; a->t += h;
         spring(&a->pos, &a->posv, a->target, 17, h);
         spring(&a->car, &a->carv, inside && now != K_PHONE ? a->car : a->target, inside ? 6 : 13, h);
+        if (a->there < 1) {             /* no scene before the car is there */
+            memset(a->E, 0, sizeof a->E); memset(a->Ev, 0, sizeof a->Ev); memset(a->Z, 0, sizeof a->Z); memset(a->Zv, 0, sizeof a->Zv);
+            if (a->coming) a->there = unit(a->there + h / 1.1f);
+            continue; }
         for (i = 0; i < NKIND; i++) { int on = i == now && i != K_PLAIN;
             spring(&a->E[i], &a->Ev[i], on, on ? 17 : 11, h); spring(&a->Z[i], &a->Zv[i], on, on ? (i == K_PHONE ? 3.6f : 4.6f) : (i == K_PHONE ? 11 : 8), h);
             a->E[i] = unit(a->E[i]); a->Z[i] = unit(a->Z[i]); }

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything that can be checked without the car, all at the same time (about a minute):
+# Everything that can be checked without the car, all at the same time (under two minutes):
 #   tests/all.sh [folder with the unit's software]
 # The folder (Audi's files, never in here) holds content.kzb, lib/libcgdrv.so and unit/, the unit's libraries.
 # What stays for the car: the graphics chip itself, so how fast it draws.
@@ -18,6 +18,8 @@ start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
 start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"
 start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
+wait
+start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by itself: it times things and needs the computer
 wait
 # These two end with 0 also when the program complained: look at what it said.
 grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"

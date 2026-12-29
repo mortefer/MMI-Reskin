@@ -33,11 +33,11 @@ static void onsig(int s) { (void)s; stopping = 1; }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static void *guard(void *a) { unsigned last = turns; int still = 0; (void)a; for (;;) { sleep(1); still = turns == last ? still + 1 : 0; last = turns; if (still >= HANG) { fprintf(stderr, "HUNG: ended by the guard\n"); fflush(NULL); _exit(9); } } return NULL; }
 static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDONLY); if (f < 0) return 0; n = read(f, b, sizeof b); close(f); return n > 0 && menu_parse(b, n, m); }
-static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS]; for (i = 0; i < m->n; i++) k[i] = menu_kind(m->id[i]); anim_init(a, k, m->n, menu_entry(m)); }
+static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_kind(m->id[i]); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; }
 static int list_changed(const Menu *a, const Menu *b) { return a->n != b->n || memcmp(a->id, b->id, sizeof a->id); }
 
 int live(int w, int h, int smooth, const char *kzb) {
-    static Car car; static Anim an; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1; pthread_t th;
+    static Anim an; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
     double last, t, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
@@ -46,11 +46,11 @@ int live(int w, int h, int smooth, const char *kzb) {
     unlink(TMP ".ready"); unlink(TMP ".alive");
     f = window_free_kb(); printf("live: free memory %.1f MB\n", f / 1024.); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
-    if (!kzb_load(kzb, "/Scenes/AU572_Allroad_PA_Geometry/", "/Resource Files/Images/Texture_Car/Atlas_A6_PA_Allroad_1024.png", &car, err, sizeof err)) { printf("ERROR: %s\n", err); return 5; }
-    if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); kzb_free(&car); return 6; }
-    scene_covers = COVERS(got); i = scene_init(&car, err, sizeof err); kzb_free(&car);
-    if (!i) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
-    { static const int first[] = { K_CAR }; anim_init(&an, first, 1, 0); }
+    if (!scene_read(kzb)) { printf("ERROR: no thread to read the car\n"); return 1; }
+    if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
+    scene_covers = COVERS(got);
+    if (!scene_stage(err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
+    { static const int first[] = { K_CAR }; anim_init(&an, first, 1, 0); an.there = 0; }
     scene_draw(w, h, &an, &tx); glFinish(); window_swap(); window_interval(1);
     { FILE *r = fopen(TMP ".ready", "w"); if (r) { fputs("1\n", r); fclose(r); } }
     printf("ready: free memory %.1f MB\n", window_free_kb() / 1024.); fflush(stdout);
@@ -63,10 +63,14 @@ int live(int w, int h, int smooth, const char *kzb) {
         turns++; t = now();
         if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u\n", ++count); if (pwrite(beat, b, 11, 0) != 11) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; } }
+        if (!car) {                     /* a menu opened this early sees the empty stage first */
+            if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
+            if (car) { an.coming = 1; if (!m.shown) an.there = 1; fflush(stdout); } }
         was = m; look(&m);
         if (!m.shown) {
             if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); }
-            usleep(25000); last = now(); continue; }
+            if (car) an.there = 1;
+            usleep(car ? 25000 : 2000); last = now(); continue; }
         if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
         if (frames > 1 && t - last > worst) worst = t - last;
