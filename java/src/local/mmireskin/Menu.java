@@ -42,6 +42,7 @@ public final class Menu implements Runnable {
     private static RandomAccessFile out;
 
     private static volatile boolean alive;
+    private static volatile int opened;                 /* looks until the second try */
     private static final int GONE = 7;                  /* looks, 150 ms apart */
     private static int view = -1;                       /* the screen the 3D engine is on; HMI thread */
     private static Object ourController, ourWizard;     /* what we changed, to change it back; HMI thread */
@@ -73,12 +74,21 @@ public final class Menu implements Runnable {
         try {
             if (this.job == 0) {
                 watch();
-            } else {
+            } else if (this.job == 1) {
                 stock();
                 repaint();
+            } else if (alive && view == MAIN_MENU) {
+                ours();
+                if (this.job == 3) {
+                    /* does nothing when ours is on the screen already */
+                    call(ourController, "switchToTargetContext", NO, new Object[0]);
+                }
             }
         } catch (Throwable t) {
             log("stopped", t);
+            if (this.job > 1) {
+                stock();                                /* not half of it */
+            }
         }
     }
 
@@ -142,6 +152,9 @@ public final class Menu implements Runnable {
             }
             if (!ok && ourController != null) {
                 onHmi(new Menu(1));
+            }
+            if (opened > 0 && --opened == 0 && ok) {
+                onHmi(new Menu(3));
             }
             Thread.sleep(150L);
         }
@@ -223,7 +236,10 @@ public final class Menu implements Runnable {
         }
         try {
             if (alive) {
-                ours();
+                /* The interface makes the menu its current screen only after this call, and draws it after that:
+                 * our turn is in between. watch() looks once more, should it have drawn first. */
+                onHmi(new Menu(2));
+                opened = 2;
             } else {
                 stock();
             }

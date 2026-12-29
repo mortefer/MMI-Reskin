@@ -56,14 +56,16 @@ public final class MenuCheck {
     /** What ScreenWidget3D.connected and the ring do when the main menu opens; the switch comes after it, as in HWGManager. */
     static void open(int id) throws Exception {
         onHmi(() -> {
-            f(ScreenWidget3D.class, "id").setInt(screen, id); current = screen;
+            f(ScreenWidget3D.class, "id").setInt(screen, id); current = null;      /* ScreenManager.connectScreen: first this, then the window gets it */
             IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null);
             e.startViewInitialization(); e.enterView(id);
             int[] st = new int[9]; Arrays.fill(st, 615); st[8] = 614; st[3] = 615 & ~4;
             terminal.get3DWizard().initializeWizard(true, IDS, st, NAMES, IDS[engineAt]);
-            e.finishViewInitialization(-1); screen.getDisplayController().switchToTargetContext(); return null; });
+            e.finishViewInitialization(-1); current = screen; if (paintsAtOnce) screen.getDisplayController().switchToTargetContext(); return null; });
+        if (!paintsAtOnce) onHmi(() -> { screen.getDisplayController().switchToTargetContext(); return null; });
     }
-    static void close(int id) throws Exception { onHmi(() -> { IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.stopRendering(); e.exitView(id); current = null; return null; }); }
+    static boolean paintsAtOnce; static volatile int onScreen;
+    static void close(int id) throws Exception { onHmi(() -> { onScreen = 0; IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.stopRendering(); e.exitView(id); current = null; return null; }); }
     static Integer switched() throws Exception { return switches.poll(2, TimeUnit.SECONDS); }
 
     public static void main(String[] a) {
@@ -79,7 +81,7 @@ public final class MenuCheck {
         Thread t = new Thread(() -> engine(ss)); t.setDaemon(true); t.start();
         Thread b = new Thread(() -> { for (;;) try { if (beating) Files.writeString(tmp.resolve("r.alive"), ++beat + "\n"); Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
         LogChannel no = blank(NullLogChannel.class);
-        IDisplayManager dm = stand(IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext")) switches.add((Integer) v[0]); return nothing(m); });
+        IDisplayManager dm = stand(IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext") && onScreen != (Integer) v[0]) { onScreen = (Integer) v[0]; switches.add(onScreen); } return nothing(m); });
         IRootWindow root = stand(IRootWindow.class, (p, m, v) -> m.getName().equals("getCurrentScreen") ? current : nothing(m));
         EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> {
             if (m.getName().equals("postEvent")) { if (v[0] instanceof RunnableEvent) hmi.submit(((RunnableEvent) v[0]).getRunnable()); else if (v[0] instanceof Engine3DCallbackEvent) { Engine3DCallbackEvent e = (Engine3DCallbackEvent) v[0]; answers.add(new int[] { e.getCallbackFunction(), e.getParam1(), e.getParam2() }); } }
@@ -129,6 +131,8 @@ public final class MenuCheck {
         t0 = System.nanoTime(); beating = false; Thread.sleep(150); Files.deleteIfExists(tmp.resolve("r.alive")); sw = switched(); ms = (System.nanoTime() - t0) / 1e6;
         System.out.printf("      program ended, stock menu back after %.0f ms%n", ms);
         check("the program ends by itself: the stock menu comes back sooner", sw != null && sw == 24 && ms < 700); close(1);
+        program(true); paintsAtOnce = true; open(1); Integer s1 = switched(), s2 = switched(); check("drawn before we could switch: put right a moment later", s1 != null && s2 != null && s1 == 24 && s2 == 99 || s1 != null && s1 == 99); close(1); paintsAtOnce = false;
+        switches.clear(); onHmi(() -> { IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.enterView(1); int[] st = new int[9]; Arrays.fill(st, 615); terminal.get3DWizard().initializeWizard(true, IDS, st, NAMES, IDS[engineAt]); e.exitView(1); current = null; return null; }); Thread.sleep(500); check("left again at once: nothing is switched", switches.isEmpty());
         Files.delete(tmp.resolve("r.menu")); Files.createDirectory(tmp.resolve("r.menu")); open(1); check("no file to write: the menu goes on", switched() != null); close(1);
         check("the engine got every kind of call", engineGot.containsAll(List.of(1, 3, 4, 5, 7, 14, 10000, 10004, 10005, 10007)));
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
