@@ -49,7 +49,8 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
    level (slower), all blended, so fast turning mixes scenes. Ring and name follow
    the knob at once, the car catches up (springs in `src/anim.c`).
 2. **While the knob rests, the scene loops** until it is turned on.
-3. **Only the main menu for now.** The menus behind it stay stock.
+3. **The main menu first, then the screens behind it** (since 0.17). They are to look as drawn, not nearly so ("I want it
+   to look as you draw it").
 4. **Everything can be removed cleanly**, with the card, over Wi-Fi, from the
    phone app, also when it is broken.
 5. Run every check, memory too, before a build goes to the car.
@@ -64,6 +65,8 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 11. Icons: chosen and first on each side 100 %, second 70, third 40.
 12. In the user's car every test starts with the unit freshly on: a first run is always disturbed, never compare it with
     a later one.
+13. A part of an approved picture that a version leaves out is asked about before, not told after (0.18 had no logos).
+14. Only finished pictures are shown, never working sheets of the unit's own pieces.
 
 ## Ideas not built
 
@@ -71,7 +74,8 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Bars that follow the real music: not known whether the unit lets us hear it.
 - Live second line: song, station, phone's name, next turn.
 - Other cars: the file also holds A6, S6, A6 Avant, S6 Avant, RS6 Avant, A7, S7
-  and RS7. The unit knows its own from its coding.
+  and RS7. The unit knows its own from its coding. For the radio's antenna picture each body needs its own camera and
+  antenna spot; not looked at: whether each has an antenna in the file. The A7 comes next. A3, A4, Q7: files not looked at.
 - Info and breakdown call: a scene of their own; for now they get the grille, like all unknown ones.
 - Later the inner menus: about 3,500 plain pictures in the unit.
 
@@ -397,8 +401,26 @@ drawn, and moves them. Only places, sizes, fonts, colours and picture numbers ch
   one side has no code; the name within the same country's codes. Two different logos fitting equally: none.
 - **Check** (`tests/java/LogosCheck.java`): every station of the file asked for in four ways: 91 to 97 of 100 get their
   logo, the rest none, never another's. A missing, cut or damaged file: no logos, everything else as before.
+- **What the FM list is made of** (read from the interface): screen `TunerScreenBag1.tunSelectFM`, list `tGHUFolderList`,
+  model 10054, 22 columns: 5 name, 6 frequency as text, 7 which kind of row, 8 code, 9 kHz, 10 genre, 12 the whole
+  station. Two kinds of row (with a name; frequency only), each with its own cells; the text starts 52 into the row
+  (135 on the screen), so 0 to 44 is free for the logo. Cell type 3 is a picture; its number comes from its column.
+- The list is changed only when it is as expected (first cell on column 5 or 6 at 52); otherwise it stays as in 0.18.
+- Room: the installer asks for 40 MB free. The user's unit had about 331 MB (2026-12-25).
 - Not yet: AM, DAB, presets. The code of a station that is not received yet is unknown: the logo may come a little later.
 - The database and the logos belong to others: never in this repo, never in a public package.
+
+### To find out in the car with 0.19
+
+0.15 to 0.19 are all untried (0.14 ran last), so whatever is seen first may come from any of them.
+
+- Log, `/tmp/mmi-reskin.java.log`, gone after a restart: "our font / our pictures, 88 / our colours / station logos, 6037 /
+  our places". "Audi's font, asked for ..." = the unit did not take ours. "could not read a logo", "which station plays",
+  "Audi's places again, screen ..." each give the reason.
+- To see: is the stock menu ever shown at the start; are the logos there and right; does the list scroll as smoothly; do
+  the radio and the reversing camera come as fast as before; does any other screen look broken.
+- Wrong look: green menu 6 and a restart. Everything off: 7.
+- Photos still needed: media player, its sources, a track list, the phone.
 
 ## When the menu does not show: what to look at in the car
 
@@ -428,3 +450,12 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - Taking over something that is open already always shows the old one for a moment. To replace it, be there before it is made.
 - Early in the unit's start not every program is there yet (`date` was not). `menu.sh` must not depend on such extras.
 - Turning things off while something is being started is a race: `.keep` is taken away first, and the test tries 24 moments.
+- **A test can spoil the next one.** A black line through the selected row looked like a fault of 0.17; it was the picture
+  the test before it had damaged on purpose. A test puts back what it changes; look there before blaming the program.
+- **Audi's own list, drawn on the computer first with Audi's look**, next to the photo from the car, shows whether the
+  stand-in can be trusted. Only then does ours mean something.
+- Each app keeps its fonts after the first use (`FontFactory.fontArrays`, 18 of them), as widgets keep their pictures.
+  Ours go in before the first screen (`Menu` calls `Skin.put()`); done later, screens already used would stay as they were.
+- A method that takes a stream need not read it: the drawing library's own part never gets it. Look at what is passed on.
+- What the unit has never been seen to do (pictures with a table of colours) is not relied on, if a plain way exists.
+- "Never a wrong logo" was tested with every station of the file, not with six: it also showed how many get none and why.
