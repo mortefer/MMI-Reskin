@@ -7,6 +7,7 @@ SMOOTH=0
 if [ "$1" = smooth ] || [ "$2" = smooth ]; then SMOOTH=1; fi
 
 if [ "$1" != work ]; then
+    if [ ! -f $T.busy ] && running; then echo "The 3D menu itself is on. Turn it off first."; exit 1; fi
     if [ -f $T.busy ] && kill -0 "`cat $T.busy`" 2>/dev/null; then echo "The test is running already."; exit 1; fi
     if [ $SMOOTH = 1 ]; then MODE=smooth; else MODE=plain; fi
     # By itself, so that neither the green menu nor a lost connection ends it halfway.

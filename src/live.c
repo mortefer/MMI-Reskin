@@ -13,6 +13,9 @@
 #include <GLES2/gl2.h>
 #include <fcntl.h>
 #include <pthread.h>
+#ifdef __QNX__
+#include <sched.h>
+#endif
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,6 +40,9 @@ int live(int w, int h, int smooth, const char *kzb) {
     static Car car; static Anim an; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1; pthread_t th;
     double last, t, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
+#ifdef __QNX__
+    setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
+#endif
     unlink(TMP ".ready"); unlink(TMP ".alive");
     f = window_free_kb(); printf("live: free memory %.1f MB\n", f / 1024.); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }

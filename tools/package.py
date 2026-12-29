@@ -13,6 +13,7 @@ sha1 = lambda p: hashlib.sha1(p.read_bytes()).hexdigest()
 shutil.rmtree(CARD, ignore_errors=True)
 shutil.copytree(R / "card", CARD, ignore=shutil.ignore_patterns(".DS_Store", "._*"))
 for f in ("mmi3d", "libflush.so"): shutil.copy(R / "out/unit" / f, PKG / "unit" / f)
+shutil.copy(R / "out/MmiReskin.jar", PKG / "unit/MmiReskin.jar")
 for p in CARD.rglob("*"):
     if p.suffix in (".sh", ".esd", ".txt"):
         d = p.read_bytes()

@@ -123,9 +123,12 @@ public final class MenuCheck {
         engineAt = 0; open(1); check("opened again", switched() == 99);
         t0 = System.nanoTime(); program(false); Integer sw = switched(); double ms = (System.nanoTime() - t0) / 1e6;
         System.out.printf("      program dead, stock menu back after %.0f ms%n", ms);
-        check("the program dies with the menu open: the stock menu comes back", sw != null && sw == 24 && wizard.getTooltipMode() == 4 && ms < 900);
+        check("the program dies with the menu open: the stock menu comes back", sw != null && sw == 24 && wizard.getTooltipMode() == 4 && ms > 700 && ms < 1800);
         answers.clear(); onHmi(() -> { terminal.get3DWizard().keyTurned(1, 1, 999); return null; }); q = answers.poll(2, TimeUnit.SECONDS); check("and the knob still works", q != null && q[1] == 1004);
-        close(1); program(true); open(1); check("it lives again: ours at the next opening", switched() == 99); close(1);
+        close(1); program(true); open(1); check("it lives again: ours at the next opening", switched() == 99);
+        t0 = System.nanoTime(); beating = false; Thread.sleep(150); Files.deleteIfExists(tmp.resolve("r.alive")); sw = switched(); ms = (System.nanoTime() - t0) / 1e6;
+        System.out.printf("      program ended, stock menu back after %.0f ms%n", ms);
+        check("the program ends by itself: the stock menu comes back sooner", sw != null && sw == 24 && ms < 700); close(1);
         Files.delete(tmp.resolve("r.menu")); Files.createDirectory(tmp.resolve("r.menu")); open(1); check("no file to write: the menu goes on", switched() != null); close(1);
         check("the engine got every kind of call", engineGot.containsAll(List.of(1, 3, 4, 5, 7, 14, 10000, 10004, 10005, 10007)));
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);

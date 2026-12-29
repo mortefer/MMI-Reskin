@@ -18,6 +18,21 @@ mkdir -p /mnt/app/root/lib-target; echo x > /mnt/app/root/lib-target/libcgdrv.so
 echo player > /eso/lib/gal_dualscreen/stream-player
 echo page > /eso/hmi/engdefs/cluster-map.esd
 echo key > /mnt/app/root/keys
+# The interface's start file in short, with ClusterMap's line in it.
+L=/mnt/app/eso/hmi/lsd/lsd.sh; mkdir -p /mnt/app/eso/hmi/lsd
+cat > $L <<'LSD'
+#!/bin/sh
+LSD_DIR=/eso/hmi/lsd
+VMOPTIONS="$VMOPTIONS -Dsop1p=true"
+BOOTCLASSPATH="$BOOTCLASSPATH:/eso/hmi/lsd/jars/ClusterMapStart.jar"
+BOOTCLASSPATH="$BOOTCLASSPATH:$LSD_DIR/lsd.jxe"
+on -p 12 /ifs/jre/bin/j9 $VMOPTIONS -Xbootclasspath:$BOOTCLASSPATH -jxe:$LSD_DIR/lsd.jxe &
+LSD
+chmod 754 $L
+mkdir -p /ifs/jre/bin; { echo '#!/bin/sh'; echo 'echo "$*" > /tmp/j9'; } > /ifs/jre/bin/j9; chmod 755 /ifs/jre/bin/j9
+# One start of the interface: did it load our jar?
+start() { rm -f /tmp/j9; sh $L > /dev/null 2>&1; N=0; while [ ! -s /tmp/j9 ] && [ $N -lt 100 ]; do sleep 1; N=`expr $N + 1`; done; case "`cat /tmp/j9`" in *ClusterMapStart.jar:/mnt/app/mmi-reskin/MmiReskin.jar:/eso/hmi/lsd/lsd.jxe*) echo ours ;; *ClusterMapStart.jar:/eso/hmi/lsd/lsd.jxe*) echo stock ;; *) echo BROKEN ;; esac; }
+good() { N=0; while [ ! -f $D/GOOD ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; if [ -f $D/GOOD ]; then echo good; fi; }
 cp /bin/sleep /simtools/sleep.real
 rm -f /bin/sleep /bin/on /bin/mount /bin/pidin /bin/df
 cat > /bin/sleep <<'FAKE'
@@ -47,6 +62,7 @@ cat > /eso/bin/apps/dmdt <<'FAKE'
 #!/bin/sh
 W=`cat /tmp/dmdt_how 2>/dev/null`
 if [ "$W" = hang ]; then while :; do sleep 1; done; fi
+echo "$*" >> /tmp/dmdt_calls
 case "$1 $W" in
 "gs mute") ;;
 gs*) echo "displaymanager reports:"; echo "display 0:"; echo "	size: 800 x 480"; echo "	context id: `cat /tmp/ctx`"; echo "display 1:"; echo "	size: 0 x 0"; echo "	context id: 73" ;;
@@ -109,6 +125,34 @@ ssh)
     N=0; while [ $N -lt 60 ]; do sleep 1; N=`expr $N + 1`; done; same "after it"; ok "nothing left in /tmp" 0 "`ls /tmp | grep -c '^mmi-reskin'`"
     inst; : > /tmp/mount_fails; cp $D/uninstall.sh /tmp/u.sh; ok "unit cannot be written: it says so" 1 "`sh $D/uninstall.sh | grep -c "Could not make"`"; rm /tmp/mount_fails; inst
     ok "uninstall over SSH" MMIRESKIN_REMOVED "`sh $D/uninstall.sh | tail -1`"; same "after it"
+    ;;
+menu)
+    inst; ok "installing leaves the start file alone" "`cat /tmp/stock | grep lsd.sh`" "`tree | grep lsd.sh`"; tree > /tmp/in
+    ok "turned on" MMIRESKIN_MENU_ON "`sh $D/menu_on.sh | tail -1`"
+    ok "one line, right before the interface" 1 "`grep -B 1 '^BOOTCLASSPATH.*lsd.jxe' $L | head -1 | grep -c '^if /bin/sh .*MmiReskin.jar"; fi$'`"
+    ok "nothing else in it changed" "" "`grep -v MmiReskin $L > /tmp/a; sed 1,1d $L > /dev/null; /simtools/md5sum < /tmp/a > /tmp/b; grep "lsd.sh \`cat /tmp/b\`" /tmp/stock > /dev/null || echo differs`"
+    ok "its rights stayed" "-rwxr-xr--" "`ls -l $L | awk '{ print $1 }'`"; ok "/mnt/app read-only again" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
+    tree > /tmp/one; sh $D/menu_on.sh > /dev/null; tree > /tmp/two; ok "turned on twice: the same" "`cat /tmp/one`" "`cat /tmp/two`"
+    ok "first start: the trial" ours "`start`"; ok "it did not last: the next start is the stock one" "stock stock" "`start` `start`"
+    ok "turned on again" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
+    : > /tmp/dmdt_calls; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
+    ok "the program runs" "live 800 480 1 /eso/content.kzb" "`cat /tmp/args`"; ok "its place in the setup" 1 "`grep -c '^dc 99 16 5 41$' /tmp/dmdt_calls`"; ok "the screen itself is not touched" 0 "`grep -c '^s[cb]' /tmp/dmdt_calls`"
+    ok "it lasted: good from now on" "good ours ours" "`good` `start` `start`"; ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
+    for b in 'if ((( "' ''; do cp $D/boot.sh /tmp/keep; echo "$b" > $D/boot.sh; [ -n "$b" ] || rm $D/boot.sh; ok "boot.sh broken or missing: stock" stock "`start`"; cp /tmp/keep $D/boot.sh; done
+    mv $D /mnt/app/gone; ok "our folder gone: stock" stock "`start`"; mv /mnt/app/gone $D
+    sh $D/menu.sh; ok "never two" 1 "`programs`"; ok "the speed test waits" "The 3D menu itself is on. Turn it off first." "`sh $D/run.sh`"
+    ok "installed again: stays on" "MMIRESKIN_INSTALLED on" "`upd` `[ -f $D/ON ] && grep -q MmiReskin $L && echo on`"; ok "a new version has its own trial" "ours stock ours" "`start` `start` `sh $D/menu_on.sh > /dev/null; start`"; cp /t/fake3d $D/mmi3d
+    sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
+    echo 99 > /tmp/ctx; echo 24 > /tmp/prev; ok "turned off" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "stock menu, no program" "24 0" "`cat /tmp/ctx` `programs`"
+    tree > /tmp/now; ok "as before it was turned on" "`cat /tmp/in`" "`cat /tmp/now`"; ok "off twice" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"
+    echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; echo ok > /tmp/how
+    for w in ssh card; do
+        inst; sh $D/menu_on.sh > /dev/null; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
+        if [ $w = ssh ]; then R=`sh $D/uninstall.sh | tail -1`; else : > $K/UNINSTALL; R=`upd`; fi
+        ok "removed by $w with the menu on" "MMIRESKIN_REMOVED 0" "$R `programs`"; same "after it"
+    done
+    inst; sh $D/menu_on.sh > /dev/null; awk '/^on -p/ { print "# added later" } { print }' $L > /tmp/a; cat /tmp/a > $L; rm $D/menu_off.sh $D/common.sh; sh $D/uninstall.sh > /dev/null; ok "what others changed since stays" "1 0 1" "`grep -c 'added later' $L` `grep -c MmiReskin $L` `grep -c ClusterMapStart $L`"
+    grep -v "lsd.jxe\"" $L > /tmp/a; cat /tmp/a > $L; inst; tree > /tmp/one; ok "another start file: refused" MMIRESKIN_FAILED "`sh $D/menu_on.sh | tail -1`"; tree > /tmp/two; ok "and left alone" "`cat /tmp/one`" "`cat /tmp/two`"
     ;;
 broken)
     # Whatever is wrong with the copy on the unit, each way takes all of it off.

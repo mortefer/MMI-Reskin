@@ -44,6 +44,8 @@ install() {
     if [ -z "$FREE" ] || [ "$FREE" -lt $NEED_KB ]; then echo "Not enough room."; return 1; fi
 
     if [ -f $DIR/stop.sh ]; then sh $DIR/stop.sh > /dev/null 2>&1; fi
+    WAS_ON=
+    if [ -f $DIR/ON ]; then WAS_ON=yes; fi
     mount -uw /mnt/app || { echo "Could not make /mnt/app writable."; return 1; }
     rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new
     mkdir -p $DIR || { echo "Could not make $DIR."; return 1; }
@@ -51,6 +53,7 @@ install() {
         if ! cp "$PKG/unit/$NAME" "$DIR/$NAME" || [ "`bytes "$DIR/$NAME"`" != "$SIZE" ]; then echo "$NAME did not arrive whole."; return 1; fi
         chmod 755 "$DIR/$NAME"
     done < "$PKG/unit/files.lst"
+    if [ -n "$WAS_ON" ]; then echo 1 > $DIR/ON; echo 1 > $DIR/TRY; echo "The menu stays on. Restart the unit."; fi
     # The update copied the green menu page already; not on every way in.
     if ! cp "$PKG/GEM/mmi-reskin.esd" $ESD; then echo "Could not write the green menu page."; return 1; fi
     sync

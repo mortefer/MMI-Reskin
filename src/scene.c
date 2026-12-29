@@ -528,9 +528,9 @@ static float place(const Anim *a, int i) {
 }
 static void button(M4 px, const Anim *a, int i, float al, const float *C) {
     float A = place(a, i), X = 400 + 348 * cosf(A), Y = 276 + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
-    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 17 + dep * 5 + u * 13; o = dep * dep; if (u > o) o = u; o = al * (.45f + .55f * o); if (o < .01f) return;
+    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = dep * dep; if (u > o) o = u; o = al * (.45f + .55f * o); if (o < .01f) return;
     for (k = 0; k < 3; k++) { static const float F[3] = { .052f, .06f, .08f }, B[3] = { .59f, .62f, .67f }; f[k] = F[k] + (C[k] * .45f - F[k]) * u; b[k] = B[k] + (C[k] * .65f + .35f - B[k]) * u; }
-    if (u > 0) { M4 g = rect(X, Y, R + 32, R + 32); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
+    if (u > 0) { M4 g = rect(X, Y, R + 36, R + 36); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
     flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, b[0], b[1], b[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();
     s = R * 1.16f / 46; text(mul(px, mul(move(X, Y + 23 * s, 0), scale(s, s, 1))), KIND[a->kind[i]].icon, 2, 0, 0, 1, 1, 1, 1, o);
 }
@@ -639,8 +639,8 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     ring(px, 0, C, 1 - .55f * e);
     for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float s = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < 0 || (d < .7f) != k) continue; button(px, a, i, k ? 1 : back + (1 - back) * ease(s, 0, .25f), C); }
     e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
-    if (txt->title) text(px, txt->title, 1, 400, 424, 1, 1, 1, 1, e);
-    if (txt->line) text(px, txt->line, 0, 400, 452, 1, .68f, .71f, .76f, e);
+    if (txt->title) text(px, txt->title, 1, 400, 433, 1, 1, 1, 1, e);
+    if (txt->line) text(px, txt->line, 0, 400, 460, 1, .68f, .71f, .76f, e);
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     }

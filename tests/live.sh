@@ -1,0 +1,31 @@
+#!/bin/sh
+# The live menu against the unit's own 3D file, told what to show by files as our Java writes them:
+#   tests/live.sh <content.kzb> <folder for pictures>
+set -eu
+cd "$(dirname "$0")/.."
+K=$(cd "$(dirname "$1")" && pwd); O=$(mkdir -p "$2" && cd "$2" && pwd)
+docker run --rm -v "$PWD":/w:ro -v "$K":/k:ro -v "$O":/out -w /w mmi-reskin-mesa:1 bash -uc '
+export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 T=/tmp/mmi-reskin F=0
+S="src/main.c src/live.c src/menu.c src/kzb.c src/scene.c src/anim.c tests/window_mesa.c"
+gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -o /tmp/parse tests/menu_check.c src/menu.c src/anim.c -lm && /tmp/parse || F=1
+gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
+ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
+N=0
+# say <shown> <front>: a menu of nine, Garsas last
+say() { N=$((N + 1)); { printf "MR1 %d %d %d 0 0 9\n" $N $1 $2; printf "%s\n" "1003 1 Automobilis" "1004 1 Telefonas" "1005 1 Audi connect" "1014 1 Android Auto" "1007 1 Navigacija" "1008 1 Medija" "1009 1 Radijas" "1010 1 Garsas ąčę" "1006 1 Informacija"; printf "END %d\n" $N; } > $T.menu; }
+beat() { cat $T.alive 2>/dev/null; }
+pics() { ls /out | grep -c "ppm$"; }
+rm -f /out/*.ppm
+FRAMES=1 ASAN_OPTIONS=detect_leaks=1 LSAN_OPTIONS=suppressions=/w/tests/mesa.supp /tmp/live live 800 480 0 /k/content.kzb > /tmp/log 2>&1 & P=$!
+i=0; while [ ! -f $T.ready ] && [ $i -lt 100 ]; do sleep .1; i=$((i + 1)); done
+ok "ready" yes "$([ -f $T.ready ] && echo yes)"; sleep .4; ok "says nothing before it has its place" "" "$(beat)"
+: > $T.go; sleep .5; A=$(beat); sleep .5; B=$(beat); ok "then it counts" yes "$([ -n "$A" ] && [ "$A" != "$B" ] && echo yes)"
+ok "nothing is drawn while no menu is on" 1 "$(pics)"
+say 1 1007; sleep 1.2; C=$(pics); ok "drawn while it is on" yes "$([ $C -gt 5 ] && echo yes)"
+for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep .05; done; sleep 1.2
+printf "MR1 99 0 1003 0 0 1\n1003 1 Half" > $T.menu; sleep .3; C=$(pics); sleep .4; ok "a half-written file is not followed" yes "$([ $(pics) -gt $C ] && echo yes)"
+say 0 1008; sleep .4; C=$(pics); sleep .5; ok "stops drawing when the menu closes" "$C" "$(pics)"; A=$(beat); sleep .4; ok "but goes on counting" yes "$([ "$A" != "$(beat)" ] && echo yes)"
+say 1 1010; sleep 1; ok "opens again" yes "$([ $(pics) -gt $C ] && echo yes)"
+kill -TERM $P; wait $P; ok "ends when asked" 0 $?; ok "and stops counting" "" "$(beat)"
+ok "how it ended" STOPPED "$(tail -1 /tmp/log)"; ok "no errors, no leaks" 0 "$(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"; grep -E "ERROR|Sanitizer|runtime|shown for" /tmp/log | head
+exit $F'

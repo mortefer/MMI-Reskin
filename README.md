@@ -53,7 +53,14 @@ card, no `metainfo2.txt` to swap and no restart.
 
     ssh mib 'sh /mnt/app/mmi-reskin/stop.sh'
 
-Nothing starts by itself, so a restart of the unit always ends it too.
+Unless the menu is on, nothing starts by itself and a restart ends it too.
+
+**The menu itself** (since 0.8, not tried in a car yet): green menu, MmiReskin, 4
+turns it on, 5 off; or over SSH `menu_on.sh` and `menu_off.sh`. It adds one line
+to the interface's start file, right before `lsd.jxe`, and needs a restart. The
+first start is a trial: if the interface does not run for a minute with it, the
+next start is the stock one by itself (`boot.sh`). An empty file `MmiReskin/OFF`
+on the card in the slot keeps the stock menu too.
 
 **Remove**, any of these:
 
@@ -61,11 +68,15 @@ Nothing starts by itself, so a restart of the unit always ends it too.
     # by hand, should the script be missing:
     ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; mount -ur /mnt/app'
 
-or green menu, MmiReskin, 4; or put an empty file named `UNINSTALL` in the
+By hand, our line stays in the interface's start file if the menu was on. It does
+nothing without the folder.
+
+or green menu, MmiReskin, 6; or put an empty file named `UNINSTALL` in the
 `MmiReskin` folder on the card and run the software update again.
 
 What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
-`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. Nothing else is changed.
+`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. Nothing else is changed until the
+menu is turned on.
 
 ## Rules
 
@@ -76,7 +87,8 @@ What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
   the card, with one SSH command and from the phone app. After it the unit is
   byte for byte as before; `tests/package.sh` checks that for whole and for
   broken copies, and every new version has to pass it.
-- Nothing of the unit's own is changed in place, and nothing starts by itself
+- One thing of the unit's own is changed, and only by turning the menu on: one
+  line in `/mnt/app/eso/hmi/lsd/lsd.sh`. Apart from that nothing is, and nothing starts by itself
   that a restart, SSH or the card cannot get rid of.
 
 ## Building and checking

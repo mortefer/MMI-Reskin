@@ -42,6 +42,7 @@ public final class Menu implements Runnable {
     private static RandomAccessFile out;
 
     private static volatile boolean alive;
+    private static final int GONE = 7;                  /* looks, 150 ms apart */
     private static int view = -1;                       /* the screen the 3D engine is on; HMI thread */
     private static Object ourController, ourWizard;     /* what we changed, to change it back; HMI thread */
     private static int stockLabels;
@@ -131,9 +132,10 @@ public final class Menu implements Runnable {
                 engine.set(null, new Engine((IEngine3D) e));
             }
             String now = read(TMP.concat(".alive"));
-            same = now.length() == 0 || now.equals(last) ? same + 1 : 0;
+            /* The file goes when the program ends. One that only stopped counting gets a second: the unit may be busy. */
+            same = now.length() == 0 ? GONE : now.equals(last) ? same + 1 : 0;
             last = now;
-            boolean ok = now.length() > 0 && same < 3 && !cardSaysOff();
+            boolean ok = same < GONE && !cardSaysOff();
             if (ok != alive) {
                 alive = ok;
                 log(ok ? "the program is there" : "the program is gone, stock menu");

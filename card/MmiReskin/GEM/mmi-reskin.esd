@@ -24,5 +24,13 @@ script
     label   "3. Show the last result"
 
 script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/menu_on.sh"
+    label   "4. Turn the 3D menu on (then restart)"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/menu_off.sh"
+    label   "5. Turn the 3D menu off"
+
+script
     value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
-    label   "4. Remove MMI-Reskin (then restart)"
+    label   "6. Remove MMI-Reskin (then restart)"

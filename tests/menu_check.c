@@ -1,0 +1,17 @@
+/* Reads what our Java writes, whole and broken in every way. */
+#include "live.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+static int bad;
+static void ok(const char *n, int g) { printf("%s  %s\n", g ? "ok  " : "FAIL", n); bad += !g; }
+int main(void) {
+    static const char *T = "MR1 7 1 1009 0 1 3\n1003 1 Car\n1009 0 Radijas \xC4\x85\n1013 1 \nEND 7\n"; Menu m, k; char b[MENU_SIZE + 64], *p; int i, n = strlen(T), g = 1; unsigned r = 1;
+    memset(&m, 0, sizeof m); ok("read", menu_parse(T, n, &m) && m.number == 7 && m.shown && m.night && !m.pressed && m.n == 3 && menu_entry(&m) == 1 && !m.usable[1] && !strcmp(m.name[1], "Radijas \xC4\x85") && !m.name[2][0]);
+    memset(b, 0, sizeof b); memcpy(b, T, n); ok("read with the empty rest of the file", menu_parse(b, MENU_SIZE, &m));
+    for (k = m, i = 0; i < n - 1; i++) { p = malloc(i + 1); memcpy(p, T, i); if (menu_parse(p, i, &m) || memcmp(&k, &m, sizeof m)) g = 0; free(p); } ok("cut short anywhere: not taken, the old one stays", g);
+    memcpy(b, T, n); b[n - 2] = '8'; ok("two numbers that differ: not taken", !menu_parse(b, n, &m));
+    for (i = 0; i < 200000; i++) { int c = 1 + i % 4; memcpy(b, T, n); while (c--) { r = r * 1103515245u + 12345u; b[(r >> 16) % n] = (char)(r >> 8); } if (menu_parse(b, n, &m)) { if (m.n < 0 || m.n > MAXITEMS) g = 0; for (c = 0; c < m.n; c++) if (strlen(m.name[c]) >= sizeof m.name[0] || menu_kind(m.id[c]) < 0 || menu_kind(m.id[c]) >= NKIND) g = 0; } } ok("200000 damaged ones: never out of bounds", g);
+    p = b + sprintf(b, "MR1 1 1 1003 0 0 16\n"); for (i = 0; i < 16; i++) p += sprintf(p, "%d 1 %s\n", 1003 + i, "0123456789012345678901234567890123456789"); p += sprintf(p, "END 1\n"); ok("more entries than fit: the first twelve", menu_parse(b, (int)(p - b), &m) && m.n == MAXITEMS);
+    ok("no entries: not shown", menu_parse("MR1 2 1 0 0 0 0\nEND 2\n", 22, &m) && !m.shown);
+    return bad != 0; }

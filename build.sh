@@ -10,4 +10,5 @@ $P-gcc -std=gnu99 -O2 -Wall -Wextra -Werror -mfloat-abi=softfp -mfpu=vfpv3-d16 -
 $P-gcc -shared -fPIC -std=gnu99 -O2 -Wall -Wextra -mfloat-abi=softfp -o out/unit/libflush.so src/flush.c
 $P-strip out/unit/mmi3d out/unit/libflush.so
 $P-objdump -p out/unit/mmi3d | grep NEEDED'
+java/build.sh > /dev/null
 python3 tools/package.py
