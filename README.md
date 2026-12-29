@@ -30,6 +30,10 @@ usual, and a restart. `MmiReskin/result.txt` on the card says how it went.
     ssh mib 'sh /mnt/app/mmi-reskin/run.sh'          # or run.sh smooth
     ssh mib 'sh /mnt/app/mmi-reskin/result.sh'
 
+Since 0.4 it shows the whole menu by itself: each of the eight entries with its
+scene for 4 seconds (`src/scene.c`), then the ring turned fast, as fast as the
+unit goes and in step with the screen. `src/anim.c` is the movement.
+
 It ends by itself after about a minute; a guard ends it when it hangs. The
 result is also on the card, in `MmiReskin/results/`.
 
@@ -70,6 +74,7 @@ What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
 ## Building and checking
 
     ./build.sh                                  # program and card package, in out/
+    gcc tests/anim_check.c src/anim.c -lm       # the menu's movement by itself
     tests/draw.sh <content.kzb> <folder>        # the same program on a computer: pictures, memory, leaks
     tests/memory.sh <content.kzb>               # memory over a run of the real length
     tests/package.sh                            # installs and removes the package in a stand-in unit

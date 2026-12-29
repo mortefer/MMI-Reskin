@@ -22,6 +22,9 @@ static M4 ident(void) { M4 r; int i; for (i = 0; i < 16; i++) r.m[i] = i % 5 == 
 static M4 move(float x, float y, float z) { M4 r = ident(); r.m[12] = x; r.m[13] = y; r.m[14] = z; return r; }
 static M4 rotY(float a) { M4 r = ident(); r.m[0] = r.m[10] = cosf(a); r.m[2] = -sinf(a); r.m[8] = sinf(a); return r; }
 static M4 rotZ(float a) { M4 r = ident(); r.m[0] = r.m[5] = cosf(a); r.m[1] = sinf(a); r.m[4] = -sinf(a); return r; }
+static M4 rotX(float a) { M4 r = ident(); r.m[5] = r.m[10] = cosf(a); r.m[6] = sinf(a); r.m[9] = -sinf(a); return r; }
+static M4 scale(float x, float y, float z) { M4 r = ident(); r.m[0] = x; r.m[5] = y; r.m[10] = z; return r; }
+static V3 at(const M4 *m, V3 p) { return v3(m->m[0] * p.x + m->m[4] * p.y + m->m[8] * p.z + m->m[12], m->m[1] * p.x + m->m[5] * p.y + m->m[9] * p.z + m->m[13], m->m[2] * p.x + m->m[6] * p.y + m->m[10] * p.z + m->m[14]); }
 static M4 persp(float fov, float asp, float n, float f) { M4 r; float t = 1.f / tanf(fov * PI / 360.f); memset(&r, 0, sizeof r); r.m[0] = t / asp; r.m[5] = t; r.m[10] = (f + n) / (n - f); r.m[11] = -1; r.m[14] = 2 * f * n / (n - f); return r; }
 static float len(V3 a) { return sqrtf(a.x * a.x + a.y * a.y + a.z * a.z); }
 static V3 norm(V3 a) { float l = len(a); if (l < 1e-6f) l = 1e-6f; return v3(a.x / l, a.y / l, a.z / l); }
@@ -118,28 +121,44 @@ static void engine(List *e) {
 
 /* ---------- programs ---------- */
 #define PREC "#ifdef GL_ES\nprecision mediump float;\n#endif\n"
-static const char *VS_CAR = "attribute highp vec3 p;attribute vec3 n;attribute vec2 u;uniform highp mat4 m,vp;uniform highp vec3 eye;varying vec3 N,V;varying vec2 T;"
-    "void main(){highp vec4 w=m*vec4(p,1.);N=(m*vec4(n,0.)).xyz;V=normalize(eye-w.xyz);T=u;gl_Position=vp*w;}";
+static const char *VS_CAR = "attribute highp vec3 p;attribute vec3 n;attribute vec2 u;uniform highp mat4 m,vp;uniform highp vec3 eye,lp;uniform vec3 lc;varying vec3 N,V,L;varying vec2 T;"
+    "void main(){highp vec4 w=m*vec4(p,1.);N=(m*vec4(n,0.)).xyz;V=normalize(eye-w.xyz);highp vec3 d=lp-w.xyz;highp float q=dot(d,d)+.0001;"
+    "L=lc*((.25+.75*abs(dot(N,d*inversesqrt(q))))/(1.+2.2*q));T=u;gl_Position=vp*w;}";
 /* One material for everything: colour (or picture), how metallic, how glossy. The
  * studio's lamps are worked out, not looked up: a long one above, one at each side. */
-static const char *FS_CAR = PREC "varying vec3 N,V;varying vec2 T;uniform sampler2D tex;uniform vec4 col;uniform vec4 k;uniform vec3 rim;"
+static const char *FS_CAR = PREC "varying vec3 N,V,L;varying vec2 T;uniform sampler2D tex;uniform vec4 col;uniform vec4 k;uniform vec3 rim;"
     "void main(){vec3 v=normalize(V),n=normalize(N);float a=dot(n,v);if(a<0.){n=-n;a=-a;}vec3 r=reflect(-v,n);"
     "vec3 b=col.rgb;if(k.z>.5)b*=texture2D(tex,T).rgb;"
     "float top=smoothstep(.55,.90,r.y);float side=smoothstep(.26,0.,abs(r.y-.30))*smoothstep(.25,.85,abs(r.x));"
     "float env=.07+1.35*top+1.05*side+.34*smoothstep(-.05,.55,r.y);"
     "float d=.26+.12*n.y+.85*max(dot(n,vec3(-.352,.704,-.616)),0.);vec3 dd=vec3(d)+rim*(.30*max(dot(n,vec3(.291,.388,.874)),0.));"
     "float f=1.-a;f=f*f;f=.05+.6*f*f;"
-    "vec3 c=b*dd*(1.-.55*k.x)+env*k.y*mix(vec3(f),b*.62+f*.5,k.x)+b*k.w;gl_FragColor=vec4(c,col.a);}";
+    "vec3 c=b*dd*(1.-.55*k.x)+env*k.y*mix(vec3(f),b*.62+f*.5,k.x)+b*(k.w+L);gl_FragColor=vec4(c,col.a);}";
 static const char *VS_FLAT = "attribute highp vec3 p;attribute vec3 n;attribute vec2 u;uniform highp mat4 m;varying vec2 T;varying vec3 A;void main(){T=u;A=n;gl_Position=m*vec4(p,1.);}";
 static const char *FS_BEAM = PREC "varying vec2 T;varying vec3 A;uniform vec4 col;void main(){float g=T.y<.25?mix(1.,.27,1.-T.y*4.):1.-(T.y-.25)/.75;gl_FragColor=vec4(col.rgb*(A.x*g*col.a),0.);}";
-static const char *FS_GLOW = PREC "varying vec2 T;uniform vec4 col;void main(){float g=1.-min(1.,length(T));gl_FragColor=vec4(col.rgb*(g*g*col.a),0.);}";
+static const char *FS_GLOW = PREC "varying vec2 T;varying vec3 A;uniform vec4 col;void main(){float g=1.-min(1.,length(T));gl_FragColor=vec4(A*(g*g*col.a),0.);}";
 static const char *FS_BACK = PREC "varying vec2 T;uniform vec4 col;void main(){float g=1.-min(1.,length(T));gl_FragColor=vec4(vec3(.018,.022,.032)+col.rgb*(g*.26),1.);}";
 static const char *FS_FLOOR = PREC "varying vec2 T;uniform vec4 col;void main(){float q=dot(T,T)*576.;float r=sqrt(q);float sh=1.-smoothstep(1.2,3.9,r);"
     "vec3 c=col.rgb*(.035+.13*exp(-q*.0143))*(1.-.6*sh);gl_FragColor=vec4(c,(.88-.12*exp(-q*.0714))*(1.-smoothstep(15.,23.,r)));}";
 static const char *FS_TEXT = PREC "varying vec2 T;uniform vec4 col;uniform sampler2D tex;void main(){gl_FragColor=vec4(col.rgb,col.a*texture2D(tex,T).r);}";
 static const char *FS_COL = PREC "varying vec2 T;varying vec3 A;uniform vec4 col;void main(){gl_FragColor=vec4(col.rgb,col.a*A.x);}";
-typedef struct { GLuint p; GLint m, vp, eye, col, k, rim, tex; } Prog;
-static Prog pCar, pBeam, pGlow, pBack, pFloor, pText, pCol;
+static const char *FS_TINT = PREC "varying vec3 A;uniform vec4 col;void main(){gl_FragColor=vec4(A*col.rgb,col.a);}";
+/* a round button with its rim: k the rim's colour, rim.x the radius, rim.y the rim's width, in points of the screen */
+static const char *FS_DISC = PREC "varying vec2 T;uniform vec4 col,k;uniform vec3 rim;void main(){float r=length(T)*(rim.x+1.);float o=clamp(rim.x+.5-r,0.,1.),i=clamp(rim.x-rim.y+.5-r,0.,1.);"
+    "vec4 c=mix(vec4(k.rgb,k.a),vec4(col.rgb,1.),i);gl_FragColor=vec4(c.rgb,c.a*o*col.a);}";
+/* the route on the ground: T.x along, T.y across, k.x the moving arrows */
+static const char *FS_ROUTE = PREC "varying vec2 T;uniform vec4 col,k;void main(){float e=smoothstep(0.,.16,T.y)*smoothstep(1.,.84,T.y);float c=smoothstep(.35,.5,fract(T.x*26.-abs(T.y-.5)*1.2-k.x))*.55;"
+    "gl_FragColor=vec4(mix(vec3(.10,.38,1.),vec3(.75,.9,1.),c),col.a*e*(1.-smoothstep(.86,1.,T.x)));}";
+/* the map on the car's own screen, worked out: k = own place on the way, own place across */
+static const char *FS_MAP = PREC "varying vec2 T;uniform vec4 col,k;float R(float y){return sin(y*6.2832)*.1214+sin(y*12.5664+1.)*.05;}"
+    "void main(){float X=(T.x-.5)*.714+k.y,Y=(.70-T.y)*.4+k.x,f=fract(Y);vec3 c=vec3(.09,.13,.185);"
+    "if(X>.164&&X<.378&&f>.27&&f<.443)c=vec3(.106,.227,.204);vec2 w=vec2(X+.3,(f-.3)*1.6);if(dot(w,w)<.0225)c=vec3(.086,.22,.353);"
+    "vec4 h=abs(vec4(f)-vec4(.064,.257,.457,.664)-vec4(.044,-.067,.033,-.033)*X);vec4 v=abs(vec4(X)-vec4(-.40,-.18,.236,.436));"
+    "float s=min(min(min(h.x,h.y),min(h.z,h.w)),min(min(v.x,v.y),min(v.z,v.w)));c=mix(vec3(.227,.286,.36),c,smoothstep(.0035,.0055,s));"
+    "float g=(R(Y+.01)-R(Y-.01))*50.,d=abs(X-R(Y))/sqrt(1.+g*g);c=mix(vec3(.043,.31,.816),c,smoothstep(.0125,.0145,d));c=mix(vec3(.30,.61,1.),c,smoothstep(.008,.010,d));"
+    "if(T.y>.88)c=vec3(.05,.067,.09);gl_FragColor=vec4(c*col.a,1.);}";
+typedef struct { GLuint p; GLint m, vp, eye, col, k, rim, tex, lp, lc; } Prog;
+static Prog pCar, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap;
 static GLuint shader(GLenum t, const char *s, char *err, int n) { GLuint o = glCreateShader(t); GLint ok = 0; glShaderSource(o, 1, &s, NULL); glCompileShader(o); glGetShaderiv(o, GL_COMPILE_STATUS, &ok); if (!ok) { char l[200] = ""; glGetShaderInfoLog(o, sizeof l, NULL, l); snprintf(err, n, "shader: %.150s", l); glDeleteShader(o); return 0; } return o; }
 static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
     GLuint a = shader(GL_VERTEX_SHADER, v, err, n), b = a ? shader(GL_FRAGMENT_SHADER, f, err, n) : 0; GLint ok = 0;
@@ -147,14 +166,16 @@ static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
     g->p = glCreateProgram(); glAttachShader(g->p, a); glAttachShader(g->p, b); glBindAttribLocation(g->p, 0, "p"); glBindAttribLocation(g->p, 1, "n"); glBindAttribLocation(g->p, 2, "u"); glLinkProgram(g->p); glDeleteShader(a); glDeleteShader(b);
     glGetProgramiv(g->p, GL_LINK_STATUS, &ok); if (!ok) { snprintf(err, n, "shaders do not link"); return 0; }
 #define L(x) g->x = glGetUniformLocation(g->p, #x)
-    L(m); L(vp); L(eye); L(col); L(k); L(rim); L(tex); return 1;
+    L(m); L(vp); L(eye); L(col); L(k); L(rim); L(tex); L(lp); L(lc); return 1;
 #undef L
 }
 
 /* ---------- what is on the graphics chip ---------- */
-typedef struct { GLuint vb, ib; int first, count, glass; float col[4], k[4]; } Item;
-static Item it[40]; static int nit; static GLuint buf[40]; static int nbuf;
-static GLuint tCar, tFont, vBon, vEng[NENG], vBeam, vUnit, vRing; static int cBon, cEng[NENG], cBeam, cRing;
+typedef struct { GLuint vb, ib; int first, count, glass, fade, wheel; float col[4], k[4]; } Item;   /* fade: see-through for the sound */
+static Item it[40]; static int nit; static GLuint buf[64]; static int nbuf;
+static V3 hub[8]; static int nhub;          /* the middle of each wheel */
+enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, NSHAPE };
+static GLuint tCar, tFont, vBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE];
 static GLuint vbo(GLenum t, const void *d, long n) { GLuint b; glGenBuffers(1, &b); glBindBuffer(t, b); glBufferData(t, n, d, GL_STATIC_DRAW); buf[nbuf++] = b; scene_gpu_bytes += n; return b; }
 static GLuint list(List *l, int *n) { GLuint b = l->n ? vbo(GL_ARRAY_BUFFER, l->v, (long)l->n * sizeof(Vtx)) : 0; *n = l->n; free(l->v); memset(l, 0, sizeof *l); return b; }
 static void set4(float *d, float a, float b, float c, float e) { d[0] = a; d[1] = b; d[2] = c; d[3] = e; }
@@ -171,34 +192,75 @@ static void material(Item *i, const char *part, const char *m) {
     else if (strstr(m, "Grill")) { set4(i->col, .58f, .61f, .64f, 1); set4(i->k, 1, .9f, 0, 0); }
     else if (strstr(m, "Rear_L")) set4(i->k, 0, .9f, 1, .55f);
 }
-#define RINGN 64
+static void ball(List *l, float r, float X, float Y, float Z) {
+    int i, j; for (i = 0; i < 10; i++) for (j = 0; j < 16; j++) { V3 n[4]; int k; for (k = 0; k < 4; k++) { float a = (i + (k > 1)) * PI / 10, b = (j + (k == 1 || k == 2)) * PI / 8; n[k] = v3(sinf(a) * cosf(b), cosf(a), sinf(a) * sinf(b)); }
+#define B(k) v3(X + n[k].x * r, Y + n[k].y * r, Z + n[k].z * r)
+        quad(l, B(0), B(1), B(2), B(3), n[0], n[1], n[2], n[3]); }
+#undef B
+}
+static V3 arc(int k, float u) {      /* from the antenna up to the globe */
+    float a = k * 2 * PI / 5, p = (1 - u) * (1 - u), q = 2 * u * (1 - u), r = u * u;
+    return v3(2.3f * p + (2.3f + cosf(a) * .9f) * q + (1.1f + cosf(a) * .5f) * r, 2.25f * p + 3.1f * q + 3.5f * r, CZ + (sinf(a) * .9f) * q + (sinf(a) * .5f) * r);
+}
+static V3 way(float u) {              /* the route on the ground */
+    static const float c[6][2] = { { 4, 0 }, { 0, 0 }, { -5, 0 }, { -9, -.4f }, { -12, -2.6f }, { -15, -3.2f } }; float o[2]; int i, k; u = cl(u) * 5; i = (int)u; if (i > 4) i = 4; u -= i;
+    for (k = 0; k < 2; k++) { float a = c[i ? i - 1 : 0][k], b = c[i][k], d = c[i + 1][k], e = c[i < 4 ? i + 2 : 5][k]; o[k] = .5f * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); }
+    return v3(o[0], .03f, o[1] + CZ);
+}
+static void band(List *l, float x0, float x1, float y0, float y1, float a0, float a1) { V3 p = v3(a0, 0, 0), q = v3(a1, 0, 0); quad(l, v3(x0, y0, 0), v3(x1, y0, 0), v3(x1, y1, 0), v3(x0, y1, 0), p, p, q, q); }
+static void shapes(List *s) {         /* everything that is ours besides the engine */
+    int i, k; V3 u = v3(0, 1, 0), w = v3(1, 0, 0), o = v3(0, 0, 0);
+    for (i = 0; i < 150; i++) {         /* the light beams behind */
+        float a = i * 2.399963f, R = 20 + (i * 37 % 30) / 10.f, h = (.05f + (i * 31 % 4) * .035f) / 2; V3 c = v3(R * cosf(a), 0, R * sinf(a)), d = v3(-sinf(a) * h, 0, cosf(a) * h), n = v3((.05f + (i * 73 % 50) / 260.f) * 3, 0, 0); if (n.x > 1) n.x = 1;
+        for (k = 0; k < 6; k++) { static const int g[6] = { 0, 1, 2, 1, 3, 2 }; int x = g[k] & 1, y = g[k] >> 1; push(&s[BEAM], v3(c.x + d.x * (x ? 1 : -1), y ? 8.9f : -.1f, c.z + d.z * (x ? 1 : -1)), n, (float)x, (float)y); }
+    }
+    for (i = 0; i < 128; i++) for (k = 0; k < 4; k++) {     /* the ring: a soft line with a halo. The front half comes first */
+        static const float r[5] = { -4, -1.3f, 0, 1.3f, 4 }, al[5] = { 0, .22f, 1, .22f, 0 }; float a = i * PI / 64, b = (i + 1) * PI / 64;
+#define E(a, r) v3(400 + (348 + (r)) * cosf(a), 276 + (74 + (r)) * sinf(a), 0)
+        quad(&s[RING], E(a, r[k]), E(b, r[k]), E(b, r[k + 1]), E(a, r[k + 1]), v3(al[k], 0, 0), v3(al[k], 0, 0), v3(al[k + 1], 0, 0), v3(al[k + 1], 0, 0)); }
+#undef E
+    band(&s[SHADE], 0, 800, 300, 399, 0, .82f); band(&s[SHADE], 0, 800, 399, 480, .82f, .96f); band(&s[SHADE], 0, 800, 0, 60, .6f, 0);
+    for (i = 0; i < 64; i++) { float a = i * PI / 32, b = (i + 1) * PI / 32; V3 p = v3(cosf(a), sinf(a), 0), q = v3(cosf(b), sinf(b), 0);
+        quad(&s[HOOP], v3(p.x * .93f, p.y * .93f, 0), v3(q.x * .93f, q.y * .93f, 0), v3(q.x * .965f, q.y * .965f, 0), v3(p.x * .965f, p.y * .965f, 0), o, o, w, w); quad(&s[HOOP], v3(p.x * .965f, p.y * .965f, 0), v3(q.x * .965f, q.y * .965f, 0), q, p, w, w, o, o);
+        push(&s[DISC], o, w, 0, 0); push(&s[DISC], p, w, 0, 0); push(&s[DISC], q, w, 0, 0); }
+#define G(i, j) v3(.78f * sinf((i) * PI / 12) * cosf((j) * PI / 10), .78f * cosf((i) * PI / 12), .78f * sinf((i) * PI / 12) * sinf((j) * PI / 10))
+    for (i = 0; i < 12; i++) for (k = 0; k < 20; k++) { push(&s[GLOBE], G(i, k), w, 0, 0); push(&s[GLOBE], G(i + 1, k), w, 0, 0); if (i) { push(&s[GLOBE], G(i, k), w, 0, 0); push(&s[GLOBE], G(i, k + 1), w, 0, 0); } }
+#undef G
+    for (i = 0; i < 5; i++) for (k = 0; k < 20; k++) { push(&s[ARCS], arc(i, k / 20.f), w, 0, 0); push(&s[ARCS], arc(i, (k + 1) / 20.f), w, 0, 0); }
+    for (i = 0; i < 80; i++) { V3 a = way(i / 80.f), b = way((i + 1) / 80.f), d = norm(sub(way((i + 1) / 80.f), way((i - 1) / 80.f))), e = norm(sub(way((i + 2) / 80.f), way(i / 80.f))), p[4]; float t[6][2] = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 0, 0 }, { 1, 1 }, { 1, 0 } }; static const int g[6] = { 0, 1, 2, 0, 2, 3 };
+        p[0] = v3(a.x - d.z * .36f, a.y, a.z + d.x * .36f); p[1] = v3(a.x + d.z * .36f, a.y, a.z - d.x * .36f); p[2] = v3(b.x + e.z * .36f, b.y, b.z - e.x * .36f); p[3] = v3(b.x - e.z * .36f, b.y, b.z + e.x * .36f);
+        for (k = 0; k < 6; k++) push(&s[ROUTE], p[g[k]], u, (i + t[k][0]) / 80.f, t[k][1]); }
+    ball(&s[PIN], .42f, 0, 1.35f, 0); cyl(&s[PIN], .37f, .01f, .95f, 0, .72f, -CZ); ball(&s[DOT], .17f, .32f, 1.42f, .1f);
+    box(&s[BEZEL], .45f, .262f, .014f, 0, .14f, -CZ); box(&s[CHROME], .45f, .004f, .016f, 0, .273f, -CZ);
+}
+static int programs(char *err, int n) {
+    return prog(&pCar, VS_CAR, FS_CAR, err, n) && prog(&pBeam, VS_FLAT, FS_BEAM, err, n) && prog(&pGlow, VS_FLAT, FS_GLOW, err, n) && prog(&pBack, VS_FLAT, FS_BACK, err, n) && prog(&pFloor, VS_FLAT, FS_FLOOR, err, n) && prog(&pText, VS_FLAT, FS_TEXT, err, n) &&
+        prog(&pCol, VS_FLAT, FS_COL, err, n) && prog(&pTint, VS_FLAT, FS_TINT, err, n) && prog(&pDisc, VS_FLAT, FS_DISC, err, n) && prog(&pRoute, VS_FLAT, FS_ROUTE, err, n) && prog(&pMap, VS_FLAT, FS_MAP, err, n);
+}
 int scene_init(Car *c, char *err, int errlen) {
-    int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG], b = { 0 }; Vtx q[6 * 4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
-    memset(e, 0, sizeof e); oom = 0; nit = nbuf = 0; scene_gpu_bytes = 0;
-    if (!prog(&pCar, VS_CAR, FS_CAR, err, errlen) || !prog(&pBeam, VS_FLAT, FS_BEAM, err, errlen) || !prog(&pGlow, VS_FLAT, FS_GLOW, err, errlen) || !prog(&pBack, VS_FLAT, FS_BACK, err, errlen) ||
-        !prog(&pFloor, VS_FLAT, FS_FLOOR, err, errlen) || !prog(&pText, VS_FLAT, FS_TEXT, err, errlen) || !prog(&pCol, VS_FLAT, FS_COL, err, errlen)) return 0;
+    int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG], s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
+    memset(e, 0, sizeof e); memset(s, 0, sizeof s); oom = 0; nit = nbuf = nhub = 0; scene_gpu_bytes = 0;
+    if (!programs(err, errlen)) return 0;
     for (i = 0; i < c->nm; i++) {
-        Mesh *m = &c->m[i]; GLuint vb = vbo(GL_ARRAY_BUFFER, m->v, (long)m->nv * sizeof(Vtx)), ib = vbo(GL_ELEMENT_ARRAY_BUFFER, m->ix, (long)m->ni * 2);
+        Mesh *m = &c->m[i]; GLuint vb = vbo(GL_ARRAY_BUFFER, m->v, (long)m->nv * sizeof(Vtx)), ib = vbo(GL_ELEMENT_ARRAY_BUFFER, m->ix, (long)m->ni * 2); int wheel = 0;
+        if (m->nsub && strstr(m->sub[0].part, "Wheel") && nhub < 7) { V3 lo = v3(1e9f, 1e9f, 1e9f), hi = v3(-1e9f, -1e9f, -1e9f);
+            for (k = 0; k < m->nv; k++) { const float *p = m->v[k].p; if (p[0] < lo.x) lo.x = p[0]; if (p[0] > hi.x) hi.x = p[0]; if (p[1] < lo.y) lo.y = p[1]; if (p[1] > hi.y) hi.y = p[1]; }
+            hub[++nhub] = v3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0); wheel = nhub; }
         for (j = 0; j < m->nsub && nit < 38; j++) {
-            Sub *s = &m->sub[j]; Item *o = &it[nit];
+            Sub *u = &m->sub[j]; Item *o = &it[nit];
+            memset(o, 0, sizeof *o); material(o, u->part, u->mat); o->wheel = wheel; o->fade = strstr(u->part, "Body") || strstr(u->part, "Rearl") || strstr(u->part, "Frontl") || strstr(u->part, "Scheib"); nit++;
             if (i == 0 && j == 0) {     /* the painted body: split in body and bonnet */
-                for (k = s->first; k + 2 < s->first + s->count; k += 3) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
-                memset(o, 0, sizeof *o); o->count = -1; material(o, s->part, s->mat); nit++; continue;
+                for (k = u->first; k + 2 < u->first + u->count; k += 3) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
+                o->count = -1; continue;
             }
-            memset(o, 0, sizeof *o); o->vb = vb; o->ib = ib; o->first = s->first; o->count = s->count; material(o, s->part, s->mat); nit++;
+            o->vb = vb; o->ib = ib; o->first = u->first; o->count = u->count;
         }
     }
-    engine(e);
-    for (i = 0; i < 150; i++) {         /* the light beams behind */
-        float a = i * 2.399963f, R = 20 + (i * 37 % 30) / 10.f, w = (.05f + (i * 31 % 4) * .035f) / 2, o = .05f + (i * 73 % 50) / 260.f; V3 at = v3(R * cosf(a), 0, R * sinf(a)), s = v3(-sinf(a) * w, 0, cosf(a) * w), n = v3(o * 3, 0, 0); if (n.x > 1) n.x = 1;
-        for (k = 0; k < 6; k++) { static const int g[6] = { 0, 1, 2, 1, 3, 2 }; int x = g[k] & 1, y = g[k] >> 1; push(&b, v3(at.x + s.x * (x ? 1 : -1), y ? 8.9f : -.1f, at.z + s.z * (x ? 1 : -1)), n, (float)x, (float)y); }
-    }
-    if (oom) { free(body.v); free(bon.v); free(b.v); for (i = 0; i < NENG; i++) free(e[i].v); snprintf(err, errlen, "out of memory (engine)"); return 0; }
+    engine(e); shapes(s);
+    if (oom) { free(body.v); free(bon.v); for (i = 0; i < NENG; i++) free(e[i].v); for (i = 0; i < NSHAPE; i++) free(s[i].v); snprintf(err, errlen, "out of memory (shapes)"); return 0; }
     for (i = 0; i < nit; i++) if (it[i].count == -1) it[i].vb = list(&body, &it[i].count);
-    vBon = list(&bon, &cBon); for (i = 0; i < NENG; i++) vEng[i] = list(&e[i], &cEng[i]); vBeam = list(&b, &cBeam);
+    vBon = list(&bon, &cBon); for (i = 0; i < NENG; i++) vEng[i] = list(&e[i], &cEng[i]); for (i = 0; i < NSHAPE; i++) vS[i] = list(&s[i], &cS[i]);
     memset(q, 0, sizeof q); for (i = 0; i < 4; i++) { q[i].p[0] = q[i].u[0] = un[i][0]; q[i].p[1] = q[i].u[1] = un[i][1]; } vUnit = vbo(GL_ARRAY_BUFFER, q, 4 * sizeof(Vtx));
-    for (i = 0; i <= RINGN; i++) { float a = i * PI / RINGN; int s; for (s = 0; s < 2; s++) { float r = s ? 1.9f : 0; push(&b, v3(400 + (348 + r) * cosf(a), 276 + (74 + r) * sinf(a), 0), v3(1, 0, 0), 0, 0); } }
-    vRing = list(&b, &cRing);
     glGenTextures(1, &tCar); glBindTexture(GL_TEXTURE_2D, tCar); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     while (glGetError()) ;
     glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_ETC1_RGB8_OES, c->tw, c->th, 0, c->tbytes, c->etc1); scene_gpu_bytes += c->tbytes;
@@ -214,22 +276,24 @@ void scene_free(void) {
     if (nbuf) glDeleteBuffers(nbuf, buf);
     if (tCar) glDeleteTextures(1, &tCar);
     if (tFont) glDeleteTextures(1, &tFont);
-    DROP(pCar); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol);
+    DROP(pCar); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap);
     nbuf = nit = 0; tCar = tFont = 0;
 }
 
 /* ---------- a frame ---------- */
 static void attribs(GLuint vb) { glBindBuffer(GL_ARRAY_BUFFER, vb); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, (void *)0); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, (void *)12); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, (void *)16); }
 static void mat(const float *col, const float *k) { glUniform4fv(pCar.col, 1, col); glUniform4fv(pCar.k, 1, k); }
-static void car(M4 M, float op, int glass) {
-    int i; M4 h; static const float kE[NENG][8] = { { .10f, .11f, .125f, 1, .3f, .55f, 0, 0 }, { .03f, .032f, .036f, 1, 0, .1f, 0, 0 }, { .62f, .65f, .68f, 1, .95f, 1.1f, 0, 0 }, { .75f, .06f, .10f, 1, 0, .6f, 0, .1f }, { .85f, .80f, .62f, 1, 0, .5f, 0, .05f } };
-    glUniformMatrix4fv(pCar.m, 1, GL_FALSE, M.m);
-    for (i = 0; i < nit; i++) if (it[i].glass == glass) { attribs(it[i].vb); mat(it[i].col, it[i].k);
+/* pass 0: what always stays solid; 1: what turns see-through for the sound; 2: the glass */
+static void car(M4 M, float op, float see, float win, float wheel, int pass) {
+    int i; M4 h; float c[4]; static const float kE[NENG][8] = { { .10f, .11f, .125f, 1, .3f, .55f, 0, 0 }, { .03f, .032f, .036f, 1, 0, .1f, 0, 0 }, { .62f, .65f, .68f, 1, .95f, 1.1f, 0, 0 }, { .75f, .06f, .10f, 1, 0, .6f, 0, .1f }, { .85f, .80f, .62f, 1, 0, .5f, 0, .05f } };
+    for (i = 0; i < nit; i++) if (pass == 2 ? it[i].glass : !it[i].glass && it[i].fade == pass) {
+        h = M; if (it[i].wheel) { V3 q = hub[it[i].wheel]; h = mul(M, mul(move(q.x, q.y, 0), mul(rotZ(wheel), move(-q.x, -q.y, 0)))); }
+        glUniformMatrix4fv(pCar.m, 1, GL_FALSE, h.m); attribs(it[i].vb); memcpy(c, it[i].col, 16); if (it[i].fade) c[3] *= see; if (pass == 2 && c[3] > .3f * see) c[3] *= win; mat(c, it[i].k);
         if (it[i].ib) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, it[i].ib); glDrawElements(GL_TRIANGLES, it[i].count, GL_UNSIGNED_SHORT, (void *)(long)(it[i].first * 2)); } else glDrawArrays(GL_TRIANGLES, 0, it[i].count); }
-    if (glass) return;
-    h = mul(M, mul(move(-1.45f, 1.47f, 0), mul(rotZ(-op * .98f), move(1.45f, -1.47f, 0))));
-    glUniformMatrix4fv(pCar.m, 1, GL_FALSE, h.m); attribs(vBon); mat(PAINT, PAINTK); glDrawArrays(GL_TRIANGLES, 0, cBon);
-    if (op > .001f) { glUniformMatrix4fv(pCar.m, 1, GL_FALSE, M.m); for (i = 0; i < NENG; i++) if (cEng[i]) { attribs(vEng[i]); mat(kE[i], kE[i] + 4); glDrawArrays(GL_TRIANGLES, 0, cEng[i]); } }
+    if (pass == 1) {
+        h = mul(M, mul(move(-1.45f, 1.47f, 0), mul(rotZ(-op * .98f), move(1.45f, -1.47f, 0)))); memcpy(c, PAINT, 16); c[3] = see;
+        glUniformMatrix4fv(pCar.m, 1, GL_FALSE, h.m); attribs(vBon); mat(c, PAINTK); glDrawArrays(GL_TRIANGLES, 0, cBon); }
+    if (pass == 0 && op > .001f) { glUniformMatrix4fv(pCar.m, 1, GL_FALSE, M.m); for (i = 0; i < NENG; i++) if (cEng[i]) { attribs(vEng[i]); mat(kE[i], kE[i] + 4); glDrawArrays(GL_TRIANGLES, 0, cEng[i]); } }
 }
 static void flat(Prog *p, M4 m, float r, float g, float b, float a) { glUseProgram(p->p); glUniformMatrix4fv(p->m, 1, GL_FALSE, m.m); glUniform4f(p->col, r, g, b, a); }
 static M4 rect(float x, float y, float hw, float hh) { M4 r = ident(); r.m[0] = hw / 400; r.m[5] = -hh / 240; r.m[12] = x / 400 - 1; r.m[13] = 1 - y / 240; return r; }
@@ -237,7 +301,7 @@ static void unit(void) { attribs(vUnit); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); 
 #define MAXCH 96
 static float text(M4 m, const char *s, int bold, float x, float y, int align, float r, float g, float b, float a) {
     static Vtx v[MAXCH * 6]; int n = 0, i, k; float w = 0; const char *p; const int ng = sizeof font_glyph / sizeof *font_glyph; static const int o[6] = { 0, 1, 2, 1, 3, 2 };
-#define KEY(c) (bold == 2 ? 256 : (bold ? 128 : 0) + (((unsigned char)(c) < 32 || (unsigned char)(c) > 126) ? '?' : (c)))
+#define KEY(c) (bold == 2 ? 256 + (c) - 'a' : (bold ? 128 : 0) + (((unsigned char)(c) < 32 || (unsigned char)(c) > 126) ? '?' : (c)))
     for (p = s; *p; p++) for (i = 0; i < ng; i++) if (font_glyph[i].k == KEY(*p)) w += font_glyph[i].adv;
     x -= align == 1 ? w / 2 : align == 2 ? w : 0;
     for (p = s; *p && n < MAXCH; p++) for (i = 0; i < ng; i++) if (font_glyph[i].k == KEY(*p)) { const Glyph *q = &font_glyph[i];
@@ -249,51 +313,190 @@ static float text(M4 m, const char *s, int bold, float x, float y, int align, fl
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, v[0].p); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, v[0].n); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, v[0].u);
     glDrawArrays(GL_TRIANGLES, 0, n * 6); return w;
 }
-/* stage 1: the car. 2: with the mirrored floor and the lights. 3: with the bonnet, the engine and the camera. */
-void scene_draw(int w, int h, float t, int stage, const char *title, const char *line, const char *right, const char *left) {
-    static const float C[3] = { .84f, .87f, .92f };
-    float op = 0, z = 0, th, fov; M4 body, mir, vp, px = ident(), base; V3 eye, at, rx, uy; int i;
-    float cyc = stage == 3 ? fmodf(t, 15.f) : 0;
-    if (stage == 3) { op = ease(cyc, 1.2f, 2.6f) * (1 - ease(cyc, 11.4f, 12.6f)); z = ease(cyc, .3f, 2.4f) * (1 - ease(cyc, 11.6f, 13.8f)); }
-    th = (215 + (stage == 3 ? 360 * ease(cyc, 12.2f, 15.f) : t * 36)) * PI / 180;
-    base = mul(rotY(th), move(-.165f, 0, -CZ)); body = base; mir = ident(); mir.m[5] = -1; mir = mul(mir, body);
-    {   V3 hp = v3(0, 2.55f, -15.2f), hl = v3(0, .62f, 0), p = v3(-8.6f - .165f, 4.6f, 6.f - CZ), q = v3(-1.25f - .165f, .72f, 0); float a = 215 * PI / 180, A0, R0, A1, R1, d, A, R, Y;
-        p = v3(p.x * cosf(a) + p.z * sinf(a), p.y, p.z * cosf(a) - p.x * sinf(a)); q = v3(q.x * cosf(a) + q.z * sinf(a), q.y, q.z * cosf(a) - q.x * sinf(a));
-        A0 = atan2f(hp.x, hp.z); R0 = sqrtf(hp.x * hp.x + hp.z * hp.z); A1 = atan2f(p.x, p.z); R1 = sqrtf(p.x * p.x + p.z * p.z); d = A1 - A0; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
-        A = A0 + d * z + z * .035f * sinf(t * .8f); R = R0 + (R1 - R0) * z; Y = hp.y + (p.y - hp.y) * z + z * .1f * sinf(t * .55f);
-        eye = v3(R * sinf(A), Y, R * cosf(A)); at = v3(hl.x + (q.x - hl.x) * z, hl.y + (q.y - hl.y) * z, hl.z + (q.z - hl.z) * z); fov = 24 + 4 * z; }
-    vp = mul(persp(fov, (float)w / h, 3.f, 60.f), look(eye, at, &rx, &uy));
-    px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
 
-    glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glDepthMask(1); glClearColor(.02f, .024f, .035f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glColorMask(1, 1, 1, 0);
-    glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2); glDisable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE0);
-    if (stage >= 2) { glDisable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND); flat(&pBack, rect(400, 205, 450, 450), C[0], C[1], C[2], 1); unit(); glDepthMask(1); }
-    glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND);
-#define CAR() (glUseProgram(pCar.p), glUniformMatrix4fv(pCar.vp, 1, GL_FALSE, vp.m), glUniform3f(pCar.eye, eye.x, eye.y, eye.z), glUniform3f(pCar.rim, C[0] * 1.6f, C[1] * 1.6f, C[2] * 1.6f), glUniform1i(pCar.tex, 0), glBindTexture(GL_TEXTURE_2D, tCar))
-    if (stage >= 2) {
-        M4 f; CAR(); car(mir, op, 0);
-        glDepthMask(0); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); flat(&pBeam, vp, C[0], C[1], C[2], .34f); attribs(vBeam); glDrawArrays(GL_TRIANGLES, 0, cBeam);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); f = ident(); f.m[0] = 24; f.m[5] = 0; f.m[6] = 24; f.m[10] = 0; f.m[9] = 1; flat(&pFloor, mul(vp, f), C[0], C[1], C[2], 1); unit(); glDepthMask(1); glDisable(GL_BLEND);
+/* ---------- the scenes ---------- */
+/* colour, where the camera stands and looks (in the car's own measures), its angle, the button's icon */
+static const struct { float c[3], eye[3], at[3], fov; char icon[2]; } KIND[NKIND] = {
+    { { .84f, .87f, .92f }, { -8.6f, 4.6f, 6.f },     { -1.25f, .72f, CZ }, 28, "a" },
+    { { .24f, .80f, .51f }, { -1.5f, 2.15f, 6.f },    { .12f, 1.12f, CZ },  26, "b" },
+    { { .27f, .59f, 1.f },  { 10.8f, 3.4f, 8.f },     { .9f, 1.95f, CZ },   27, "c" },
+    { { .35f, .86f, .67f }, { .36f, 1.66f, CZ },      { -1.08f, 1.36f, CZ }, 37, "d" },
+    { { .24f, .47f, 1.f },  { 11.2f, 4.6f, -4.6f },   { -2.4f, .1f, CZ - .5f }, 30, "e" },
+    { { 1.f, .18f, .29f },  { 2.6f, 4.6f, -13.2f },   { .165f, .55f, CZ },  25, "f" },
+    { { 1.f, .59f, .20f },  { -.7f, 3.05f, -4.3f },   { 2.f, 2.02f, CZ },   27, "g" },
+    { { .65f, .37f, 1.f },  { -9.4f, 4.7f, -5.4f },   { -.1f, .28f, CZ },   25, "h" },
+    { { .62f, .66f, .72f }, { 0, 0, 0 },              { 0, 0, 0 },          24, "i" } };
+static Vtx dyn[4096]; static int nd;    /* what changes with every picture: glows and bars */
+static signed char col8(float v) { return (signed char)(cl(v) * 127); }
+static void dput(V3 p, const float *c, float a, float u, float w) { Vtx *q; if (nd >= 4096) return; q = &dyn[nd++]; q->p[0] = p.x; q->p[1] = p.y; q->p[2] = p.z; q->n[0] = col8(c[0] * a); q->n[1] = col8(c[1] * a); q->n[2] = col8(c[2] * a); q->n[3] = 0; q->u[0] = u; q->u[1] = w; }
+static void dyndraw(Prog *g, M4 m, float a) {
+    if (nd) { flat(g, m, 1, 1, 1, a); glBindBuffer(GL_ARRAY_BUFFER, 0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, dyn[0].p); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, dyn[0].n); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, dyn[0].u); glDrawArrays(GL_TRIANGLES, 0, nd); }
+    nd = 0;
+}
+static V3 RX, UY;                       /* the camera's right and up */
+static void glow(V3 p, float r, const float *c, float a) {
+    static const signed char g[6][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } }; int i;
+    for (i = 0; i < 6; i++) { float x = g[i][0] * r, y = g[i][1] * r; dput(v3(p.x + RX.x * x + UY.x * y, p.y + RX.y * x + UY.y * y, p.z + RX.z * x + UY.z * y), c, a, g[i][0], g[i][1]); }
+}
+static M4 facing(V3 p, float r) { M4 g = ident(); g.m[0] = RX.x * r; g.m[1] = RX.y * r; g.m[2] = RX.z * r; g.m[4] = UY.x * r; g.m[5] = UY.y * r; g.m[6] = UY.z * r; g.m[12] = p.x; g.m[13] = p.y; g.m[14] = p.z; return g; }
+static void shape(Prog *g, int k, GLenum how, M4 m, const float *c, float a) { flat(g, m, c[0], c[1], c[2], a); attribs(vS[k]); glDrawArrays(how, 0, cS[k]); }
+static void lit(int k, M4 m, float r, float g, float b, float metal, float gloss, float own) { float c[4], q[4]; set4(c, r, g, b, 1); set4(q, metal, gloss, 0, own); glUniformMatrix4fv(pCar.m, 1, GL_FALSE, m.m); mat(c, q); attribs(vS[k]); glDrawArrays(GL_TRIANGLES, 0, cS[k]); }
+static float frac(float v) { return v - floorf(v); }
+static float beat(float t, float f, int p) { float s = sinf(t * f), r = 1; if (s < 0) s = 0; while (p--) r *= s; return r; }
+static void bar(float h, float *c) {    /* the equaliser's colour for a height: red, lighter and warmer when high */
+    float H = frac(.90f + .17f * (h > 1.1f ? 1.1f : h)) * 6, l = .52f + .10f * (h > 1 ? 1 : h), q = l < .5f ? l * 1.95f : l + .95f - l * .95f, p = 2 * l - q; int i;
+    for (i = 0; i < 3; i++) { float x = H + 2 - 2 * i; if (x < 0) x += 6; if (x >= 6) x -= 6; c[i] = x < 1 ? p + (q - p) * x : x < 3 ? q : x < 4 ? p + (q - p) * (4 - x) : p; }
+}
+static V3 turned(const float *p, float th) { float x = p[0] - .165f, z = p[2] - CZ; return v3(x * cosf(th) + z * sinf(th), p[1], z * cosf(th) - x * sinf(th)); }
+static V3 mixv(V3 a, V3 b, float t) { return v3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
+static float angle(const Anim *a, float pos) { return (215 - pos * 360 / a->n) * PI / 180; }
+static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
+    const V3 hp = v3(0, 2.55f, -15.2f), hl = v3(0, .62f, 0); float H = atan2f(hp.x, hp.z), R = 15.2f, tot = 0, nm, A = 0, r = 0, Y = 0, z3 = a->Z[K_PHONE], t = a->t; int i, k; V3 l = hl; *fov = 24;
+    for (k = 0; k < K_PLAIN; k++) if (k != K_PHONE) tot += a->Z[k];
+    nm = tot > 1 ? 1 / tot : 1;
+    for (k = 0; k < K_PLAIN; k++) { float z = a->Z[k] * nm, own = 0, d; V3 p, q; if (k == K_PHONE || z < 1e-4f) continue;
+        for (i = 0; i < a->n; i++) if (a->kind[i] == k) own = angle(a, i);      /* where the car stands when this entry is in front */
+        p = turned(KIND[k].eye, own); q = turned(KIND[k].at, own); d = atan2f(p.x, p.z) - H; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
+        A += z * d; r += z * (sqrtf(p.x * p.x + p.z * p.z) - R); Y += z * (p.y - hp.y); *fov += z * (KIND[k].fov - 24); l.x += (q.x - hl.x) * z; l.y += (q.y - hl.y) * z; l.z += (q.z - hl.z) * z; }
+    tot = cl(tot); A += tot * .035f * sinf(t * .8f); Y += tot * .1f * sinf(t * .55f);
+    *eye = v3((R + r) * sinf(H + A), hp.y + Y, (R + r) * cosf(H + A));
+    if (z3 > 1e-4f) {                   /* in through the rear window */
+        static const float m[3] = { 5.2f, 1.95f, CZ }; float u = 1 - z3; V3 q = turned(m, th), p = turned(KIND[K_PHONE].eye, th);
+        *eye = v3(eye->x * u * u + q.x * 2 * u * z3 + p.x * z3 * z3, eye->y * u * u + q.y * 2 * u * z3 + p.y * z3 * z3, eye->z * u * u + q.z * 2 * u * z3 + p.z * z3 * z3);
+        l = mixv(l, turned(KIND[K_PHONE].at, th), ease(z3, 0, .6f)); *fov += z3 * (KIND[K_PHONE].fov - 24); if (z3 > .5f) eye->y += (z3 - .5f) * .03f * sinf(t * .9f); }
+    *look = l;
+}
+static float nearest(V3 e, float th) {  /* how far the camera is from the car's box: sets where drawing begins */
+    float x = e.x * cosf(th) - e.z * sinf(th), z = e.x * sinf(th) + e.z * cosf(th), dx = fabsf(x) - 2.7f, dy = e.y - 1.75f, dz = fabsf(z) - 1.15f;
+    if (dx < 0) dx = 0;
+    if (dy < 0) dy = 0;
+    if (dz < 0) dz = 0;
+    dx = sqrtf(dx * dx + dy * dy + dz * dz) * .5f; return dx < .06f ? .06f : dx > 3 ? 3 : dx;
+}
+static void screen(M4 body, M4 vp, float a, float t) {  /* the car's own screen comes up, with a map on it */
+    float way = frac(t * .16429f), x = sinf(way * 2 * PI) * .1214f + sinf(way * 4 * PI + 1) * .05f, g = (sinf((way + .014f) * 2 * PI) * .1214f + sinf((way + .014f) * 4 * PI + 1) * .05f - x) / .014f, half = frac(way * 2); int m = (int)((1 - half) * 30 + .5f) * 10, i; char s[16]; static const float W[3] = { 1, 1, 1 };
+    M4 p = mul(body, mul(move(-.985f, 1.13f + .312f * a, CZ), mul(rotY(PI / 2), rotX(-.12f - .35f * (1 - a))))), q; 
+    lit(BEZEL, p, .03f, .035f, .04f, 0, .5f, 0); lit(CHROME, p, .85f, .87f, .89f, 1, 1, 0);
+    p = mul(p, move(0, .142f, .0085f)); q = mul(vp, mul(p, scale(.2075f, .116f, 1)));
+    { static Vtx v[4]; for (i = 0; i < 4; i++) { memset(&v[i], 0, sizeof *v); v[i].p[0] = i & 1 ? 1 : -1; v[i].p[1] = i & 2 ? 1 : -1; v[i].u[0] = i & 1; v[i].u[1] = i & 2 ? 0 : 1; }
+        flat(&pMap, q, 1, 1, 1, 1); glUniform4f(pMap.k, way, x, 0, 0); glBindBuffer(GL_ARRAY_BUFFER, 0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, v[0].p); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, v[0].n); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, v[0].u); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
+    q = mul(vp, mul(p, mul(move(-.2075f, .116f, .0006f), scale(.415f / 1000, -.232f / 560, 1)))); m = m < 10 ? 10 : m; glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(0);
+    { float c[3] = { .06f, .48f, .31f }; dput(v3(30, 28, 0), c, 1, 0, 0); dput(v3(350, 28, 0), c, 1, 0, 0); dput(v3(350, 158, 0), c, 1, 0, 0); dput(v3(30, 28, 0), c, 1, 0, 0); dput(v3(350, 158, 0), c, 1, 0, 0); dput(v3(30, 158, 0), c, 1, 0, 0); dyndraw(&pTint, q, 1); }
+    { M4 r = mul(q, mul(move(500, 392, 0), rotZ(atanf(g)))); static const float P[6][2] = { { 0, -38 }, { 30, 34 }, { 0, 18 }, { 0, -38 }, { 0, 18 }, { -30, 34 } }; for (i = 0; i < 6; i++) dput(v3(P[i][0], P[i][1], 0), W, 1, 0, 0); dyndraw(&pTint, r, 1); }
+    snprintf(s, sizeof s, "%d m", m); { float y = (floorf(way * 2) + 1) / 2, b = y + .186f; int right = sinf(b * 2 * PI) * .1214f + sinf(b * 4 * PI + 1) * .05f > sinf(y * 2 * PI) * .1214f + sinf(y * 4 * PI + 1) * .05f;
+        text(mul(q, mul(move(48, 136, 0), scale(1.85f, 1.85f, 1))), right ? "k" : "j", 2, 0, 0, 0, 1, 1, 1, 1); text(mul(q, mul(move(150, 113, 0), scale(1.5f, 1.5f, 1))), s, 1, 0, 0, 0, 1, 1, 1, 1); }
+    for (i = 0; i < 4; i++) { static const char *k[4] = { "l", "e", "f", "b" }; text(mul(q, mul(move(300 + 120 * i, 549, 0), scale(.9f, .9f, 1))), k[i], 2, 0, 0, 0, 1, 1, 1, 1); }
+    glDepthMask(1); glDisable(GL_BLEND);
+}
+static void button(M4 px, const Anim *a, int i, float al, const float *C) {
+    float A = PI / 2 - (i - a->pos) * 2 * PI / a->n, X = 400 + 348 * cosf(A), Y = 276 + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
+    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 17 + dep * 5 + u * 13; o = dep * dep; if (u > o) o = u; o = al * (.45f + .55f * o); if (o < .01f) return;
+    for (k = 0; k < 3; k++) { static const float F[3] = { .052f, .06f, .08f }, B[3] = { .59f, .62f, .67f }; f[k] = F[k] + (C[k] * .45f - F[k]) * u; b[k] = B[k] + (C[k] * .65f + .35f - B[k]) * u; }
+    if (u > 0) { M4 g = rect(X, Y, R + 32, R + 32); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
+    flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, b[0], b[1], b[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();
+    s = R * 1.16f / 46; text(mul(px, mul(move(X, Y + 23 * s, 0), scale(s, s, 1))), KIND[a->kind[i]].icon, 2, 0, 0, 1, 1, 1, 1, o);
+}
+static void ring(M4 px, int back, const float *C, float al) { flat(&pCol, px, C[0] * .6f + .4f, C[1] * .6f + .4f, C[2] * .6f + .4f, .6f * al); attribs(vS[RING]); glDrawArrays(GL_TRIANGLES, back ? cS[RING] / 2 : 0, cS[RING] / 2); }
+
+void scene_draw(int w, int h, const Anim *a, const Words *txt) {
+    float C[3], t = a->t, th = angle(a, a->car), fov, op = a->E[K_CAR] < .004f ? 0 : a->E[K_CAR], X = a->E[K_SOUND] < .004f ? 0 : a->E[K_SOUND], z3 = a->Z[K_PHONE], in = a->E[K_PHONE] > z3 ? a->E[K_PHONE] : z3, near, win, tot = 0, back, e; M4 body, mir, vp, px = ident(); V3 eye, look_, lp; int i, k; const float *K = a->E;
+    {   int i0 = (int)floorf(a->pos), n = a->n; float f = a->pos - i0; const float *p = KIND[a->kind[((i0 % n) + n) % n]].c, *q = KIND[a->kind[(((i0 + 1) % n) + n) % n]].c; for (i = 0; i < 3; i++) C[i] = p[i] + (q[i] - p[i]) * f; }
+    body = mul(rotY(th), move(-.165f, 0, -CZ)); mir = ident(); mir.m[5] = -1; mir = mul(mir, body);
+    camera(a, th, &eye, &look_, &fov); near = nearest(eye, th);
+    vp = mul(persp(fov, (float)w / h, near, 60.f), look(eye, look_, &RX, &UY)); { V3 rx = RX, uy = UY;
+    px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
+    for (i = 0; i < K_PLAIN; i++) if (i != K_PHONE) tot += a->Z[i];
+    e = cl(cl(tot) + z3); back = 1 - ease(e, 0, .5f); win = (1 - .7f * K[K_TEL]) * (1 - .86f * in);
+
+    glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glDepthMask(1); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); glColorMask(1, 1, 1, 0);
+    glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2); glDisable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tFont);
+    /* behind the car */
+    glDisable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND); flat(&pBack, rect(400, 205, 450, 450), C[0], C[1], C[2], 1); unit();
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    if (back > .01f) { ring(px, 1, C, back); for (i = 0; i < a->n; i++) if (sinf(PI / 2 - (i - a->pos) * 2 * PI / a->n) < -.1f) button(px, a, i, back, C); }
+    RX = rx; UY = uy; }
+    glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND);
+    /* one lamp in or at the car, in the colour of the scene that is strongest */
+    {   float s = op, L[3]; const float *c; static const float warm[3] = { 1, .95f, .86f }, cold[3] = { .8f, .92f, 1 }; lp = v3(-2.5f, 1.75f, CZ); c = warm; e = 1.5f + .4f * sinf(t * 2.6f);
+        if (K[K_TEL] > s) { s = K[K_TEL]; lp = v3(0, 1.5f, CZ); c = KIND[K_TEL].c; e = 2.6f; }
+        if (in > s) { s = in; lp = v3(-.35f, 1.62f, CZ); c = cold; e = .55f; }
+        for (i = 0; i < 3; i++) L[i] = c[i] * s * e;
+        lp = at(&body, lp); e = 1 + 1.6f * beat(t, 6.5f, 6) * K[K_MEDIA];
+#define CAR() (glUseProgram(pCar.p), glUniformMatrix4fv(pCar.vp, 1, GL_FALSE, vp.m), glUniform3f(pCar.eye, eye.x, eye.y, eye.z), glUniform3f(pCar.rim, (C[0] * .65f + .35f) * 1.6f * e, (C[1] * .65f + .35f) * 1.6f * e, (C[2] * .65f + .35f) * 1.6f * e), glUniform3f(pCar.lp, lp.x, lp.y, lp.z), glUniform3f(pCar.lc, L[0], L[1], L[2]), glUniform1i(pCar.tex, 0), glBindTexture(GL_TEXTURE_2D, tCar))
+    if (z3 < .7f) { CAR(); car(mir, op, 1, 1, a->wheel, 0); car(mir, op, 1, 1, a->wheel, 1); }     /* the car in the floor */
+    glDepthMask(0); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); shape(&pBeam, BEAM, GL_TRIANGLES, vp, C, .75f); glDepthMask(1); glDisable(GL_BLEND);
+    if (z3 < .7f) {                     /* the floor */
+        M4 f = ident(); glDepthMask(0); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); f.m[0] = 24; f.m[5] = 0; f.m[6] = 24; f.m[10] = 0; f.m[9] = 1; flat(&pFloor, mul(vp, f), C[0], C[1], C[2], 1); unit(); glDepthMask(1); glDisable(GL_BLEND);
     }
-    CAR(); car(body, op, 0);
-    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(0); car(body, op, 1);
-    if (op > .01f) {                    /* the engine runs */
-        glBlendFunc(GL_ONE, GL_ONE);
-        for (i = 0; i < 14; i++) { int s = i < 7 ? 1 : -1; float u = fmodf(t * .55f + (i % 7) / 7.f, 1.f), o = op * sinf(u * PI) * .95f, q = .11f; V3 p = pipe(s, s > 0 ? 1 - u : u); M4 g = ident(); float X = p.x, Y = p.y + .03f, Z = p.z;
-            g.m[0] = rx.x * q; g.m[1] = rx.y * q; g.m[2] = rx.z * q; g.m[4] = uy.x * q; g.m[5] = uy.y * q; g.m[6] = uy.z * q;
-            g.m[12] = body.m[0] * X + body.m[4] * Y + body.m[8] * Z + body.m[12]; g.m[13] = body.m[1] * X + body.m[5] * Y + body.m[9] * Z + body.m[13]; g.m[14] = body.m[2] * X + body.m[6] * Y + body.m[10] * Z + body.m[14];
-            if (s > 0) flat(&pGlow, mul(vp, g), .30f, .71f, 1.f, o); else flat(&pGlow, mul(vp, g), 1.f, .48f, .16f, o);
-            unit(); }
-        {   M4 l = ident(); float q = .0034f; l.m[0] = 0; l.m[2] = q; l.m[4] = -q; l.m[5] = 0; l.m[10] = 0; l.m[12] = -2.38f; l.m[13] = 1.192f; l.m[14] = CZ;   /* lies on the cover, read from the front */
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); text(mul(vp, mul(body, l)), "V6 TDI", 1, 0, 0, 1, .92f, .94f, .96f, op); }
+    if (K[K_NAV] > .004f) {             /* the road, the route and its end */
+        float n = K[K_NAV]; static const float W[3] = { 1, 1, 1 }; M4 m = mul(vp, body), p = mul(body, mul(move(-12.2f, .1f + fabsf(sinf(t * 3)) * .18f, -2.7f + CZ), scale(.001f + n * 1.15f, .001f + n * 1.15f, .001f + n * 1.15f)));
+        for (i = 0; i < 32; i++) { float x = fmodf((i / 2) * 3 + t * 9.1f, 48.f) - 30, z = CZ + (i & 1 ? 1.98f : -1.97f), o = 1 - ease(fabsf(x), 8, 16); if (o < .01f) continue;
+            dput(v3(x - .75f, .012f, z - .045f), W, o, 0, 0); dput(v3(x + .75f, .012f, z - .045f), W, o, 0, 0); dput(v3(x + .75f, .012f, z + .045f), W, o, 0, 0); dput(v3(x - .75f, .012f, z - .045f), W, o, 0, 0); dput(v3(x + .75f, .012f, z + .045f), W, o, 0, 0); dput(v3(x - .75f, .012f, z + .045f), W, o, 0, 0); }
+        glDepthMask(0); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE); dyndraw(&pTint, m, n * .5f);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); flat(&pRoute, m, 1, 1, 1, n * .95f); glUniform4f(pRoute.k, frac(t * 2.4f), 0, 0, 0); attribs(vS[ROUTE]); glDrawArrays(GL_TRIANGLES, 0, cS[ROUTE]); glDepthMask(1); glDisable(GL_BLEND);
+        CAR(); lit(PIN, p, 1, .18f, .27f, 0, .5f, .5f); lit(DOT, p, 1, 1, 1, 0, 0, .8f);
     }
-    glDisable(GL_DEPTH_TEST); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (stage >= 2) { flat(&pCol, px, .92f, .94f, .97f, .34f); attribs(vRing); glDrawArrays(GL_TRIANGLE_STRIP, 0, cRing);
-        for (i = 3; i > 0; i--) { static const float R[4] = { 0, 33, 35, 62 }, L[4][4] = { { 0 }, { .36f, .38f, .41f, 1 }, { .92f, .94f, .97f, 1 }, { .84f, .87f, .92f, .30f } }; M4 d = rect(400, 350, 1, 1); int s; static Vtx v[50];
-            if (i == 3) { glBlendFunc(GL_ONE, GL_ONE); flat(&pGlow, rect(400, 350, R[3], R[3]), L[3][0], L[3][1], L[3][2], L[3][3]); unit(); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); continue; }
-            for (s = 0; s < 50; s++) { memset(&v[s], 0, sizeof *v); v[s].n[0] = 127; if (s) { v[s].p[0] = R[i] * cosf((s - 1) * PI / 24); v[s].p[1] = R[i] * sinf((s - 1) * PI / 24); } }
-            flat(&pCol, d, L[i][0], L[i][1], L[i][2], L[i][3]); glBindBuffer(GL_ARRAY_BUFFER, 0); glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, v[0].p); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, v[0].n); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, v[0].u); glDrawArrays(GL_TRIANGLE_FAN, 0, 50); }
-        text(px, "c", 2, 400, 373, 1, 1, 1, 1, 1); }
-    text(px, title, 1, 400, 424, 1, 1, 1, 1, 1); text(px, line, 0, 400, 452, 1, .68f, .71f, .76f, 1); text(px, left, 0, 24, 36, 0, .84f, .85f, .88f, 1); text(px, right, 1, 776, 42, 2, 1, 1, 1, 1);
+    CAR(); car(body, op, 1, 1, a->wheel, 0);
+    if (in > .01f) { screen(body, vp, K[K_PHONE], t); CAR(); }
+    if (X > 0) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(X < .6f); }
+    car(body, op, 1 - .8f * X, 1, a->wheel, 1);
+    glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(0); car(body, op, 1 - .8f * X, win, a->wheel, 2); }
+    /* the lights of each scene, added on top */
+    if (op > .01f) {
+        static const float blue[3] = { .30f, .71f, 1 }, hot[3] = { 1, .48f, .16f }, day[3] = { .87f, .92f, 1 }; M4 l = ident(); float q = .0034f;
+        for (i = 0; i < 14; i++) { int s = i < 7 ? 1 : -1; float u = frac(t * .55f + (i % 7) / 7.f); V3 p = pipe(s, s > 0 ? 1 - u : u); p.y += .03f; glow(at(&body, p), .11f, s > 0 ? blue : hot, sinf(u * PI) * .95f); }
+        glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, op);
+        glDisable(GL_DEPTH_TEST); glow(at(&body, v3(-3.22f, 1.03f, .78f)), .21f, day, 1); glow(at(&body, v3(-3.02f, 1.07f, .9f)), .21f, day, 1); dyndraw(&pGlow, vp, op * (.5f + .25f * sinf(t * 2.6f))); glEnable(GL_DEPTH_TEST);
+        l.m[0] = 0; l.m[2] = q; l.m[4] = -q; l.m[5] = 0; l.m[10] = 0; l.m[12] = -2.38f; l.m[13] = 1.192f; l.m[14] = CZ;   /* lies on the cover, read from the front */
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); text(mul(vp, mul(body, l)), txt->engine, 1, 0, 0, 1, .92f, .94f, .96f, op);
+    }
+    if ((e = K[K_TEL]) > .004f) {
+        const float *c = KIND[K_TEL].c; V3 p = at(&body, v3(.32f, 1.66f, .26f)); glDisable(GL_DEPTH_TEST); glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        for (i = 0; i < 4; i++) { float u = frac(t * .7f + i / 4.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.14f + u) * (.55f + .45f * e))), c, e * (1 - u) * .9f); }
+        glBlendFunc(GL_ONE, GL_ONE); glow(p, .4f, c, 1); dyndraw(&pGlow, vp, e * (.6f + .3f * sinf(t * 6))); glEnable(GL_DEPTH_TEST);
+    }
+    if ((e = K[K_CONNECT]) > .004f) {
+        const float *c = KIND[K_CONNECT].c; static const float W[3] = { .8f, .9f, 1 }; float s = .001f + e, r = t * .7f; M4 g = mul(body, mul(move(1.1f, 2.6f + 1.45f * e, CZ), mul(rotY(r), scale(s, s, s)))); V3 mid = at(&g, v3(0, 0, 0));
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE); shape(&pCol, GLOBE, GL_LINES, mul(vp, g), c, .30f * e); glLineWidth(2); shape(&pCol, ARCS, GL_LINES, mul(vp, body), c, .5f * e * e); glLineWidth(1);
+        for (i = 0; i < 260; i++) { float y = 1 - 2 * (i + .5f) / 260, b = i * 2.4f, R = sqrtf(1 - y * y); V3 p; if (sinf(b * 1.7f + 3 * y) + cosf(3.1f * y - b * .6f) <= .1f) continue; p = at(&g, v3(.8f * R * cosf(b), .8f * y, .8f * R * sinf(b))); glow(p, .055f, W, dot(sub(p, mid), sub(eye, mid)) > 0 ? 1 : .35f); }
+        for (i = 0; i < 5; i++) for (k = 0; k < 2; k++) { float u = frac(t * .6f + i * .21f + k * .5f); glow(at(&body, arc(i, k ? 1 - u : u)), .08f, W, e * sinf(u * PI)); }
+        glow(at(&body, v3(2.3f, 2.25f, CZ)), .3f, c, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, e);
+    }
+    if ((e = K[K_MEDIA]) > .004f) {
+        float b = beat(t, 6.5f, 6);
+        for (i = 0; i < 96; i++) {
+            float g = i * PI / 48, j = fabsf((i % 48) - 24.f) / 24, y = .02f + e * (.12f + .95f * fabsf(sinf(i * 1.7f + t * 5.1f) * sinf(i * .53f - t * 3.3f)) * (1 - .3f * j) + .35f * b), c[3], x = .165f + 4.6f * cosf(g), z = CZ + 2.35f * sinf(g), s = .05f * sinf(g), q = .05f * cosf(g); V3 p[4]; static const int o[6] = { 0, 1, 2, 0, 2, 3 }; int m;
+            bar(y, c); p[0] = v3(x - q - s, 0, z - s + q); p[1] = v3(x + q - s, 0, z + s + q); p[2] = v3(x + q + s, 0, z + s - q); p[3] = v3(x - q + s, 0, z - s - q);
+            for (k = 0; k < 4; k++) { V3 A = p[k], B = p[(k + 1) & 3], f[4]; f[0] = A; f[1] = B; f[2] = B; f[3] = A; f[2].y = f[3].y = y; for (m = 0; m < 6; m++) dput(f[o[m]], c, o[m] < 2 ? .45f : 1, 0, 0); }
+            for (m = 0; m < 6; m++) { V3 f = p[o[m]]; f.y = y; dput(f, c, 1, 0, 0); }
+        }
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE); dyndraw(&pTint, mul(vp, body), e * .8f);
+    }
+    if ((e = K[K_RADIO]) > .004f) {
+        const float *c = KIND[K_RADIO].c; float W[3]; V3 p = at(&body, v3(2.3f, 2.25f, -.34f)); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        for (i = 0; i < 5; i++) { float u = frac(t * .6f + i / 5.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.06f + u * 1.7f) * (.5f + .5f * e))), c, e * powf(1 - u, 1.3f)); }
+        glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * (.7f + .3f * sinf(t * 9)));
+    }
+    if (X > 0) {
+        static const float S[7][5] = { { -.62f, .78f, .70f, 1, .17f }, { -.62f, .78f, -1.37f, -1, .17f }, { .98f, .8f, .70f, 1, .17f }, { .98f, .8f, -1.37f, -1, .17f }, { -1.15f, 1.42f, .35f, 2, .1f }, { -1.15f, 1.42f, -1.02f, 2, .1f }, { 3.f, .95f, CZ, 0, .24f } }; const float *c = KIND[K_SOUND].c; float W[3], b = beat(t, 6.2f, 3);
+        for (i = 0; i < 3; i++) W[i] = c[i] * .7f + .3f;
+        glDisable(GL_DEPTH_TEST);
+        for (i = 0; i < 7; i++) glow(at(&body, v3(S[i][0], S[i][1], S[i][2])), S[i][4] * 2.5f, c, 1);
+        glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, X * (.45f + .5f * b)); glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        for (i = 0; i < 7; i++) { const float *s = S[i]; float R = s[4]; M4 lay = s[3] == 0 ? rotX(-PI / 2) : s[3] == 2 ? rotX(-1.1f) : ident();
+            for (k = -1; k < 3; k++) { float u = k < 0 ? 0 : frac(t * .8f + k / 3.f + i * .07f), r = R * (1 + u * 2.1f), out = k < 0 ? 0 : u * .35f; int side = s[3] == 1 || s[3] == -1; M4 m = mul(vp, mul(body, mul(move(s[0], s[1] + (side ? 0 : out), s[2] + (side ? s[3] * out : 0)), mul(lay, scale(r, r, 1)))));
+                shape(&pCol, k < 0 ? DISC : HOOP, GL_TRIANGLES, m, W, k < 0 ? X * (.35f + .4f * b) : X * (1 - u) * .9f); } }
+    }
+    /* in front: shade, the ring with its buttons, the words */
+    glDisable(GL_DEPTH_TEST); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); e = cl(cl(tot) + z3);
+    { static const float D[3] = { .02f, .024f, .035f }; shape(&pCol, SHADE, GL_TRIANGLES, px, D, 1); }
+    ring(px, 0, C, 1 - .55f * e);
+    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float s = sinf(PI / 2 - (i - a->pos) * 2 * PI / a->n), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < -.1f || (d < .7f) != k) continue; button(px, a, i, k ? 1 : s < .2f ? back : 1 - .25f * e, C); }
+    e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
+    if (txt->title) text(px, txt->title, 1, 400, 424, 1, 1, 1, 1, e);
+    if (txt->line) text(px, txt->line, 0, 400, 452, 1, .68f, .71f, .76f, e);
+    if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
+    if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     glDepthMask(1); glColorMask(1, 1, 1, 1);
 }

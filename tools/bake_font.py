@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Bakes src/font.h: letters (Roboto) and the car icon (Material Symbols), both Apache 2.0.
+"""Bakes src/font.h: letters (Roboto) and the icons (Material Symbols), both Apache 2.0.
    python3 bake_font.py Roboto-Regular.ttf Roboto-Bold.ttf MaterialSymbols.ttf"""
 import sys
+from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
-W, H = 512, 512
+W, H = 512, 1024
 im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); out = []; x = y = 1; row = 0
 def put(font, ch, key):
     global x, y, row
@@ -15,7 +16,13 @@ def put(font, ch, key):
 reg, bold = ImageFont.truetype(sys.argv[1], 19), ImageFont.truetype(sys.argv[2], 34)
 for f, base in ((reg, 0), (bold, 128)):
     for c in range(32, 127): put(f, chr(c), base + c)
-put(ImageFont.truetype(sys.argv[3], 46), chr(0xe531), 256)  # directions_car
+# The icons, by their names in the font; scene.c counts them in this order (0xe32c: smartphone).
+ICONS = 'directions_car call public 0xe32c navigation music_note radio graphic_eq info turn_left turn_right home'.split()
+names = {}
+for code, name in TTFont(sys.argv[3]).getBestCmap().items(): names.setdefault(name, code)
+sym = ImageFont.truetype(sys.argv[3], 46)
+for i, n in enumerate(ICONS): put(sym, chr(int(n, 16) if n[:2] == '0x' else names[n]), 256 + i)
+H = next(h for h in (256, 512, 1024) if h > y + row); im = im.crop((0, 0, W, H))
 data = im.tobytes()
 with open('src/font.h', 'w') as f:
     f.write('/* Made by tools/bake_font.py. Roboto and Material Symbols, Apache License 2.0. */\n')
