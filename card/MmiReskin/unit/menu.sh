@@ -5,7 +5,7 @@ trap '' 1 13
 if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
 exec < /dev/null > $T.menu.log 2>&1
-echo "MMI-Reskin menu `cat $DIR/version.txt`, started `date`"
+echo "MMI-Reskin menu `cat $DIR/version.txt`"
 if [ ! -f $DIR/GOOD ]; then
     # The interface started us with itself. Still there after a minute: the trial went well (boot.sh).
     (
@@ -15,12 +15,15 @@ if [ ! -f $DIR/GOOD ]; then
 fi
 SIZE=
 N=0
-while [ $N -lt 5 ]; do
+# This early the screen may not be known yet. Look often: every moment here is a moment without our menu.
+while [ $N -lt 60 ]; do
     context > /dev/null
+    if [ $DN -ge 40 ]; then N=`expr $N + 11`; fi    # 8 s without an answer: five times at the most
     SIZE=`awk '/^display /{ n++ } n == 1 && /size:/ { sub(/.*size: */, ""); print $1 + 0, $3 + 0; exit }' $OUT`
     case "$SIZE" in [1-9]*\ [1-9]*) break ;; esac
-    SIZE=; N=`expr $N + 1`; sleep 2
+    SIZE=; N=`expr $N + 1`; sleep 0.2 2>/dev/null || sleep 1
 done
+if [ $N -gt 0 ]; then echo "screen size after $N more looks"; fi
 if [ -z "$SIZE" ]; then echo "ERROR: no screen size, the stock menu stays"; rm -f $OUT; exit 1; fi
 KZB=/eso/content.kzb
 if [ ! -f $KZB ]; then KZB=/mnt/app/eso/content.kzb; fi
@@ -47,7 +50,7 @@ while :; do
         # Top to bottom: the menu's own window with its pop-ups, ours, the stock 3D. The HMI switches to it by itself.
         dmdt dc $CTX 16 $WIN 41
         : > $T.go
-        echo "the menu is ready `date`"
+        echo "the menu is ready"
         wait $PROG
         CODE=$?
         echo "program returned $CODE"

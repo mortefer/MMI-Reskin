@@ -157,6 +157,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.13 | the dark limit no longer trusts the clock; three tries at the start | not sent |
 | 0.14 | unknown entries zoom to the grille; icons fade outwards | **works in the car by itself**; the stock menu seen briefly first |
 | 0.15 | in place before the interface's first screen: the stock menu is not drawn once; started again when it dies while shown | not tried |
+| 0.16 | looks for the screen size every 0.2 s instead of 2 s, to be there sooner | not tried |
 
 ## Pictures (outside this repo)
 
@@ -234,9 +235,9 @@ Our Java writes what it does to `/tmp/mmi-reskin.java.log` (milliseconds since t
 starts 10.7, window ready 14.6, menu noticed open about 15, first shown 15.7 (empty stage), car there 16.6. Dark for
 0.45 s. 316 pictures in 14.2 s and 130 in 6.9 s (22 and 19 fps), longest 454 ms while loading, then 150 ms. 1.5 GB free.
 Afterwards "screen 0" is right: a flat screen such as radio was open. Trial passed (`GOOD`).
-**To do in 0.16**: take `date` out of `menu.sh` (not there that early, harmless, two error lines in the log); 3 s pass
-between our Java and `mmi3d`, perhaps `menu.sh` waiting 2 s for the screen size (a guess): look again every 0.2 s, and
-the car may be there before the menu is. Starting before the interface itself is the riskier step, only if needed.
+**0.16**: `date` is out of `menu.sh` (not there that early); 3 s passed between our Java and `mmi3d`, perhaps
+`menu.sh` waiting 2 s for the screen size (a guess): it now looks every 0.2 s and logs how often, and the car may be
+there before the menu is. Starting before the interface itself is the riskier step, only if needed.
 
 The user wants the stock menu replaced, not seen first. The main menu opens by itself when the car starts, so:
 - the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
@@ -289,7 +290,23 @@ make them: `Tooling/mmi-reskin/pictures/inner/`, `tools/inner/`; the car's own s
   `d4/ScrollBarWidgetD4`, `d4/StatusBarWidgetD4`, sizes in `d4/LayoutD4`. Frame and corners are small pictures tinted with
   the area's colour (`setModulateColor`). Restyle these and most screens follow.
 - Order of work: these shared parts; then logos and the radio screen; the moving scene behind it last (a still first).
-- Not known yet: how to change the font; which row is what (for icons); media and phone screens (photos asked for).
+- Not known yet: which row is what (for icons); media and phone screens (photos asked for).
+
+**Where to step in (read 2026-12-29, nothing tried).** Everything the look needs goes through one place each, so no
+class of Audi's has to be patched and nothing in its folders changed:
+
+| What | Where | How |
+|---|---|---|
+| Pictures | `HMITerminalImpl.imageLoader` (public, static) and `HWGManager.imageLoader`; `loadHybridImage(number, file or stream, ...)` | ours in front of it: when we have a picture for that number, hand it over. It must extend `ImageLoader`, two places cast to it |
+| Fonts | `FontLoader.STANDARD_FONT_PLAIN`, `_BOLD`, `_LIGHT` (static, changeable) | set to our font's name before the first screen; sizes are per screen in the `FontFactory` classes |
+| Colours | `RedrawContext.foregroundColors[scheme][n]` | replace the numbers in the table |
+| Places | `LayoutMIBHigh3D.getDistance(n)`, field `HMITerminalImpl.layout` | a subclass that answers some numbers differently |
+
+A widget asks for pictures by numbers of its own screen (`AbstractWidget.getBitmap`), some it keeps for good
+(`HWGManager.permanentBitmaps`): ours must be there before the first screen, as our 3D engine already is since 0.15.
+The files are in `/mnt/app/eso/hmi/lsd/images/<area>/`. Where the numbers do not suffice (the straight scroll bar, the
+row icons) the widget itself needs a stand-in: later.
+First step: a list of the numbers used by frame, corners, selection and status bar, then our pictures for them.
 
 ### Station logos (the user's question, 2026-12-29: feasible)
 
@@ -304,7 +321,10 @@ make them: `Tooling/mmi-reskin/pictures/inner/`, `tools/inner/`; the car's own s
   gives both (`org.dsi.ifc.radio.Station`: pi, frequency, name). Some have no code in the database (FFFF): then frequency
   and name. A code alone is not unique across countries.
 - Not checked: whether `radiodata` runs on this unit and takes the database. We need neither: our own small file, made on
-  the computer from the user's update for the countries they want, is a few MB and leaves the unit's things alone.
+  the computer from the user's update, leaves the unit's things alone. **All of Europe**: 7,299 logos,
+  97 MB as they are, about 22 MB with a palette of 128 colours (from a sample of 250).
+- Which logo: code + frequency + name leaves 8 of 8,211 FM stations with a code unclear (code alone 3,104, code +
+  frequency 248); the 1,061 without a code: frequency + name leaves none. Unclear, or song in the name: our icon, never a guess.
 - The database and the logos belong to others: never in this repo, never in a public package.
 
 ## When the menu does not show: what to look at in the car
