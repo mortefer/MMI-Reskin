@@ -23,6 +23,7 @@ L=/mnt/app/eso/hmi/lsd/lsd.sh; mkdir -p /mnt/app/eso/hmi/lsd
 cat > $L <<'LSD'
 #!/bin/sh
 LSD_DIR=/eso/hmi/lsd
+VMOPTIONS="$VMOPTIONS -Dhwg.font.path=/eso/hmi/fonts"
 VMOPTIONS="$VMOPTIONS -Dsop1p=true"
 BOOTCLASSPATH="$BOOTCLASSPATH:/eso/hmi/lsd/jars/ClusterMapStart.jar"
 BOOTCLASSPATH="$BOOTCLASSPATH:$LSD_DIR/lsd.jxe"
@@ -129,11 +130,12 @@ ssh)
 menu)
     inst; ok "installing leaves the start file alone" "`cat /tmp/stock | grep lsd.sh`" "`tree | grep lsd.sh`"; tree > /tmp/in
     ok "turned on" MMIRESKIN_MENU_ON "`sh $D/menu_on.sh | tail -1`"
-    ok "one line, right before the interface" 1 "`grep -B 1 '^BOOTCLASSPATH.*lsd.jxe' $L | head -1 | grep -c '^if /bin/sh .*MmiReskin.jar"; fi$'`"
+    ok "one line, right before the interface" 1 "`grep -B 1 '^BOOTCLASSPATH.*lsd.jxe' $L | head -1 | grep -c '^if /bin/sh .*MmiReskin.jar"; case .* esac; fi$'`"
     ok "nothing else in it changed" "" "`grep -v MmiReskin $L > /tmp/a; sed 1,1d $L > /dev/null; /simtools/md5sum < /tmp/a > /tmp/b; grep "lsd.sh \`cat /tmp/b\`" /tmp/stock > /dev/null || echo differs`"
     ok "its rights stayed" "-rwxr-xr--" "`ls -l $L | awk '{ print $1 }'`"; ok "/mnt/app read-only again" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
     tree > /tmp/one; sh $D/menu_on.sh > /dev/null; tree > /tmp/two; ok "turned on twice: the same" "`cat /tmp/one`" "`cat /tmp/two`"
-    ok "first start: the trial" ours "`start`"; ok "it did not last: the next start is the stock one" "stock stock" "`start` `start`"
+    ok "first start: the trial" ours "`start`"; ok "our fonts are named after Audi's" 1 "`grep -c 'font.path=/eso/hmi/fonts .*-Dhwg.font.path=/eso/hmi/fonts:/mnt/app/mmi-reskin/fonts -X' /tmp/j9`"; ok "only the two fonts there" "MMIReskin.ttf MMIReskinBold.ttf" "`echo \`ls $D/fonts\``"; ok "it did not last: the next start is the stock one" "stock stock" "`start` `start`"; ok "then without our fonts" 0 "`grep -c mmi-reskin /tmp/j9`"
+    ok "the look alone, off and on" "MMIRESKIN_LOOK_STOCK yes MMIRESKIN_LOOK_NEW no" "`sh $D/look.sh | tail -1` `[ -f $D/NOLOOK ] && echo yes` `sh $D/look.sh | tail -1` `[ -f $D/NOLOOK ] || echo no`"; ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
     ok "turned on again" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
     : > /tmp/dmdt_calls; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
     ok "the program runs" "live 800 480 1 /eso/content.kzb" "`cat /tmp/args`"; ok "its place in the setup" 1 "`grep -c '^dc 99 16 5 41$' /tmp/dmdt_calls`"; ok "the screen itself is not touched" 0 "`grep -c '^s[cb]' /tmp/dmdt_calls`"
@@ -164,6 +166,14 @@ menu)
         if [ $w = ssh ]; then R=`sh $D/uninstall.sh | tail -1`; else : > $K/UNINSTALL; R=`upd`; fi
         ok "removed by $w with the menu on" "MMIRESKIN_REMOVED 0" "$R `programs`"; same "after it"
     done
+    # The line of 0.16, as it is in a car now: the new one takes its place.
+    inst; OLD='if /bin/sh /mnt/app/mmi-reskin/boot.sh > /dev/null 2>&1; then BOOTCLASSPATH="$BOOTCLASSPATH:/mnt/app/mmi-reskin/MmiReskin.jar"; fi'
+    for w in by_hand by_card; do
+        grep -v MmiReskin.jar $L > /tmp/a; awk -v l="$OLD" '/^BOOTCLASSPATH.*lsd.jxe/ { print l } { print }' /tmp/a > /tmp/b; cat /tmp/b > $L; echo 1 > $D/ON
+        if [ $w = by_hand ]; then sh $D/menu_on.sh > /dev/null; else upd > /dev/null; fi
+        ok "$w: over 0.16's line" "1 1 ours 1" "`grep -c MmiReskin.jar $L` `grep -c mmi-reskin/fonts $L` `start` `grep -c mmi-reskin/fonts /tmp/j9`"
+    done
+    sh $D/menu_off.sh > /dev/null; ok "and off: the start file as before" "`grep lsd.sh /tmp/stock`" "`tree | grep lsd.sh`"
     inst; sh $D/menu_on.sh > /dev/null; awk '/^on -p/ { print "# added later" } { print }' $L > /tmp/a; cat /tmp/a > $L; rm $D/menu_off.sh $D/common.sh; sh $D/uninstall.sh > /dev/null; ok "what others changed since stays" "1 0 1" "`grep -c 'added later' $L` `grep -c MmiReskin $L` `grep -c ClusterMapStart $L`"
     grep -v "lsd.jxe\"" $L > /tmp/a; cat /tmp/a > $L; inst; tree > /tmp/one; ok "another start file: refused" MMIRESKIN_FAILED "`sh $D/menu_on.sh | tail -1`"; tree > /tmp/two; ok "and left alone" "`cat /tmp/one`" "`cat /tmp/two`"
     ;;

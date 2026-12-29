@@ -158,6 +158,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.14 | unknown entries zoom to the grille; icons fade outwards | **works in the car by itself**; the stock menu seen briefly first |
 | 0.15 | in place before the interface's first screen: the stock menu is not drawn once; started again when it dies while shown | not tried |
 | 0.16 | looks for the screen size every 0.2 s instead of 2 s, to be there sooner | not tried |
+| 0.17 | first new look of the inner screens: lists, windows, corner buttons, colours, font | not tried |
 
 ## Pictures (outside this repo)
 
@@ -274,7 +275,7 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
 - The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
 - Still to do: a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
 
-## The next screens: radio, media and others (look approved, nothing built)
+## The next screens: radio, media and others (look approved, first part in 0.17)
 
 The user wants the "ugly screens of media player, radio and other" to look good next. First look for four screens on
 2026-12-29 (radio list, radio playing, message, settings list): "your renders look superb". Pictures and the pages that
@@ -307,6 +308,40 @@ A widget asks for pictures by numbers of its own screen (`AbstractWidget.getBitm
 The files are in `/mnt/app/eso/hmi/lsd/images/<area>/`. Where the numbers do not suffice (the straight scroll bar, the
 row icons) the widget itself needs a stand-in: later.
 First step: a list of the numbers used by frame, corners, selection and status bar, then our pictures for them.
+
+### The inner screens: how 0.17 does it (not tried in the car yet)
+
+Nearly all screens are put together from the same pictures, two fonts, a table
+of colours and one of distances. `Skin.java` exchanges those four once, before
+the first screen; no screen, entry or key is touched. Each part checks itself
+and leaves Audi's in its place when it does not fit.
+
+- **Pictures**: `tools/skin.py` draws all 82, each with the size and kind of the
+  one it replaces. `Pictures.java` is Audi's loader, except that a number we
+  have is read from `/mnt/app/mmi-reskin/<number>.png`. Frame 8010-8045, row
+  8081-8106, corner buttons 8000/8005/8119/8124, status bar 8848/8849, car
+  screens' row 68371-68381. Arabic and other right-to-left languages keep
+  Audi's row (9008-9029).
+- **Distances** (`LayoutMIBHigh.distanceConstants`): the row's upper and lower
+  picture 9 rows closer, the scroll line straight. Only if all five are the
+  known values; otherwise no pictures either.
+- **Colours**: every one passes `RedrawContext.getColor`; ours changes orange,
+  green, blue, red and the pale ones. White accents (Setup) stay silver.
+- **Fonts**: `tools/skin_font.py`, from Roboto. The unit reads its font folders
+  once, as it starts, before any of our Java: so the line in `lsd.sh` names
+  `/mnt/app/mmi-reskin/fonts` after Audi's folder. `menu_on.sh` makes that
+  folder with only the two fonts in it. The Java asks for the font and looks at
+  the name it gets before it uses it.
+- **Upgrade**: `menu_on.sh` puts the new line in the place of an older version's.
+- **Off alone**: green menu 6 or `look.sh` (file `NOLOOK`), next restart. An
+  install brings it back.
+- **Check**: `tests/skin.sh` lets Audi's own classes draw the lists and windows
+  on our stand-in for the drawing library: first with Audi's pictures against
+  real screens of the car (0.1 to 1.3 of 255 apart), then with ours. It found
+  two corner pictures (8034, 8035) swapped. What it cannot show: whether the
+  unit's own font code takes ours, and screens nobody has looked at.
+- Log lines to look for in the car: "inner screens: our font / our pictures, 82 /
+  our colours".
 
 ### Station logos (the user's question, 2026-12-29: feasible)
 

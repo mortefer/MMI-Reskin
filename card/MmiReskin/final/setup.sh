@@ -53,9 +53,13 @@ install() {
         if ! cp "$PKG/unit/$NAME" "$DIR/$NAME" || [ "`bytes "$DIR/$NAME"`" != "$SIZE" ]; then echo "$NAME did not arrive whole."; return 1; fi
         chmod 755 "$DIR/$NAME"
     done < "$PKG/unit/files.lst"
-    if [ -n "$WAS_ON" ]; then echo 1 > $DIR/ON; echo 1 > $DIR/TRY; echo "The menu stays on. Restart the unit."; fi
     # The update copied the green menu page already; not on every way in.
     if ! cp "$PKG/GEM/mmi-reskin.esd" $ESD; then echo "Could not write the green menu page."; return 1; fi
+    # It was on: on again the same way, because the line in the start file may be a new one.
+    if [ -n "$WAS_ON" ]; then
+        if sh $DIR/menu_on.sh > /dev/null 2>&1; then echo "The menu stays on. Restart the unit."; else echo "The menu is off now. Turn it on in the green menu."; fi
+        mount -uw /mnt/app
+    fi
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after the restart."
     return 0

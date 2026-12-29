@@ -2,8 +2,8 @@
 
 A modern main menu for the Audi A6/A7 C7.5 head unit (MIB2 High), private.
 The car stands in the middle of a ring of icons and turns with the knob, with
-its own light and scene for each item. **Only the main menu**: the menus
-behind it stay stock for now.
+its own light and scene for each item. Since 0.17 the screens behind it have a
+new look too: lists, corner buttons, windows, status bar, colours and font.
 
 A project of its own: it shares nothing with MIB Cluster Map, in the car or on
 the card.
@@ -13,9 +13,11 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
 ## Where it stands
 
 1. 3D speed test: done, 20 to 39 pictures a second. Still in the green menu.
-2. **The main menu: works in the car by itself** (0.14, 2026-12-29). 0.15 is to
-   keep the stock menu from showing at the start; not tried yet.
-3. Next: radio, media and the other screens behind it. Pictures first.
+2. **The main menu: works in the car by itself** (0.14, 2026-12-29). 0.15 and
+   0.16 are to keep the stock menu from showing at the start; not tried yet.
+3. **The inner screens: first version in 0.17**, not tried in the car yet. Green
+   menu 6 (or `look.sh`) switches this look alone off and on, from the next
+   restart. Next: row icons, station logos, the antenna scene, the blue Setup.
 
 ## The 3D test in the car
 

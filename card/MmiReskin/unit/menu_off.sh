@@ -5,6 +5,7 @@
     LSD=/mnt/app/eso/hmi/lsd/lsd.sh
     mount -uw /mnt/app || echo "Could not make /mnt/app writable."
     rm -f $DIR/ON $DIR/TRY $DIR/GOOD
+    rm -rf /mnt/app/mmi-reskin/fonts
     if [ -f $T.menu.log ]; then end_program; sleep 1; screen_back; fi
     # lsd-off: the same in uninstall.sh
     if grep mmi-reskin/MmiReskin.jar $LSD > /dev/null 2>&1; then

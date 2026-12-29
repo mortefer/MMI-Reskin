@@ -32,5 +32,9 @@ script
     label   "5. Turn the 3D menu off"
 
 script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/look.sh"
+    label   "6. Lists: new look on or off (then restart)"
+
+script
     value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
-    label   "6. Remove MMI-Reskin (then restart)"
+    label   "7. Remove MMI-Reskin (then restart)"

@@ -74,6 +74,13 @@ public final class Menu implements Runnable {
         if (!new File(DIR.concat("/ON")).exists()) {
             return;
         }
+        if (!cardSaysOff()) {
+            try {
+                Skin.put();                             /* here and now: before the first screen, on the graphics' thread */
+            } catch (Throwable e) {
+                log("inner screens: Audi's look", e);
+            }
+        }
         Thread t = new Thread(new Menu(0), "MmiReskin");
         t.setDaemon(true);
         t.setPriority(Thread.NORM_PRIORITY);            /* less once the program is there */

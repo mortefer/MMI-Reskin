@@ -11,4 +11,7 @@ $P-gcc -shared -fPIC -std=gnu99 -O2 -Wall -Wextra -mfloat-abi=softfp -o out/unit
 $P-strip out/unit/mmi3d out/unit/libflush.so
 $P-objdump -p out/unit/mmi3d | grep NEEDED'
 java/build.sh > /dev/null
-python3 tools/package.py
+PY=${PYTHON:-python3}           # with numpy, Pillow and fontTools
+$PY -W ignore tools/skin.py out/skin > /dev/null
+$PY tools/skin_font.py "${ROBOTO:-../Tooling/mmi-reskin/fonts/roboto}" out/skin
+$PY tools/package.py
