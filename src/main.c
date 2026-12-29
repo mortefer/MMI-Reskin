@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
     printf("graphics: %s, %s\nwindow %d x %d, smooth edges %s\n", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION), w, h, got ? "on" : smooth ? "NOT AVAILABLE" : "off");
     t0 = now(); scene_covers = COVERS(got); i = scene_init(&car, err, sizeof err); kzb_free(&car);
     if (!i) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
-    printf("prepared in %.2f s, %.1f MB on the graphics chip\n", now() - t0, scene_gpu_bytes / 1048576.);
+    printf("prepared in %.2f s, %.1f MB on the graphics chip, %d corners\n", now() - t0, scene_gpu_bytes / 1048576., scene_corners);
     anim_init(&an, RING, N, 0); scene_draw(w, h, &an, &tx); glFinish(); window_swap(); say("ready");
     { FILE *r = fopen(TMP ".ready", "w"); if (r) { fputs("1\n", r); fclose(r); } }
     for (i = 0; i < 100 && !stopping && access(TMP ".go", F_OK); i++) { usleep(100000); scene_draw(w, h, &an, &tx); window_swap(); }

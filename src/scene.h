@@ -11,5 +11,6 @@ void scene_free(void);
 enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64 };
 extern int scene_parts;
 extern int scene_covers;                            /* the window smooths edges by coverage, which has to be cleared too */
+extern int scene_corners;                           /* of the car */
 extern long scene_gpu_bytes;                        /* points, triangles and pictures handed to the graphics chip */
 #endif

@@ -12,7 +12,7 @@
 #define CZ (-.335f)
 #define PI 3.14159265f
 long scene_gpu_bytes;
-int scene_parts = PART_ALL, scene_covers;
+int scene_parts = PART_ALL, scene_covers, scene_corners;
 
 /* ---------- small maths, column-major as OpenGL wants it ---------- */
 typedef struct { float m[16]; } M4;
@@ -136,10 +136,14 @@ static const char *FS_CAR = PREC "varying vec3 N,V,L;varying vec2 T;uniform samp
     "float f=1.-a;f=f*f;f=.05+.6*f*f;"
     "vec3 c=b*dd*(1.-.55*k.x)+env*k.y*mix(vec3(f),b*.62+f*.5,k.x)+b*(k.w+L);gl_FragColor=vec4(c,col.a);}";
 /* The same with less work for each point of the screen: the light at the corners, the lamps from a small ready picture. */
-#define LIGHT "highp vec4 w=m*vec4(p,1.);vec3 N=normalize((m*vec4(n,0.)).xyz),V=normalize(eye-w.xyz);float a=dot(N,V);if(a<0.){N=-N;a=-a;}vec3 r=reflect(-V,N);" \
+#define LIGHT "highp vec4 w=m*vec4(p,1.);vec3 N=(m*vec4(n,0.)).xyz,V=normalize(eye-w.xyz);float a=dot(N,V);if(a<0.){N=-N;a=-a;}vec3 r=reflect(-V,N);" \
     "float d=.26+.12*N.y+.85*max(dot(N,vec3(-.352,.704,-.616)),0.);D=(vec3(d)+rim*(.30*max(dot(N,vec3(.291,.388,.874)),0.)))*(1.-.55*k.x)+vec3(k.w);float f=1.-a;f=f*f;f=.05+.6*f*f;"
 static const char *VS_FAST = "attribute highp vec3 p;attribute vec3 n;attribute vec2 u;uniform highp mat4 m,vp;uniform highp vec3 eye,lp;uniform vec3 lc,rim;uniform vec4 k;varying vec3 D;varying vec4 R;varying vec2 T;"
     "void main(){" LIGHT "highp vec3 q=lp-w.xyz;highp float z=dot(q,q)+.0001;D+=lc*((.25+.75*abs(dot(N,q*inversesqrt(z))))/(1.+2.2*z));"
+    "R=vec4(r.x*.5+.5,r.y*.5+.5,k.y*f*(1.-.5*k.x),k.y*.62*k.x);T=u;gl_Position=vp*w;}";
+/* the same while no scene has its lamp on */
+static const char *VS_DAY = "attribute highp vec3 p;attribute vec3 n;attribute vec2 u;uniform highp mat4 m,vp;uniform highp vec3 eye;uniform vec3 rim;uniform vec4 k;varying vec3 D;varying vec4 R;varying vec2 T;"
+    "void main(){" LIGHT ""
     "R=vec4(r.x*.5+.5,r.y*.5+.5,k.y*f*(1.-.5*k.x),k.y*.62*k.x);T=u;gl_Position=vp*w;}";
 static const char *FS_FAST = PREC "varying vec3 D;varying vec4 R;varying vec2 T;uniform sampler2D tex,lamps;uniform vec4 col;"
     "void main(){vec3 b=col.rgb*texture2D(tex,T).rgb;float e=texture2D(lamps,R.xy).r;gl_FragColor=vec4(b*D+e*e*2.9*(vec3(R.z)+b*R.w),col.a);}";
@@ -172,7 +176,7 @@ static const char *FS_MAP = PREC "varying vec2 T;uniform vec4 col,k;float R(floa
     "float g=(R(Y+.01)-R(Y-.01))*50.,d=abs(X-R(Y))/sqrt(1.+g*g);c=mix(vec3(.043,.31,.816),c,smoothstep(.0125,.0145,d));c=mix(vec3(.30,.61,1.),c,smoothstep(.008,.010,d));"
     "if(T.y>.88)c=vec3(.05,.067,.09);gl_FragColor=vec4(c*col.a,1.);}";
 typedef struct { GLuint p; GLint m, vp, eye, col, k, rim, tex, lp, lc, lamps; } Prog;
-static Prog pCar, pFast, pLow, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap;
+static Prog pCar, pFast, pDay, pLow, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap;
 static const char *FS_NONE = PREC "void main(){gl_FragColor=vec4(0.);}";
 static GLuint shader(GLenum t, const char *s, char *err, int n) { GLuint o = glCreateShader(t); GLint ok = 0; glShaderSource(o, 1, &s, NULL); glCompileShader(o); glGetShaderiv(o, GL_COMPILE_STATUS, &ok); if (!ok) { char l[200] = ""; glGetShaderInfoLog(o, sizeof l, NULL, l); snprintf(err, n, "%s shader: %.150s", t == GL_VERTEX_SHADER ? "vertex" : "fragment", l); glDeleteShader(o); return 0; } return o; }
 static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
@@ -187,14 +191,35 @@ static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
 
 /* ---------- what is on the graphics chip ---------- */
 typedef struct { GLuint vb, ib; int first, count, glass, fade, wheel; float col[4], k[4]; } Item;   /* fade: see-through for the sound */
-static Item it[40]; static int nit; static GLuint buf[96]; static int nbuf;
+static Item it[40]; static int nit; static GLuint buf[160]; static int nbuf;
 static V3 hub[8]; static int nhub;          /* the middle of each wheel */
 enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, NSHAPE };
 static Item seat;                       /* the inside, simpler, for when it is only seen through the windows */
 static Item low[16]; static int nlow;       /* the car in the floor: fade is 2 for the bonnet */
 static GLuint tCar, tFont, tWhite, tFloor, tLamps, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE];
-static GLuint vbo(GLenum t, const void *d, long n) { GLuint b; glGenBuffers(1, &b); glBindBuffer(t, b); glBufferData(t, n, d, GL_STATIC_DRAW); buf[nbuf++] = b; scene_gpu_bytes += n; return b; }
+static GLuint vbo(GLenum t, const void *d, long n) { GLuint b; if (nbuf >= (int)(sizeof buf / sizeof *buf)) { oom = 1; return 0; } glGenBuffers(1, &b); glBindBuffer(t, b); glBufferData(t, n, d, GL_STATIC_DRAW); buf[nbuf++] = b; scene_gpu_bytes += n; return b; }
 static GLuint list(List *l, int *n) { GLuint b = l->n ? vbo(GL_ARRAY_BUFFER, l->v, (long)l->n * sizeof(Vtx)) : 0; *n = l->n; free(l->v); memset(l, 0, sizeof *l); return b; }
+/* Puts the triangles in an order in which the chip can use a corner again that it has just worked out (it keeps about
+ * 16): always one that shares a corner with those before. Sander, Nehab and Barczak's way, 2007. */
+static void order(uint16_t *ix, int n, int nv) {
+    enum { KEEP = 14 }; int nt = n / 3, i, j, k, f = 0, next_ = 0, now_ = KEEP + 1, nd_ = 0, no = 0;
+    int *at = calloc(nv + 2, sizeof(int)), *adj = malloc((n + 1) * sizeof(int)), *live = calloc(nv + 1, sizeof(int)), *when = calloc(nv + 1, sizeof(int)), *dead = malloc((n + 1) * sizeof(int)); char *done = calloc(nt + 1, 1); uint16_t *out = malloc((n + 1) * sizeof *out);
+    if (at && adj && live && when && dead && done && out && n) {
+        for (i = 0; i < n; i++) live[ix[i]]++;
+        for (i = 0; i < nv; i++) at[i + 1] = at[i] + live[i];
+        for (i = 0; i < n; i++) adj[at[ix[i]] + when[ix[i]]++] = i / 3;
+        memset(when, 0, (nv + 1) * sizeof(int)); f = ix[0];
+        while (f >= 0) { int first = nd_, best = -1, bp = -1;
+            for (i = at[f]; i < at[f + 1]; i++) { int t = adj[i]; if (done[t]) continue; done[t] = 1;
+                for (j = 0; j < 3; j++) { k = ix[t * 3 + j]; out[no++] = (uint16_t)k; dead[nd_++] = k; live[k]--; if (now_ - when[k] > KEEP) when[k] = now_++; } }
+            for (i = first; i < nd_; i++) { int p = 0; k = dead[i]; if (live[k] <= 0) continue; if (now_ - when[k] + 2 * live[k] <= KEEP) p = now_ - when[k]; if (p > bp) { bp = p; best = k; } }
+            while (best < 0 && nd_ > 0) { k = dead[--nd_]; if (live[k] > 0) best = k; }
+            while (best < 0 && next_ < nv) { if (live[next_] > 0) best = next_; next_++; }
+            f = best; }
+        if (no == n) memcpy(ix, out, n * sizeof *ix);
+    }                                   /* without memory for it they stay as they were */
+    free(at); free(adj); free(live); free(when); free(dead); free(done); free(out);
+}
 /* Joins corners: those that are the same (cell 0), or all within one cell that face the same way, which makes a
  * simpler shape. Triangles that lose their area go. Adds the shape to the chip, gives how many indices. */
 static int weld(const Vtx *v, const uint16_t *ix, int n, float cell, GLuint *vb, GLuint *ib) {
@@ -210,9 +235,10 @@ static int weld(const Vtx *v, const uint16_t *ix, int n, float cell, GLuint *vb,
             h = (unsigned)key[0] * 73856093u ^ (unsigned)key[1] * 19349663u ^ (unsigned)key[2] * 83492791u ^ (unsigned)key[3] * 2654435761u; h ^= h >> 15; h &= cap - 1;
             while ((x = tab[h]) >= 0 && (memcmp(c[x].c, key, sizeof key) || (cell <= 0 && memcmp(c[x].u, q->u, 8)))) h = (h + 1) & (cap - 1);
             if (x < 0) { x = tab[h] = nc++; memset(&c[x], 0, sizeof *c); memcpy(c[x].c, key, sizeof key); c[x].u[0] = q->u[0]; c[x].u[1] = q->u[1]; }
-            for (int y = 0; y < 3; y++) { c[x].p[y] += q->p[y]; c[x].m[y] += q->n[y]; }
-            c[x].k++; t[j] = x; }
+            if (cell > 0 || !c[x].k) { for (int y = 0; y < 3; y++) { c[x].p[y] += q->p[y]; c[x].m[y] += q->n[y]; } c[x].k++; } t[j] = x; }
         if (t[0] != t[1] && t[1] != t[2] && t[0] != t[2] && nc < 65536) for (j = 0; j < 3; j++) out[no++] = (uint16_t)t[j]; }
+    if (nc >= 65536) nc = no = 0;
+    order(out, no, nc); scene_corners += nc;
     if ((o = calloc(nc + 1, sizeof *o))) {
         for (i = 0; i < nc; i++) { V3 q = norm(v3(c[i].m[0], c[i].m[1], c[i].m[2])); for (j = 0; j < 3; j++) o[i].p[j] = c[i].p[j] / c[i].k; o[i].n[0] = (int8_t)(q.x * 127); o[i].n[1] = (int8_t)(q.y * 127); o[i].n[2] = (int8_t)(q.z * 127); o[i].u[0] = c[i].u[0]; o[i].u[1] = c[i].u[1]; }
         *vb = vbo(GL_ARRAY_BUFFER, o, (long)nc * sizeof *o); *ib = vbo(GL_ELEMENT_ARRAY_BUFFER, out, (long)no * 2);
@@ -292,7 +318,7 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
 static int programs(char *err, int n) {
     /* Without the car there is nothing to see. Any other effect that is refused is left out and named in the result. */
     const struct { Prog *g; const char *v, *f, *name; } P[] = {
-        { &pCar, VS_CAR, FS_CAR, "car" }, { &pFast, VS_FAST, FS_FAST, "fast car" }, { &pLow, VS_LOW, FS_LOW, "car in the floor" }, { &pTint, VS_FLAT, FS_TINT, "tint" }, { &pBeam, VS_FLAT, FS_BEAM, "beam" }, { &pGlow, VS_FLAT, FS_GLOW, "glow" }, { &pBack, VS_FLAT, FS_BACK, "background" }, { &pFloor, VS_FLAT, FS_FLOOR, "floor" },
+        { &pCar, VS_CAR, FS_CAR, "car" }, { &pFast, VS_FAST, FS_FAST, "fast car" }, { &pDay, VS_DAY, FS_FAST, "car without lamp" }, { &pLow, VS_LOW, FS_LOW, "car in the floor" }, { &pTint, VS_FLAT, FS_TINT, "tint" }, { &pBeam, VS_FLAT, FS_BEAM, "beam" }, { &pGlow, VS_FLAT, FS_GLOW, "glow" }, { &pBack, VS_FLAT, FS_BACK, "background" }, { &pFloor, VS_FLAT, FS_FLOOR, "floor" },
         { &pText, VS_FLAT, FS_TEXT, "text" }, { &pCol, VS_FLAT, FS_COL, "colour" }, { &pDisc, VS_FLAT, FS_DISC, "disc" }, { &pRoute, VS_FLAT, FS_ROUTE, "route" }, { &pMap, VS_FLAT, FS_MAP, "map" } };
     unsigned i; int ok = 0; char e[200];
     for (i = 0; i < sizeof P / sizeof *P; i++) {
@@ -306,10 +332,10 @@ static int programs(char *err, int n) {
 }
 int scene_init(Car *c, char *err, int errlen) {
     int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG], s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
-    memset(e, 0, sizeof e); memset(s, 0, sizeof s); oom = 0; nit = nbuf = nhub = 0; scene_gpu_bytes = 0;
+    memset(e, 0, sizeof e); memset(s, 0, sizeof s); oom = 0; nit = nbuf = nhub = 0; scene_gpu_bytes = 0; scene_corners = 0;
     if (!programs(err, errlen)) return 0;
     for (i = 0; i < c->nm; i++) {
-        Mesh *m = &c->m[i]; GLuint vb = vbo(GL_ARRAY_BUFFER, m->v, (long)m->nv * sizeof(Vtx)), ib = vbo(GL_ELEMENT_ARRAY_BUFFER, m->ix, (long)m->ni * 2); int wheel = 0;
+        Mesh *m = &c->m[i]; int wheel = 0;
         if (m->nsub && strstr(m->sub[0].part, "Wheel") && nhub < 7) { V3 lo = v3(1e9f, 1e9f, 1e9f), hi = v3(-1e9f, -1e9f, -1e9f);
             for (k = 0; k < m->nv; k++) { const float *p = m->v[k].p; if (p[0] < lo.x) lo.x = p[0]; if (p[0] > hi.x) hi.x = p[0]; if (p[1] < lo.y) lo.y = p[1]; if (p[1] > hi.y) hi.y = p[1]; }
             hub[++nhub] = v3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0); wheel = nhub; }
@@ -320,7 +346,8 @@ int scene_init(Car *c, char *err, int errlen) {
                 for (k = u->first; k + 2 < u->first + u->count; k += 3) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
                 o->count = -1; continue;
             }
-            o->vb = vb; o->ib = ib; o->first = u->first; o->count = u->count;
+            /* The file has most corners two or three times. */
+            o->count = weld(m->v, m->ix + u->first, u->count, 0, &o->vb, &o->ib);
             /* In the floor: no inside, brakes, grille or pipes, nobody can tell. */
             if (!strstr(u->part, "Interieur") && !strstr(u->mat, "Brake") && !strstr(u->mat, "Grill") && !strstr(u->mat, "Exhaust")) { lower(o, m->v, m->ix + u->first, u->count, .05f, 0); }
             if (strstr(u->part, "Interieur")) { seat = *o; seat.first = 0; seat.count = weld(m->v, m->ix + u->first, u->count, .03f, &seat.vb, &seat.ib); o->fade = 3; }
@@ -352,7 +379,7 @@ void scene_free(void) {
     if (tWhite) glDeleteTextures(1, &tWhite);
     if (tFloor) glDeleteTextures(1, &tFloor);
     if (tLamps) glDeleteTextures(1, &tLamps);
-    DROP(pCar); DROP(pFast); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap);
+    DROP(pCar); DROP(pFast); DROP(pDay); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap);
     nbuf = nit = nlow = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = 0;
 }
 
@@ -528,13 +555,13 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     RX = rx; UY = uy; }
     glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND);
     /* one lamp in or at the car, in the colour of the scene that is strongest */
-    {   float s = op, L[3]; const float *c; static const float warm[3] = { 1, .95f, .86f }, cold[3] = { .8f, .92f, 1 }; lp = v3(-2.5f, 1.75f, CZ); c = warm; e = 1.5f + .4f * sinf(t * 2.6f);
+    {   float s = op, L[3]; int dark; const float *c; static const float warm[3] = { 1, .95f, .86f }, cold[3] = { .8f, .92f, 1 }; lp = v3(-2.5f, 1.75f, CZ); c = warm; e = 1.5f + .4f * sinf(t * 2.6f);
         if (K[K_TEL] > s) { s = K[K_TEL]; lp = v3(0, 1.5f, CZ); c = KIND[K_TEL].c; e = 2.6f; }
         if (in > s) { s = in; lp = v3(-.35f, 1.62f, CZ); c = cold; e = .55f; }
         for (i = 0; i < 3; i++) L[i] = c[i] * s * e;
-        lp = at(&body, lp); e = 1 + 1.6f * beat(t, 6.5f, 6) * K[K_MEDIA];
+        dark = s < .002f; lp = at(&body, lp); e = 1 + 1.6f * beat(t, 6.5f, 6) * K[K_MEDIA];
 #define USE(q) (cur = &(q), glUseProgram(cur->p), glUniformMatrix4fv(cur->vp, 1, GL_FALSE, vp.m), glUniform3f(cur->eye, eye.x, eye.y, eye.z), glUniform3f(cur->rim, (C[0] * .65f + .35f) * 1.6f * e, (C[1] * .65f + .35f) * 1.6f * e, (C[2] * .65f + .35f) * 1.6f * e), glUniform1i(cur->tex, 0), glBindTexture(GL_TEXTURE_2D, tCar))
-#define CAR() do { if ((scene_parts & PART_OLD) || !pFast.p) USE(pCar); else { USE(pFast); glUniform1i(cur->lamps, 1); } glUniform3f(cur->lp, lp.x, lp.y, lp.z); glUniform3f(cur->lc, L[0], L[1], L[2]); } while (0)
+#define CAR() do { if ((scene_parts & PART_OLD) || !pFast.p) USE(pCar); else { if (dark && pDay.p) USE(pDay); else USE(pFast); glUniform1i(cur->lamps, 1); } glUniform3f(cur->lp, lp.x, lp.y, lp.z); glUniform3f(cur->lc, L[0], L[1], L[2]); } while (0)
     if (z3 < .7f && scene_parts & PART_FLOORCAR) {     /* the car in the floor */
         if (scene_parts & PART_OLD) { CAR(); car(mir, op, 1, 1, a->wheel, 0, 1, 1); car(mir, op, 1, 1, a->wheel, 1, 1, 1); }
         else if (pLow.p) { USE(pLow); glFrontFace(GL_CW); floorcar(mir, op, a->wheel); glFrontFace(GL_CCW);     /* a mirror turns every face round */ } }

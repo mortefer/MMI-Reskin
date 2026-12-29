@@ -148,7 +148,14 @@ scripts, `firmware/` Audi's files for the tests. Never share those last two.
 - 0.6's result has `cost ...` lines (each part left out in turn, "as in 0.5", a quarter of the points) and the
   processor's time per picture: read these before the next step. If a quarter of the points is much faster, draw the 3D
   smaller and enlarge it; if not, fewer corners.
-- Smooth edges now the chip's own way (EGL_NV_coverage_sample), not tried in the car yet.
+- **0.6 in the car: 22-28 fps**, longest picture 63-83 ms (0.5: 13-18). Heaviest scene 40.8 ms against 72.2 as in 0.5: about 11 is
+  there with nothing drawn, 10 for the points, 19 for the rest, mostly the car's corners. A quarter of the points
+  still took 33 ms, so drawing the 3D smaller is not worth it.
+- Smooth edges the chip's own way (EGL_NV_coverage_sample): 41.1 ms against 40.8, and the user likes them. To be the
+  normal way from now on.
+- 0.7: the file has 84,211 corners for the car but only 30,673 different ones. `weld()` joins them, `order()` puts the
+  triangles so that the chip can use a corner again, and the lamp is left out where no scene has it on. Sent
+  2026-12-29, waits for its result.
 - The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
 - The app called 0.5's good result failed: it wanted DONE as the last line. The program now ends with it.
 
