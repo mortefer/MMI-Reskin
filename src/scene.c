@@ -159,12 +159,13 @@ static const char *FS_MAP = PREC "varying vec2 T;uniform vec4 col,k;float R(floa
     "if(T.y>.88)c=vec3(.05,.067,.09);gl_FragColor=vec4(c*col.a,1.);}";
 typedef struct { GLuint p; GLint m, vp, eye, col, k, rim, tex, lp, lc; } Prog;
 static Prog pCar, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap;
-static GLuint shader(GLenum t, const char *s, char *err, int n) { GLuint o = glCreateShader(t); GLint ok = 0; glShaderSource(o, 1, &s, NULL); glCompileShader(o); glGetShaderiv(o, GL_COMPILE_STATUS, &ok); if (!ok) { char l[200] = ""; glGetShaderInfoLog(o, sizeof l, NULL, l); snprintf(err, n, "shader: %.150s", l); glDeleteShader(o); return 0; } return o; }
+static const char *FS_NONE = PREC "void main(){gl_FragColor=vec4(0.);}";
+static GLuint shader(GLenum t, const char *s, char *err, int n) { GLuint o = glCreateShader(t); GLint ok = 0; glShaderSource(o, 1, &s, NULL); glCompileShader(o); glGetShaderiv(o, GL_COMPILE_STATUS, &ok); if (!ok) { char l[200] = ""; glGetShaderInfoLog(o, sizeof l, NULL, l); snprintf(err, n, "%s shader: %.150s", t == GL_VERTEX_SHADER ? "vertex" : "fragment", l); glDeleteShader(o); return 0; } return o; }
 static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
     GLuint a = shader(GL_VERTEX_SHADER, v, err, n), b = a ? shader(GL_FRAGMENT_SHADER, f, err, n) : 0; GLint ok = 0;
     if (!b) { if (a) glDeleteShader(a); return 0; }
     g->p = glCreateProgram(); glAttachShader(g->p, a); glAttachShader(g->p, b); glBindAttribLocation(g->p, 0, "p"); glBindAttribLocation(g->p, 1, "n"); glBindAttribLocation(g->p, 2, "u"); glLinkProgram(g->p); glDeleteShader(a); glDeleteShader(b);
-    glGetProgramiv(g->p, GL_LINK_STATUS, &ok); if (!ok) { snprintf(err, n, "shaders do not link"); return 0; }
+    glGetProgramiv(g->p, GL_LINK_STATUS, &ok); if (!ok) { char l[200] = ""; glGetProgramInfoLog(g->p, sizeof l, NULL, l); snprintf(err, n, "does not link: %.150s", l); glDeleteProgram(g->p); g->p = 0; return 0; }
 #define L(x) g->x = glGetUniformLocation(g->p, #x)
     L(m); L(vp); L(eye); L(col); L(k); L(rim); L(tex); L(lp); L(lc); return 1;
 #undef L
@@ -234,8 +235,19 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
     box(&s[BEZEL], .45f, .262f, .014f, 0, .14f, -CZ); box(&s[CHROME], .45f, .004f, .016f, 0, .273f, -CZ);
 }
 static int programs(char *err, int n) {
-    return prog(&pCar, VS_CAR, FS_CAR, err, n) && prog(&pBeam, VS_FLAT, FS_BEAM, err, n) && prog(&pGlow, VS_FLAT, FS_GLOW, err, n) && prog(&pBack, VS_FLAT, FS_BACK, err, n) && prog(&pFloor, VS_FLAT, FS_FLOOR, err, n) && prog(&pText, VS_FLAT, FS_TEXT, err, n) &&
-        prog(&pCol, VS_FLAT, FS_COL, err, n) && prog(&pTint, VS_FLAT, FS_TINT, err, n) && prog(&pDisc, VS_FLAT, FS_DISC, err, n) && prog(&pRoute, VS_FLAT, FS_ROUTE, err, n) && prog(&pMap, VS_FLAT, FS_MAP, err, n);
+    /* Without the car there is nothing to see. Any other effect that is refused is left out and named in the result. */
+    const struct { Prog *g; const char *v, *f, *name; } P[] = {
+        { &pCar, VS_CAR, FS_CAR, "car" }, { &pTint, VS_FLAT, FS_TINT, "tint" }, { &pBeam, VS_FLAT, FS_BEAM, "beam" }, { &pGlow, VS_FLAT, FS_GLOW, "glow" }, { &pBack, VS_FLAT, FS_BACK, "background" }, { &pFloor, VS_FLAT, FS_FLOOR, "floor" },
+        { &pText, VS_FLAT, FS_TEXT, "text" }, { &pCol, VS_FLAT, FS_COL, "colour" }, { &pDisc, VS_FLAT, FS_DISC, "disc" }, { &pRoute, VS_FLAT, FS_ROUTE, "route" }, { &pMap, VS_FLAT, FS_MAP, "map" } };
+    unsigned i; int ok = 0; char e[200];
+    for (i = 0; i < sizeof P / sizeof *P; i++) {
+        if (prog(P[i].g, P[i].v, P[i].f, e, sizeof e)) { ok++; continue; }
+        printf("ERROR: %s: %s\n", P[i].name, e);
+        if (P[i].g != &pCar && !prog(P[i].g, VS_FLAT, FS_NONE, e, sizeof e)) printf("ERROR: %s: its stand-in too: %s\n", P[i].name, e);
+    }
+    printf("shaders: %d of %d\n", ok, (int)(sizeof P / sizeof *P));
+    if (!pCar.p) snprintf(err, n, "the car's shader was refused");
+    return pCar.p != 0;
 }
 int scene_init(Car *c, char *err, int errlen) {
     int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG], s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };

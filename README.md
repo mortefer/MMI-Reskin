@@ -8,6 +8,8 @@ behind it stay stock for now.
 A project of its own: it shares nothing with MIB Cluster Map, in the car or on
 the card.
 
+The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/Design.md).
+
 ## Where it stands
 
 1. **3D speed test (now)**: shows the allroad on the centre screen for a
@@ -36,6 +38,12 @@ unit goes and in step with the screen. `src/anim.c` is the movement.
 
 It ends by itself after about a minute; a guard ends it when it hangs. The
 result is also on the card, in `MmiReskin/results/`.
+
+The unit compiles shaders while the program runs, with `libcgdrv.so` from
+`/root/lib-target`; that folder must be in `LD_LIBRARY_PATH` or every shader is
+refused without a word (0.3 in the car). `tests/shaders.sh <folder>` runs that
+very compiler, taken from the unit's software, on a computer: do it after every
+change to a shader.
 
 **With the phone app**: a private build of MIB2 Companion (0.8.2-reskin1) takes
 this same zip and installs, runs, stops and removes it over the car's Wi-Fi: no
@@ -74,9 +82,12 @@ What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
 ## Building and checking
 
     ./build.sh                                  # program and card package, in out/
+    tests/all.sh                                # every check below at once, about a minute
     gcc tests/anim_check.c src/anim.c -lm       # the menu's movement by itself
     tests/draw.sh <content.kzb> <folder>        # the same program on a computer: pictures, memory, leaks
     tests/memory.sh <content.kzb>               # memory over a run of the real length
+    tests/libs.py <unit's files>                # does the program find every library in the unit
+    tests/shaders.sh <folder>                   # every shader, with the unit's own compiler
     tests/package.sh                            # installs and removes the package in a stand-in unit
 
 `tests/` needs the images `mmi-reskin-mesa:1` (tests/Dockerfile) and

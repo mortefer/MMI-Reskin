@@ -4,6 +4,8 @@
 HOW=`cat /tmp/how`
 echo "mmi3d $*"
 echo "$*" > /tmp/args
+echo no > /tmp/compiler
+for D in `echo $LD_LIBRARY_PATH | sed 's,:, ,g'`; do if [ -f $D/libcgdrv.so ]; then echo yes > /tmp/compiler; fi; done
 if [ $HOW = crash ]; then echo "ERROR: no graphics"; exit 6; fi
 if [ $HOW = hang ]; then trap '' 15; else trap 'echo STOPPED; exit 0' 15; fi
 : > /tmp/mmi-reskin.ready

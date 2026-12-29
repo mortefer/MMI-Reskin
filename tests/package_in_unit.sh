@@ -14,6 +14,7 @@ ln -s /fs /net/mmx.mibhigh.net/fs
 ln -s /fs /net/mmx/fs
 [ -e /eso ] || ln -s /mnt/app/eso /eso
 echo x > /eso/content.kzb
+mkdir -p /mnt/app/root/lib-target; echo x > /mnt/app/root/lib-target/libcgdrv.so      # the shader compiler
 echo player > /eso/lib/gal_dualscreen/stream-player
 echo page > /eso/hmi/engdefs/cluster-map.esd
 echo key > /mnt/app/root/keys
@@ -87,6 +88,7 @@ install)
 run)
     inst; tree > /tmp/one; sh $D/run.sh > /tmp/say; ok "returns at once" 0 $?; ok "second start refused" "The test is running already." "`sh $D/run.sh`"; over
     ok "our setup was on the screen" 99 "`cat /tmp/shown`"; ok "size and 3D file" "800 480 0 /eso/content.kzb" "`cat /tmp/args`"; ok "picture back" 76 "`cat /tmp/ctx`"
+    ok "the shader compiler can be found" yes "`cat /tmp/compiler`"
     ok "result" DONE "`sh $D/result.sh | tail -1`"; ok "result on the card" DONE "`tail -1 $K/results/test1.txt`"; ok "nothing left in /tmp" 0 "`left`"
     tree > /tmp/two; ok "a run writes nothing on the unit" "`cat /tmp/one`" "`cat /tmp/two`"
     sh $D/run_smooth.sh > /dev/null; over; ok "smooth edges" "800 480 1 /eso/content.kzb" "`cat /tmp/args`"; ok "second result on the card" DONE "`tail -1 $K/results/test2.txt`"

@@ -1,0 +1,28 @@
+#!/bin/sh
+# Everything that can be checked without the car, all at the same time (about a minute):
+#   tests/all.sh [folder with the unit's software]
+# The folder (Audi's files, never in here) holds content.kzb, lib/libcgdrv.so and unit/, the unit's libraries.
+# What stays for the car: the graphics chip itself, so how fast it draws.
+set -u
+cd "$(dirname "$0")/.."
+F=${1:-../Tooling/mmi-reskin/firmware}
+[ -f "$F/content.kzb" ] && [ -f "$F/lib/libcgdrv.so" ] && [ -d "$F/unit" ] || { echo "FAIL: no unit software in $F"; exit 1; }
+T=$(mktemp -d "${TMPDIR:-/tmp}/checks.XXXXXX"); trap 'rm -rf "${T:?}"' EXIT
+start() { n=$1; shift; ( "$@" > "$T/$n" 2>&1; echo $? > "$T/$n.rc" ) & }
+start "installs, runs, stops, removes" tests/package.sh
+start "every library is found in the unit" python3 tests/libs.py "$F/unit"
+start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
+start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
+start "memory over a full run" tests/memory.sh "$F/content.kzb"
+start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
+wait
+# These two end with 0 also when the program complained: look at what it said.
+grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"
+[ "$(grep -c "shaders: 11 of 11" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
+grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a full run.rc"
+BAD=0
+for r in "$T"/*.rc; do
+    n=$(basename "$r" .rc)
+    if [ "$(cat "$r")" = 0 ]; then echo "ok    $n"; else BAD=$((BAD + 1)); echo "FAIL  $n"; tail -15 "$T/$n" | sed 's/^/        /'; fi
+done
+echo "failures $BAD"; [ $BAD = 0 ]

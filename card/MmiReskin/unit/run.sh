@@ -37,7 +37,8 @@ run_test() {
     rm -f $T.go $T.ready $T.out
     (
         trap - 2 15     # it can be ended, unlike this script
-        LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib; IPL_CONFIG_DIR=/etc/eso/production
+        # lib-target holds libcgdrv.so, the shader compiler: without it nothing can be drawn.
+        LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib:/root/lib-target:/mnt/app/root/lib-target; IPL_CONFIG_DIR=/etc/eso/production
         export LD_LIBRARY_PATH IPL_CONFIG_DIR
         exec $DIR/mmi3d $SIZE $SMOOTH $KZB
     ) < /dev/null > $T.out 2>&1 &

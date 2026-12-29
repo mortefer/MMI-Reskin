@@ -36,6 +36,8 @@ int window_open(int w, int h, int id, int smooth, int *got, char *err, int errle
     ctx = eglCreateContext(dpy, c, EGL_NO_CONTEXT, ca);
     if (ctx == EGL_NO_CONTEXT || !eglMakeCurrent(dpy, sur, sur, ctx)) FAIL("no graphics context (0x%x)", eglGetError());
     eglSwapInterval(dpy, 0);
+    /* The driver loads its shader compiler by name at the first shader and says nothing when it is not there. */
+    { void *cg = dlopen("libcgdrv.so", RTLD_LAZY); if (!cg) cg = dlopen("/mnt/app/root/lib-target/libcgdrv.so", RTLD_LAZY); printf("shader compiler: %s\n", cg ? "found" : dlerror()); }
     return 1;
 }
 void window_interval(int n) { eglSwapInterval(dpy, n); }
