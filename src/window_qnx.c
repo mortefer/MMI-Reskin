@@ -3,7 +3,10 @@
 #include <EGL/egl.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <sys/neutrino.h>
 #include <sys/stat.h>
+#include <sys/syspage.h>
+#include <time.h>
 
 static EGLDisplay dpy = EGL_NO_DISPLAY; static EGLSurface sur = EGL_NO_SURFACE; static EGLContext ctx = EGL_NO_CONTEXT;
 static int kd; static void *lib;
@@ -57,6 +60,12 @@ void window_close(void) {
     if (ctx != EGL_NO_CONTEXT) eglDestroyContext(dpy, ctx);
     if (sur != EGL_NO_SURFACE) eglDestroySurface(dpy, sur);
     eglTerminate(dpy); dpy = EGL_NO_DISPLAY;
+}
+/* The kernel (process 1) has one idle thread per processor, numbered from 1; their running time is what nobody used. */
+double window_idle(int *n) {
+    double sum = 0; int i; struct timespec t; *n = _syspage_ptr->num_cpu;
+    for (i = 1; i <= *n; i++) { int c = ClockId(1, i); if (c == -1 || clock_gettime(c, &t)) return -1; sum += t.tv_sec + t.tv_nsec / 1e9; }
+    return sum;
 }
 /* QNX gives the free memory as the size of /proc. */
 long window_free_kb(void) { struct stat s; return stat("/proc", &s) ? -1 : (long)(s.st_size / 1024); }

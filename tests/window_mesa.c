@@ -22,4 +22,5 @@ int window_swap(void) {
     glFinish(); return 1;
 }
 void window_close(void) { eglMakeCurrent(d, 0, 0, 0); eglDestroyContext(d, c); eglDestroySurface(d, s); eglTerminate(d); }
+double window_idle(int *n) { *n = 0; return -1; }
 long window_free_kb(void) { return getenv("LOWMEM") ? 30000 : 500000; }

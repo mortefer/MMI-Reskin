@@ -11,5 +11,6 @@ int  window_open(int w, int h, int id, int smooth, int *gotSmooth, char *err, in
 void window_interval(int n);
 int  window_swap(void);          /* 0: failed */
 void window_close(void);
+double window_idle(int *processors);     /* seconds they had nothing to do, all together, since the start; -1 when unknown */
 long window_free_kb(void);       /* the machine's free memory, -1 when unknown */
 #endif

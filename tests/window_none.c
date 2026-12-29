@@ -8,6 +8,7 @@ int window_open(int w, int h, int id, int smooth, int *got, char *err, int n) { 
 void window_interval(int n) { (void)n; }
 int window_swap(void) { usleep(getenv("SLOW") ? atoi(getenv("SLOW")) * 1000 : 4000); return 1; }
 void window_close(void) { }
+double window_idle(int *n) { *n = 0; return -1; }
 long window_free_kb(void) { return 500000; }
 static GLuint names;
 static void N(GLsizei n, GLuint *o) { while (n-- > 0) *o++ = ++names; }

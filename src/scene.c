@@ -657,13 +657,15 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     {   int i0 = (int)floorf(a->pos), n = a->n; float f = a->pos - i0; const float *p = KIND[a->kind[((i0 % n) + n) % n]].c, *q = KIND[a->kind[(((i0 + 1) % n) + n) % n]].c; for (i = 0; i < 3; i++) C[i] = p[i] + (q[i] - p[i]) * f; }
     body = mul(rotY(th), move(-.165f, 0, -CZ)); mir = ident(); mir.m[5] = -1; mir = mul(mir, body);
     camera(a, th, &eye, &look_, &fov); near = nearest(eye, th);
-    vp = mul(persp(fov, (float)w / h, near, 60.f), look(eye, look_, &RX, &UY)); { V3 rx = RX, uy = UY;
+    vp = mul(persp(fov, (float)w / h, near, 60.f), look(eye, look_, &RX, &UY)); {
     px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
     for (i = 0; i < K_PLAIN; i++) if (i != K_PHONE) tot += a->Z[i];
     e = cl(cl(tot) + z3); back = 1 - ease(e, 0, .5f); win = (1 - .7f * K[K_TEL]) * (1 - .86f * in);
 
     glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glDepthMask(1); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | (scene_covers ? 0x8000 : 0) /* GL_COVERAGE_BUFFER_BIT_NV */); glColorMask(1, 1, 1, 0);
     glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2); glDisable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, tLamps); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tFont);
+    if (scene_parts & PART_EMPTY) { glColorMask(1, 1, 1, 1); return; } }
+    { V3 rx = RX, uy = UY;
     /* behind the car */
     glDisable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND); if (scene_parts & PART_BACK) { flat(&pBack, rect(400, 205, 450, 450), C[0], C[1], C[2], 1); unit(); }
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -708,6 +710,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND); glDepthMask(0);
     if (coming) { V3 rx = RX, uy = UY; glDisable(GL_DEPTH_TEST); wave(px, edge, C, sinf(there * PI) * .6f + .4f); glEnable(GL_DEPTH_TEST); RX = rx; UY = uy; }
     /* the lights of each scene, added on top */
+    if (!(scene_parts & PART_LIGHTS)) {
     if (op > .01f) {
         static const float blue[3] = { .30f, .71f, 1 }, hot[3] = { 1, .48f, .16f }, day[3] = { .87f, .92f, 1 }; M4 l = ident(); float q = .0034f;
         for (i = 0; i < 14; i++) { int s = i < 7 ? 1 : -1; float u = frac(t * .55f + (i % 7) / 7.f); V3 p = hose(s, s > 0 ? 1 - u : u); p.y += .03f; glow(at(&body, p), .11f, s > 0 ? blue : hot, sinf(u * PI) * .95f); }
@@ -753,6 +756,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
         for (i = 0; i < 7; i++) { const float *s = S[i]; float R = s[4]; M4 lay = s[3] == 0 ? rotX(-PI / 2) : s[3] == 2 ? rotX(-1.1f) : ident();
             for (k = -1; k < 3; k++) { float u = k < 0 ? 0 : frac(t * .8f + k / 3.f + i * .07f), r = R * (1 + u * 2.1f), out = k < 0 ? 0 : u * .35f; int side = s[3] == 1 || s[3] == -1; M4 m = mul(vp, mul(body, mul(move(s[0], s[1] + (side ? 0 : out), s[2] + (side ? s[3] * out : 0)), mul(lay, scale(r, r, 1)))));
                 shape(&pCol, k < 0 ? DISC : HOOP, GL_TRIANGLES, m, W, k < 0 ? X * (.35f + .4f * b) : X * (1 - u) * .9f); } }
+    }
     }
     /* in front: shade, the ring with its buttons, the words */
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); e = cl(cl(tot) + z3); if (scene_parts & PART_FRONT) {

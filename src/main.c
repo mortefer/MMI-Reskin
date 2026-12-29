@@ -33,6 +33,8 @@ static double now(void) { static double t; return t += STEP / 2.; }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 #endif
 static void *guard(void *a) { int s = *(int *)a; while (s-- > 0) sleep(1); fprintf(stderr, "HUNG: ended by the guard\n"); fflush(NULL); _exit(9); return NULL; }
+/* How busy the whole unit is, us included, since the last call: right after its start it has much else to do. */
+static int busy(void) { static double t0, i0; double t = now(), i; int n, r; i = window_idle(&n); r = i >= 0 && n > 0 && t > t0 && t0 > 0 ? (int)(100 - (i - i0) * 100 / ((t - t0) * n) + .5) : -1; t0 = t; i0 = i; return r; }
 static void say(const char *what) { printf("%s: free memory %.1f MB\n", what, window_free_kb() / 1024.); fflush(stdout); }
 
 static const int RING[] = { K_CAR, K_TEL, K_CONNECT, K_PHONE, K_NAV, K_MEDIA, K_RADIO, K_SOUND };
@@ -44,8 +46,8 @@ static int hand(float a, float b) { int i, k, n = 0; for (i = 0; i < 5; i++) for
 
 /* What each part of a picture costs, in the heaviest scene standing still: all of it, then without one part at a time. */
 static void costs(int w, int h, Anim *a, Words *t) {
-    static const struct { int parts, small; const char *name; } C[] = { { PART_ALL, 0, "all of it" }, { PART_ALL | PART_OLD, 0, "as in 0.5" }, { PART_ALL | PART_WHOLE, 0, "with what is off the screen" }, { PART_ALL, 1, "a quarter of the points" }, { 0, 0, "nothing" }, { PART_ALL & ~PART_BACK, 0, "without the background" }, { PART_ALL & ~PART_FLOORCAR, 0, "without the car in the floor" },
-        { PART_ALL & ~PART_BEAMS, 0, "without the beams" }, { PART_ALL & ~PART_FLOOR, 0, "without the floor" }, { PART_ALL & ~PART_CAR, 0, "without the car" }, { PART_ALL & ~PART_FRONT, 0, "without the ring and words" } }; unsigned i;
+    static const struct { int parts, small; const char *name; } C[] = { { PART_ALL, 0, "all of it" }, { PART_ALL | PART_OLD, 0, "as in 0.5" }, { PART_ALL | PART_WHOLE, 0, "with what is off the screen" }, { PART_ALL, 1, "a quarter of the points" }, { PART_LIGHTS, 0, "nothing, not even the scene's lights" }, { PART_EMPTY, 0, "an empty picture" }, { PART_EMPTY, 1, "a quarter of an empty picture" }, { PART_ALL | PART_LIGHTS, 0, "without the scene's lights" }, { PART_ALL & ~PART_BACK, 0, "without the background" }, { PART_ALL & ~PART_FLOORCAR, 0, "without the car in the floor" },
+        { PART_ALL & ~PART_BEAMS, 0, "without the beams" }, { PART_ALL & ~PART_FLOOR, 0, "without the floor" }, { PART_ALL & ~PART_CAR, 0, "without the car" }, { PART_ALL & ~PART_FRONT, 0, "without the ring and words" }, { PART_ALL, 0, "all of it again" } }; unsigned i;
     anim_to(a, 1); for (i = 0; i < 720; i++) anim_step(a, 1 / 240.f);
     window_interval(0);
     for (i = 0; i < sizeof C / sizeof *C && !stopping; i++) { int n = 0, k; double b, e; clock_t c;
@@ -75,7 +77,8 @@ int main(int argc, char **argv) {
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
     unlink(TMP ".ready");
     if (pthread_create(&th, NULL, guard, &limit)) { printf("ERROR: no guard, not starting\n"); return 1; }
-    say("start"); low = window_free_kb();
+    if (window_idle(&i) >= 0) printf("the unit has been on for %.1f minutes\n", now() / 60);
+    busy(); say("start"); low = window_free_kb();
     if (low >= 0 && low < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
     if (!scene_read(argv[4])) { printf("ERROR: no thread to read the car\n"); return 1; }
     t0 = now();
@@ -96,7 +99,7 @@ int main(int argc, char **argv) {
             anim_step(&an, (float)(t - last)); last = t; scene_draw(w, h, &an, &tx);
             if (!window_swap()) { printf("ERROR: a picture was refused\n"); stopping = 1; rc = 6; }
         }
-        if (!rc && n) printf("loading: %ld pictures in %.2f s, longest %.0f ms\n", n, t - shown, worst * 1000);
+        if (!rc && n) printf("loading: %ld pictures in %.2f s, longest %.0f ms, unit busy %d %%\n", n, t - shown, worst * 1000, busy());
         say("car there"); }
     tx.right = right;
     /* each scene by itself as fast as it goes, then fast turning: as fast as it goes, and in step with the screen */
@@ -118,7 +121,7 @@ int main(int argc, char **argv) {
         t = now(); { float fps = t > from ? n / (t - from) : 0;
             if (pace) printf("%d Fast turning: fastest %.1f fps, in step with the screen %.1f fps, worst wait %.0f ms\n", N + 1, free_fps, fps, worst * 1000);
             else if (fast) free_fps = fps;
-            else printf("%d %s: fastest %.1f fps, longest picture %.0f ms, processor %.0f ms\n", i + 1, NAME[i], fps, worst * 1000, all ? (double)(clock() - cpu) * 1000 / CLOCKS_PER_SEC / all : 0); }
+            else printf("%d %s: fastest %.1f fps, longest picture %.0f ms, processor %.0f ms, unit busy %d %%\n", i + 1, NAME[i], fps, worst * 1000, all ? (double)(clock() - cpu) * 1000 / CLOCKS_PER_SEC / all : 0, busy()); }
         while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
         fflush(stdout);
     }
