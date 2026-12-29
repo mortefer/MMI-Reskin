@@ -1,0 +1,32 @@
+#include "live.h"
+#include <stdlib.h>
+#include <string.h>
+/* The numbers of the stock menu's entries. */
+int menu_kind(int id) {
+    switch (id) {
+    case 1003: return K_CAR; case 1004: return K_TEL; case 1005: return K_CONNECT; case 1007: return K_NAV;
+    case 1008: return K_MEDIA; case 1009: return K_RADIO; case 1010: return K_SOUND;
+    case 1012: case 1013: case 1014: return K_PHONE;    /* smartphone, CarPlay, Android Auto */
+    default: return K_PLAIN; }
+}
+int menu_entry(const Menu *m) { int i; for (i = 0; i < m->n; i++) if (m->id[i] == m->front) return i; return 0; }
+/* a whole number and the character after it */
+static int num(char **p, char after, long *v) { char *e; if ((**p < '0' || **p > '9') && **p != '-') return 0; *v = strtol(*p, &e, 10); if (e == *p || *e != after) return 0; *p = e + 1; return 1; }
+int menu_parse(const char *text, int len, Menu *m) {
+    char b[MENU_SIZE + 1], *p = b, *e; Menu r; long v[6], a, u; int i;
+    if (len < 0 || len > MENU_SIZE) return 0;
+    memcpy(b, text, len); b[len] = 0; memset(&r, 0, sizeof r);
+    if (strncmp(p, "MR1 ", 4)) return 0;
+    p += 4; for (i = 0; i < 6; i++) if (!num(&p, i == 5 ? '\n' : ' ', &v[i])) return 0;
+    if (v[5] < 0 || v[5] > 16) return 0;
+    r.number = v[0]; r.shown = v[1] == 1; r.front = (int)v[2]; r.pressed = v[3] == 1; r.night = v[4] == 1;
+    for (i = 0; i < v[5]; i++) {
+        if (!num(&p, ' ', &a) || !num(&p, ' ', &u) || !(e = strchr(p, '\n'))) return 0;
+        if (r.n < MAXITEMS) { size_t k = e - p; if (k > sizeof r.name[0] - 1) { k = sizeof r.name[0] - 1; while (k && (p[k] & 0xC0) == 0x80) k--; } memcpy(r.name[r.n], p, k); r.id[r.n] = (int)a; r.usable[r.n++] = u == 1; }
+        p = e + 1; }
+    /* The number is there twice: a file half old and half new does not count. */
+    if (strncmp(p, "END ", 4)) return 0;
+    p += 4; if (!num(&p, '\n', &a) || a != r.number) return 0;
+    if (!r.n) r.shown = 0;
+    *m = r; return 1;
+}

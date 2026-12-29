@@ -14,11 +14,12 @@ start "every library is found in the unit" python3 tests/libs.py "$F/unit"
 start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
 start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
+start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"
 start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
 wait
 # These two end with 0 also when the program complained: look at what it said.
 grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"
-[ "$(grep -c "shaders: 11 of 11" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
+[ "$(grep -c "shaders: 13 of 13" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
 grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a full run.rc"
 BAD=0
 for r in "$T"/*.rc; do

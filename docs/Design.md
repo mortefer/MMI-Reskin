@@ -135,3 +135,33 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 `stock-vs-new.mp4`, `main-menu-samples.png` (the first four ideas), `pictures/`.
 `allroad/scenes.html` and `live.html` are the prototype (three.js), `tools/` the
 scripts, `firmware/` Audi's files for the tests. Never share those last two.
+
+## Speed: what the car said (2026-12-29)
+
+- 0.5 in the user's car (Tegra 3): it runs, 11 of 11 shaders, no errors, 1.1 GB stays free. Plain 13-18 fps
+  (Telephone slowest 12.7, Navigation fastest 18.4), smooth edges (4 samples) 5-9 fps. Goal: 30 or more.
+- Smooth edges halved it although they shade no more points: memory traffic, so painting over and over, counts most.
+- 0.6, same look (`tests/same.c` compares each scene with 0.5's way): a simpler car in the floor (corners joined within
+  5 cm, no inside), the body drawn before the inside, back faces left out (not with the bonnet open or the camera
+  inside), floor and lamps from small ready pictures, light worked out at the corners, a simpler inside behind glass.
+  The sound scene changed on purpose: with the back faces gone one sees the seats and the speakers.
+- 0.6's result has `cost ...` lines (each part left out in turn, "as in 0.5", a quarter of the points) and the
+  processor's time per picture: read these before the next step. If a quarter of the points is much faster, draw the 3D
+  smaller and enlarge it; if not, fewer corners.
+- Smooth edges now the chip's own way (EGL_NV_coverage_sample), not tried in the car yet.
+- The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
+- The app called 0.5's good result failed: it wanted DONE as the last line. The program now ends with it.
+
+## The knob: how the menu will follow (built and tested on the Mac, not in any package)
+
+- `java/`: `KanziUtil` (our stand-in for a small stock class that logs) starts `local.mmireskin.Menu`. Menu puts `Wizard`
+  and `Engine` between the stock menu and its 3D engine by reflection; they pass every call on and note the entries,
+  their names in the car's language and the one in front in `/tmp/mmi-reskin.menu`. No Audi class is patched.
+- `src/live.c` (`mmi3d live ...`) reads that file, draws only while the menu is on, and counts in `/tmp/mmi-reskin.alive`.
+- For the main menu only, the screen setup becomes 99 = {16 the menu's window, 5 ours, 41 the stock 3D} and the stock
+  labels go off. 99, not 70: ClusterMap uses 70. When the count stops, the stock menu is back in about half a second.
+- `tests/menu.sh` runs it inside Audi's own classes with a stand-in engine. Found so: a screen's `id` is in ScreenWidget,
+  not AbstractWidget. Once, with the computer busy, the count was seen as stopped: look at that before it goes into a car.
+- The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
+- Still to do: menu.sh (start mmi3d, `dmdt dc 99 16 5 41`), the line in lsd.sh with backup and removal, tests of the live
+  mode, a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.

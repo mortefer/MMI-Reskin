@@ -1,0 +1,427 @@
+package local.mmireskin;
+
+import de.audi.tghu.hmi.view.mibhigh.integration3d.interfaces.IEngine3D;
+import de.audi.tghu.hmi.view.mibhigh.integration3d.interfaces.IEngine3DWizard;
+import de.audi.tghu.hmi.view.mibhigh.integration3d.interfaces.IEngine3DWizardListener;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.RandomAccessFile;
+import java.lang.reflect.Field;
+import java.util.List;
+
+/**
+ * MMI-Reskin: tells our program (mmi3d) what the stock main menu shows, and
+ * has the menu put our picture behind it.
+ *
+ * The stock menu stays in charge of everything: knob, choice, what an entry
+ * opens, pop-ups. We stand between it and its 3D engine (Wizard, Engine: they
+ * hand every call on unchanged) and note the entries, their names and the one
+ * in front in a small file that mmi3d reads.
+ *
+ * While mmi3d is alive, and only for the main menu, the menu's screen setup is
+ * ours (CONTEXT: the menu's own window, below it mmi3d's, below that the stock
+ * 3D) and its labels are off, as mmi3d writes them. When mmi3d is not there,
+ * or stops, both are as stock again within half a second.
+ *
+ * Off: no file ON, or a card in with a file MmiReskin/OFF.
+ */
+public final class Menu implements Runnable {
+    static final int MAIN_MENU = 1, STOCK_CONTEXT = 24, CONTEXT = 99, LABELS_OFF = 3;
+    static final int VISIBLE = 1, ENABLED = 4, SIZE = 2048, MOST = 16;
+    static final String TMP = System.getProperty("mmireskin.tmp", "/tmp/mmi-reskin");
+    static final String DIR = System.getProperty("mmireskin.dir", "/mnt/app/mmi-reskin");
+    static final String WIDGET = "de.audi.tghu.hmi.view.AbstractWidget";
+    static final String VIEW3D = "de.audi.tghu.hmi.view.mibhigh.integration3d.";
+    private static boolean started;
+    private static final Object LOCK = new Object();
+
+    /* what the menu shows; guarded by LOCK */
+    private static int seq, front = -1, shown, pressed, night;
+    private static int[] ids = new int[0], states = new int[0];
+    private static String[] labels = new String[0];
+    private static RandomAccessFile out;
+
+    private static volatile boolean alive;
+    private static int view = -1;                       /* the screen the 3D engine is on; HMI thread */
+    private static Object ourController, ourWizard;     /* what we changed, to change it back; HMI thread */
+    private static int stockLabels;
+    private final int job;
+
+    private Menu(int job) {
+        this.job = job;
+    }
+
+    /** Called with every line the stock class writes: only the first call counts. */
+    public static void start() {
+        synchronized (LOCK) {
+            if (started) {
+                return;
+            }
+            started = true;
+        }
+        if (!new File(DIR.concat("/ON")).exists()) {
+            return;
+        }
+        Thread t = new Thread(new Menu(0), "MmiReskin");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY + 1);
+        t.start();
+    }
+
+    public void run() {
+        try {
+            if (this.job == 0) {
+                watch();
+            } else {
+                stock();
+                repaint();
+            }
+        } catch (Throwable t) {
+            log("stopped", t);
+        }
+    }
+
+    /* The unit's Java is an old one: no StringBuilder, so no "a" + b in here. */
+    static void log(String s) {
+        System.out.println("MmiReskin: ".concat(s));
+    }
+
+    static void log(String s, Throwable t) {
+        log(s.concat(": ").concat(String.valueOf(t)));
+    }
+
+    private static int[] copy(int[] a) {
+        int[] b = new int[a.length];
+        System.arraycopy(a, 0, b, 0, a.length);
+        return b;
+    }
+
+    /* ---------- our own thread ---------- */
+
+    private static void watch() throws Exception {
+        long wait = Long.getLong("mmireskin.wait", 20000L).longValue();
+        Thread.sleep(wait);                             /* the unit's start comes first */
+        if (cardSaysOff()) {
+            log("off, the card says so");
+            return;
+        }
+        out = new RandomAccessFile(TMP.concat(".menu"), "rw");
+        write();
+        if (new File(DIR.concat("/menu.sh")).exists()) {
+            Runtime.getRuntime().exec(new String[] {"/bin/sh", DIR.concat("/menu.sh")});
+        }
+        Field wizard = field(VIEW3D.concat("HMITerminalImplMIBHigh3D"), "wizard3d");
+        Field engine = field(VIEW3D.concat("ScreenWidget3D"), "engine3D");
+        String last = "";
+        int same = 0;
+        for (;;) {
+            /* The menu makes both when it first needs them, and may make them anew. */
+            Object w = wizard.get(null), e = engine.get(null);
+            if (w != null && !(w instanceof Wizard)) {
+                /* Only once the menu's own listener is there: it must never be lost. */
+                IEngine3DWizardListener l = (IEngine3DWizardListener) field(w.getClass().getName(), "wizardListener").get(w);
+                if (l != null) {
+                    Wizard mine = new Wizard((IEngine3DWizard) w);
+                    mine.registerWizardListener(l);
+                    wizard.set(null, mine);
+                    log("listening to the menu");
+                }
+            }
+            if (e != null && !(e instanceof Engine)) {
+                engine.set(null, new Engine((IEngine3D) e));
+            }
+            String now = read(TMP.concat(".alive"));
+            same = now.length() == 0 || now.equals(last) ? same + 1 : 0;
+            last = now;
+            boolean ok = now.length() > 0 && same < 3 && !cardSaysOff();
+            if (ok != alive) {
+                alive = ok;
+                log(ok ? "the program is there" : "the program is gone, stock menu");
+            }
+            if (!ok && ourController != null) {
+                onHmi(new Menu(1));
+            }
+            Thread.sleep(150L);
+        }
+    }
+
+    private static boolean cardSaysOff() {
+        return new File("/fs/sda0/MmiReskin/OFF").exists() || new File("/fs/sdb0/MmiReskin/OFF").exists();
+    }
+
+    private static String read(String name) {
+        FileInputStream f = null;
+        try {
+            f = new FileInputStream(name);
+            byte[] b = new byte[32];
+            int n = f.read(b);
+            return n > 0 ? new String(b, 0, n, "ISO-8859-1") : "";
+        } catch (java.io.IOException e) {
+            return "";
+        } finally {
+            try {
+                if (f != null) {
+                    f.close();
+                }
+            } catch (java.io.IOException ignored) {
+                // nothing to do
+            }
+        }
+    }
+
+    static Field field(String cls, String name) throws Exception {
+        for (Class c = Class.forName(cls); c != null; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException e) {
+                // the class above it may have it
+            }
+        }
+        throw new NoSuchFieldException(name);
+    }
+
+    /* ---------- called by Engine and Wizard, on the menu's thread ---------- */
+
+    static void enter(int id) {
+        view = id;
+        if (id != MAIN_MENU) {
+            return;
+        }
+        synchronized (LOCK) {
+            pressed = 0;
+        }
+    }
+
+    static void exit(int id) {
+        if (id != MAIN_MENU) {
+            return;
+        }
+        view = -1;
+        synchronized (LOCK) {
+            shown = 0;
+            write();
+        }
+    }
+
+    /** The menu is being set up: its picture has not changed yet. */
+    static void entries(int[] id, int[] state, String[] label, int focused) {
+        if (view != MAIN_MENU) {
+            return;
+        }
+        synchronized (LOCK) {
+            ids = copy(id);
+            states = copy(state);
+            labels = new String[label.length];
+            System.arraycopy(label, 0, labels, 0, label.length);
+            front = focused;
+            shown = 1;
+            write();
+        }
+        try {
+            if (alive) {
+                ours();
+            } else {
+                stock();
+            }
+        } catch (Throwable t) {
+            log("could not change the screen", t);
+            stock();
+        }
+    }
+
+    static void focus(int id) {
+        synchronized (LOCK) {
+            if (shown == 0 || front == id) {
+                return;
+            }
+            front = id;
+            write();
+        }
+    }
+
+    static void press(boolean down) {
+        synchronized (LOCK) {
+            pressed = down ? 1 : 0;
+            if (shown != 0) {
+                write();
+            }
+        }
+    }
+
+    static void night(boolean on) {
+        synchronized (LOCK) {
+            night = on ? 1 : 0;
+            write();
+        }
+    }
+
+    static void state(int id, int s) {
+        synchronized (LOCK) {
+            for (int i = 0; i < ids.length; i++) {
+                if (ids[i] == id && states[i] != s) {
+                    states[i] = s;
+                    if (shown != 0) {
+                        write();
+                    }
+                }
+            }
+        }
+    }
+
+    /* ---------- the screen, on the menu's thread ---------- */
+
+    private static Object call(Object o, String m, Class[] t, Object[] a) throws Exception {
+        return o.getClass().getMethod(m, t).invoke(o, a);
+    }
+
+    private static final Class[] NO = new Class[0], INT = new Class[] {Integer.TYPE};
+
+    private static void set(Object o, String m, int v) throws Exception {
+        call(o, m, INT, new Object[] {new Integer(v)});
+    }
+
+    private static Object screen() throws Exception {
+        Object hmi = field(WIDGET, "hmiService").get(null);
+        Object root = Class.forName("de.audi.atip.hmi.HMIService").getMethod("getRootWindow", INT)
+                .invoke(hmi, new Object[] {new Integer(0)});
+        return Class.forName("de.audi.atip.hmi.IRootWindow").getMethod("getCurrentScreen", NO).invoke(root, new Object[0]);
+    }
+
+    private static void ours() throws Exception {
+        Object s = screen();
+        Class kind = Class.forName(VIEW3D.concat("ScreenWidget3D"));
+        if (!kind.isInstance(s) || field(kind.getName(), "id").getInt(s) != MAIN_MENU) {
+            throw new IllegalStateException("not the main menu");
+        }
+        List all = (List) field(WIDGET, "children").get(s);
+        Class wizard = Class.forName(VIEW3D.concat("WizardWidget3D"));
+        Object w = null;
+        for (int i = 0; all != null && i < all.size(); i++) {
+            if (wizard.isInstance(all.get(i))) {
+                w = all.get(i);
+            }
+        }
+        Object c = call(s, "getDisplayController", NO, new Object[0]);
+        if (w == null || c == null) {
+            throw new IllegalStateException("the menu is not as expected");
+        }
+        if (ourController == null) {
+            stockLabels = ((Integer) call(w, "getTooltipMode", NO, new Object[0])).intValue();
+        }
+        ourController = c;
+        ourWizard = w;
+        set(w, "setTooltipMode", LABELS_OFF);
+        set(c, "setStaticContext", CONTEXT);
+    }
+
+    private static void stock() {
+        Object c = ourController, w = ourWizard;
+        ourController = null;
+        ourWizard = null;
+        try {
+            if (c != null) {
+                set(c, "setStaticContext", STOCK_CONTEXT);
+            }
+            if (w != null) {
+                set(w, "setTooltipMode", stockLabels);
+            }
+        } catch (Throwable t) {
+            log("could not put the stock menu back", t);
+        }
+    }
+
+    /** The program went away while the menu is on: the stock picture at once. */
+    private static void repaint() throws Exception {
+        if (view != MAIN_MENU) {
+            return;
+        }
+        Object s = screen();
+        Object c = call(s, "getDisplayController", NO, new Object[0]);
+        call(c, "switchToTargetContext", NO, new Object[0]);
+        call(s, "triggerRepaint", NO, new Object[0]);
+    }
+
+    private static void onHmi(Runnable r) throws Exception {
+        Object hmi = field(WIDGET, "hmiService").get(null);
+        Object d = Class.forName("de.audi.atip.hmi.HMIService").getMethod("getEventDispatcher", NO).invoke(hmi, new Object[0]);
+        Object e = Class.forName("de.audi.atip.hmi.event.RunnableEvent")
+                .getConstructor(new Class[] {Class.forName("java.lang.Runnable")}).newInstance(new Object[] {r});
+        Class.forName("de.audi.atip.hmi.event.EventDispatcher")
+                .getMethod("postEvent", new Class[] {Class.forName("de.audi.atip.hmi.event.ATIPEvent")})
+                .invoke(d, new Object[] {e});
+    }
+
+    /* ---------- the file for mmi3d ---------- */
+
+    /**
+     * One record of a fixed size, written in one go, its number first and last,
+     * so that a half-written one is seen:
+     *   MR1 number shown front pressed night entries, then "id usable name"
+     * per visible entry, then END number.
+     */
+    private static void write() {
+        if (out == null) {
+            return;
+        }
+        try {
+            StringBuffer b = new StringBuffer(512);
+            int n = 0;
+            for (int i = 0; i < ids.length && n < MOST; i++) {
+                if ((states[i] & VISIBLE) != 0) {
+                    String s = labels[i] == null || labels[i].equals("no tooltip") ? "" : labels[i];
+                    if (s.length() > 40) {
+                        s = s.substring(0, 40);
+                    }
+                    b.append(ids[i]).append(' ').append((states[i] & ENABLED) != 0 ? 1 : 0).append(' ')
+                            .append(s.replace('\n', ' ').replace('\r', ' ')).append('\n');
+                    n++;
+                }
+            }
+            seq++;
+            StringBuffer h = new StringBuffer(64);
+            h.append("MR1 ").append(seq).append(' ').append(shown).append(' ').append(front).append(' ')
+                    .append(pressed).append(' ').append(night).append(' ').append(n).append('\n');
+            byte[] text = h.append(b.toString()).append("END ").append(seq).append('\n').toString().getBytes("UTF-8");
+            byte[] all = new byte[SIZE];
+            System.arraycopy(text, 0, all, 0, Math.min(text.length, SIZE));
+            out.seek(0L);
+            out.write(all);
+        } catch (Throwable t) {
+            log("could not write", t);
+        }
+    }
+
+    static IEngine3DWizardListener listen(IEngine3DWizardListener l) {
+        return l == null || l instanceof Focus ? l : new Focus(l);
+    }
+
+    /** What the 3D engine answers: which entry is in front after a turn. */
+    private static final class Focus implements IEngine3DWizardListener {
+        private final IEngine3DWizardListener next;
+
+        Focus(IEngine3DWizardListener next) {
+            this.next = next;
+        }
+
+        public void updateFocusedFunction(int id, int session) {
+            try {
+                focus(id);
+            } catch (Throwable ignored) {
+                // the menu comes first
+            }
+            this.next.updateFocusedFunction(id, session);
+        }
+
+        public void functionPressed(int id) {
+            press(true);
+            this.next.functionPressed(id);
+        }
+
+        public void functionReleased(int id) {
+            press(false);
+            this.next.functionReleased(id);
+        }
+    }
+}

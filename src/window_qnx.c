@@ -9,9 +9,15 @@ static EGLDisplay dpy = EGL_NO_DISPLAY; static EGLSurface sur = EGL_NO_SURFACE; 
 static int kd; static void *lib;
 #define FAIL(...) do { snprintf(err, errlen, __VA_ARGS__); return 0; } while (0)
 
+#ifndef EGL_COVERAGE_BUFFERS_NV
+#define EGL_COVERAGE_BUFFERS_NV 0x30E0
+#define EGL_COVERAGE_SAMPLES_NV 0x30E1
+#endif
+/* Smooth edges the chip's own way: it keeps how much of a point is covered, not a colour for each part of it.
+ * The usual way, 4 samples, halved the speed (0.5, 2026-12-29). */
 static EGLint pick(EGLConfig *c, int samples) {
     EGLint n = 0, a[] = { EGL_SURFACE_TYPE, EGL_WINDOW_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 1, EGL_DEPTH_SIZE, 16,
-        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_SAMPLE_BUFFERS, samples ? 1 : 0, EGL_SAMPLES, samples, EGL_NONE };
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, samples ? EGL_COVERAGE_BUFFERS_NV : EGL_SAMPLE_BUFFERS, samples ? 1 : 0, samples ? EGL_COVERAGE_SAMPLES_NV : EGL_SAMPLES, samples, EGL_NONE };
     if (!eglChooseConfig(dpy, a, c, 1, &n)) n = 0;
     return n;
 }
@@ -26,8 +32,10 @@ int window_open(int w, int h, int id, int smooth, int *got, char *err, int errle
     init(0, 0);
     dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (dpy == EGL_NO_DISPLAY || !eglInitialize(dpy, NULL, NULL)) FAIL("no graphics (0x%x)", eglGetError());
-    if (!(smooth && pick(&c, 4)) && !pick(&c, 0)) FAIL("no fitting picture format");
-    eglGetConfigAttrib(dpy, c, EGL_SAMPLES, &s); *got = s;
+    if (!(smooth && (pick(&c, 5) || pick(&c, 2))) && !pick(&c, 0)) FAIL("no fitting picture format");
+    if (!smooth || !eglGetConfigAttrib(dpy, c, EGL_COVERAGE_SAMPLES_NV, &s)) s = 0;
+    eglGetError();
+    *got = s;
     create(dpy, c, w, h, id, &win, &kd);
     if (!win) FAIL("the window was not made");
     sur = eglCreateWindowSurface(dpy, c, win, NULL);

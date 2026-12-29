@@ -7,5 +7,9 @@ typedef struct { const char *title, *line, *left, *right, *engine; } Words;     
 int  scene_init(Car *c, char *err, int errlen);     /* the car's memory may be freed after it */
 void scene_draw(int w, int h, const Anim *a, const Words *t);
 void scene_free(void);
+/* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */
+enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64 };
+extern int scene_parts;
+extern int scene_covers;                            /* the window smooths edges by coverage, which has to be cleared too */
 extern long scene_gpu_bytes;                        /* points, triangles and pictures handed to the graphics chip */
 #endif

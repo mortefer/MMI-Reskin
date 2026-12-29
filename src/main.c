@@ -1,5 +1,6 @@
 /* The whole menu on the centre screen for a minute, turned by itself, to see how fast the unit draws it.
  *
+ *   mmi3d live <width> <height> <smooth edges 0|1> <3D file>     the menu itself, see live.c
  *   mmi3d <width> <height> <smooth edges 0|1> <3D file> [seconds per scene] [seconds of fast turning]
  *
  * It only makes a window and draws in it; run.sh puts that window on the screen
@@ -7,6 +8,7 @@
  *   /tmp/mmi-reskin.ready   from here: the first picture is there
  *   /tmp/mmi-reskin.go      from run.sh: the window is on the screen
  * It ends by itself, on SIGTERM, and if it hangs a second thread ends it. */
+#include "live.h"
 #include "scene.h"
 #include "window.h"
 #include <GLES2/gl2.h>
@@ -40,16 +42,36 @@ static const char *NAME[] = { "Car", "Telephone", "Audi connect", "Android Auto"
 static const float HAND[][3] = { { .6f, 6, .11f }, { 2.f, -4, .10f }, { 3.2f, 1, .1f }, { 4.2f, 5, .09f }, { 5.3f, -8, .13f } };
 static int hand(float a, float b) { int i, k, n = 0; for (i = 0; i < 5; i++) for (k = 0; k < (int)(HAND[i][1] < 0 ? -HAND[i][1] : HAND[i][1]); k++) { float t = HAND[i][0] + k * HAND[i][2]; if (t > a && t <= b) n += HAND[i][1] < 0 ? -1 : 1; } return n; }
 
+/* What each part of a picture costs, in the heaviest scene standing still: all of it, then without one part at a time. */
+static void costs(int w, int h, Anim *a, Words *t) {
+    static const struct { int parts, small; const char *name; } C[] = { { PART_ALL, 0, "all of it" }, { PART_ALL | PART_OLD, 0, "as in 0.5" }, { PART_ALL, 1, "a quarter of the points" }, { 0, 0, "nothing" }, { PART_ALL & ~PART_BACK, 0, "without the background" }, { PART_ALL & ~PART_FLOORCAR, 0, "without the car in the floor" },
+        { PART_ALL & ~PART_BEAMS, 0, "without the beams" }, { PART_ALL & ~PART_FLOOR, 0, "without the floor" }, { PART_ALL & ~PART_CAR, 0, "without the car" }, { PART_ALL & ~PART_FRONT, 0, "without the ring and words" } }; unsigned i;
+    anim_to(a, 1); for (i = 0; i < 720; i++) anim_step(a, 1 / 240.f);
+    window_interval(0);
+    for (i = 0; i < sizeof C / sizeof *C && !stopping; i++) { int n = 0, k; double b, e; clock_t c;
+        scene_parts = C[i].parts; t->line = C[i].name;
+        for (k = 0; k < 3; k++) { scene_draw(C[i].small ? w / 2 : w, C[i].small ? h / 2 : h, a, t); window_swap(); }
+        glFinish(); b = e = now(); c = clock();
+        while (!stopping && e - b < .9) { scene_draw(C[i].small ? w / 2 : w, C[i].small ? h / 2 : h, a, t); window_swap(); n++; e = now(); }
+        glFinish(); e = now(); if (n) printf("cost %s: %.1f ms, processor %.1f ms\n", C[i].name, (e - b) * 1000 / n, (double)(clock() - c) * 1000 / CLOCKS_PER_SEC / n);
+        fflush(stdout); }
+    scene_parts = PART_ALL;
+}
+
 int main(int argc, char **argv) {
-    static Car car; static Anim an; Words tx = { "MMI", "starting", "3D test", NULL, "V6 TDI" }; static int limit; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 4, turn = 7; pthread_t th; double t0; long low, f;
+    static Car car; static Anim an; Words tx = { "MMI", "starting", "3D test", NULL, "V6 TDI" }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
+    if (argc == 6 && !strcmp(argv[1], "live")) {
+        w = atoi(argv[2]); h = atoi(argv[3]);
+        if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
+        return live(w, h, atoi(argv[4]), argv[5]); }
     if (argc < 5) { fprintf(stderr, "mmi3d <width> <height> <smooth 0|1> <3D file> [s s]\n"); return 2; }
     w = atoi(argv[1]); h = atoi(argv[2]); smooth = atoi(argv[3]);
     if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
     if (argc > 5) each = atof(argv[5]);
     if (argc > 6) turn = atof(argv[6]);
-    if (!(each >= .5f && each <= 6)) each = 4;
-    if (!(turn >= .5f && turn <= 10)) turn = 7;
-    limit = (int)(each * N + turn * 2) + 30; if (limit > 85) limit = 85;
+    if (!(each >= .5f && each <= 6)) each = 3;
+    if (!(turn >= .5f && turn <= 10)) turn = 6;
+    limit = (int)(each * N + turn * 2) + 42; if (limit > 85) limit = 85;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
     unlink(TMP ".ready");
     if (pthread_create(&th, NULL, guard, &limit)) { printf("ERROR: no guard, not starting\n"); return 1; }
@@ -60,7 +82,7 @@ int main(int argc, char **argv) {
     printf("car read in %.2f s\n", now() - t0); say("car read");
     if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); kzb_free(&car); return 6; }
     printf("graphics: %s, %s\nwindow %d x %d, smooth edges %s\n", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION), w, h, got ? "on" : smooth ? "NOT AVAILABLE" : "off");
-    t0 = now(); i = scene_init(&car, err, sizeof err); kzb_free(&car);
+    t0 = now(); scene_covers = COVERS(got); i = scene_init(&car, err, sizeof err); kzb_free(&car);
     if (!i) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
     printf("prepared in %.2f s, %.1f MB on the graphics chip\n", now() - t0, scene_gpu_bytes / 1048576.);
     anim_init(&an, RING, N, 0); scene_draw(w, h, &an, &tx); glFinish(); window_swap(); say("ready");
@@ -70,9 +92,9 @@ int main(int argc, char **argv) {
     tx.right = right;
     /* each scene by itself as fast as it goes, then fast turning: as fast as it goes, and in step with the screen */
     for (i = 0; i < N + 2 && !stopping; i++) {
-        int fast = i >= N, pace = i == N + 1; float secs = fast ? turn : each, skip = fast ? 0 : each * .3f; double begin, last, mark, t; double worst = 0, from; long n = 0, nm = 0; static float free_fps;
+        int fast = i >= N, pace = i == N + 1; float secs = fast ? turn : each, skip = fast ? 0 : each * .3f; double begin, last, mark, t; double worst = 0, from; long n = 0, nm = 0, all; static float free_fps;
         if (fast) { anim_to(&an, 0); } else { anim_to(&an, i); snprintf(line, sizeof line, "%d of %d", i + 1, N); }
-        window_interval(pace); begin = last = mark = from = now();
+        window_interval(pace); begin = last = mark = from = now(); cpu = clock(); all = 0;
         while (!stopping && (t = now()) - begin < secs) {
             if (fast) { int c = hand((float)(last - begin), (float)(t - begin)); if (c) anim_turn(&an, c); snprintf(line, sizeof line, pace ? "fast turning, in step with the screen" : "fast turning"); }
             anim_step(&an, (float)(t - last)); tx.title = NAME[anim_front(&an)]; tx.line = line;
@@ -82,17 +104,20 @@ int main(int argc, char **argv) {
                 f = window_free_kb(); if (f >= 0) { if (f < low) low = f; if (f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); stopping = 1; rc = 4; } } }
             scene_draw(w, h, &an, &tx);
             if (!window_swap()) { printf("ERROR: a picture was refused\n"); stopping = 1; rc = 6; }
-            n++; nm++;
+            n++; nm++; all++;
         }
         t = now(); { float fps = t > from ? n / (t - from) : 0;
             if (pace) printf("%d Fast turning: fastest %.1f fps, in step with the screen %.1f fps, worst wait %.0f ms\n", N + 1, free_fps, fps, worst * 1000);
             else if (fast) free_fps = fps;
-            else printf("%d %s: fastest %.1f fps, longest picture %.0f ms\n", i + 1, NAME[i], fps, worst * 1000); }
+            else printf("%d %s: fastest %.1f fps, longest picture %.0f ms, processor %.0f ms\n", i + 1, NAME[i], fps, worst * 1000, all ? (double)(clock() - cpu) * 1000 / CLOCKS_PER_SEC / all : 0); }
         while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
         fflush(stdout);
     }
+    if (!stopping) costs(w, h, &an, &tx);
+    while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
     printf("least free memory %.1f MB\n", low / 1024.);
-    printf(stopping && !rc ? "STOPPED\n" : rc ? "FAILED\n" : "DONE\n"); fflush(stdout);
     scene_free(); window_close(); say("closed"); unlink(TMP ".ready");
+    /* Last: the phone app reads the end of the result. */
+    printf(stopping && !rc ? "STOPPED\n" : rc ? "FAILED\n" : "DONE\n"); fflush(stdout);
     return rc;
 }

@@ -16,6 +16,10 @@ def put(font, ch, key):
 reg, bold = ImageFont.truetype(sys.argv[1], 19), ImageFont.truetype(sys.argv[2], 34)
 for f, base in ((reg, 0), (bold, 128)):
     for c in range(32, 127): put(f, chr(c), base + c)
+# The big letters outside English: the menu's names come in the car's language (Latin and Cyrillic).
+have = TTFont(sys.argv[2]).getBestCmap()
+for c in [*range(160, 0x180), *range(0x218, 0x21C), *range(0x400, 0x460), 0x490, 0x491]:
+    if c in have: put(bold, chr(c), 1000 + c)
 # The icons, by their names in the font; scene.c counts them in this order (0xe32c: smartphone).
 ICONS = 'directions_car call public 0xe32c navigation music_note radio graphic_eq info turn_left turn_right home'.split()
 names = {}
