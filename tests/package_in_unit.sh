@@ -101,7 +101,7 @@ trouble)
     echo hang > /tmp/dmdt_how; go; ok "screen tool hangs: not started" "no 0" "`[ -f /tmp/args ] && echo yes || echo no` `left`"
     ;;
 ssh)
-    inst; shown; ok "stop while it runs" MMIRESKIN_STOPPED "`sh $D/stop.sh`"; ok "picture back" 76 "`cat /tmp/ctx`"; over; ok "still back, nothing left" "76 0 0" "`cat /tmp/ctx` `left` `programs`"
+    inst; shown; ok "stop while it runs" MMIRESKIN_STOPPED "`sh $D/stop.sh`"; ok "picture back" 76 "`cat /tmp/ctx`"; over; ok "still back, nothing left" "76 0 0" "`cat /tmp/ctx` `left` `programs`"; ok "it was asked, not killed" STOPPED "`sh $D/result.sh | tail -1`"
     echo hang > /tmp/how; shown; ok "stop a hanging one" MMIRESKIN_STOPPED "`sh $D/stop.sh`"; over; ok "picture back" "76 0" "`cat /tmp/ctx` `programs`"
     shown; ok "uninstall over SSH while it hangs" MMIRESKIN_REMOVED "`sh $D/uninstall.sh | tail -1`"; ok "picture back" 76 "`cat /tmp/ctx`"
     N=0; while [ $N -lt 60 ]; do sleep 1; N=`expr $N + 1`; done; same "after it"; ok "nothing left in /tmp" 0 "`ls /tmp | grep -c '^mmi-reskin'`"

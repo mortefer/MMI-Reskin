@@ -2,6 +2,9 @@
 # Takes MMI-Reskin off the unit. Over SSH: sh /mnt/app/mmi-reskin/uninstall.sh
 # All in one block: the shell has read it whole before the file itself goes.
 # It needs none of the other files, so it also clears away a broken copy.
+# It goes on from a copy in /tmp: while its own file is open on /mnt/app, that
+# cannot be made read-only again.
+if [ "$1" != away ] && cp "$0" /tmp/mmi-reskin.uninstall 2>/dev/null; then exec sh /tmp/mmi-reskin.uninstall away; fi
 {
     PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
     export PATH

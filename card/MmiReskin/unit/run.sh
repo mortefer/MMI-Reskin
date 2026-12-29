@@ -35,8 +35,12 @@ run_test() {
     if [ ! -f $KZB ]; then KZB=/mnt/app/eso/content.kzb; fi
 
     rm -f $T.go $T.ready $T.out
-    LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib IPL_CONFIG_DIR=/etc/eso/production \
-        $DIR/mmi3d $SIZE $SMOOTH $KZB < /dev/null > $T.out 2>&1 &
+    (
+        trap - 2 15     # it can be ended, unlike this script
+        LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib; IPL_CONFIG_DIR=/etc/eso/production
+        export LD_LIBRARY_PATH IPL_CONFIG_DIR
+        exec $DIR/mmi3d $SIZE $SMOOTH $KZB
+    ) < /dev/null > $T.out 2>&1 &
     PROG=$!
     echo $PROG > $T.pid
     N=0
