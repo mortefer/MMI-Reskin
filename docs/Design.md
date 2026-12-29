@@ -148,7 +148,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.11 | switches at the right moment | still the stock menu; by hand our picture is there |
 | 0.12 | finds the ring; from the start, no stock menu first; clear of the clock bar | replaced by 0.13 |
 | 0.13 | the dark limit no longer trusts the clock; three tries at the start | not sent |
-| 0.14 | unknown entries zoom to the grille; icons fade outwards | replaced by 0.15 |
+| 0.14 | unknown entries zoom to the grille; icons fade outwards | **works in the car by itself**; the stock menu seen briefly first |
 | 0.15 | in place before the interface's first screen: the stock menu is not drawn once; started again when it dies while shown | not tried |
 
 ## Pictures (outside this repo)
@@ -221,7 +221,14 @@ bar over our title: it covers 432 and below, the ring and the words moved up by 
 Our Java writes what it does to `/tmp/mmi-reskin.java.log` (milliseconds since the interface started us), and
 `.menu.log` says how long the unit had been on at each step: started, empty stage, first shown, car there.
 
-### From the start (since 0.12, not tried in a car yet)
+### From the start (since 0.12, works in the car since 0.14)
+
+0.14 in the user's car, 2026-12-29 20:58, seconds since the unit was on: interface starts our code about 7.6, `mmi3d`
+starts 10.7, window ready 14.6, menu noticed open about 15, first shown 15.7 (empty stage), car there 16.6. Dark for
+0.45 s. 316 pictures in 14.2 s and 130 in 6.9 s (22 and 19 fps), longest 454 ms while loading, then 150 ms. 1.5 GB free.
+Afterwards "screen 0" is right: a flat screen such as radio was open. Trial passed (`GOOD`).
+To do: `date` is not found that early (harmless, two error lines in the log); 3 s pass between our Java and `mmi3d`,
+perhaps `menu.sh` waiting 2 s for the screen size: look again every 0.2 s, and the car may be there before the menu is.
 
 The user wants the stock menu replaced, not seen first. The main menu opens by itself when the car starts, so:
 - the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
