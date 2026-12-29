@@ -222,9 +222,43 @@ static void order(uint16_t *ix, int n, int nv) {
 }
 /* Joins corners: those that are the same (cell 0), or all within one cell that face the same way, which makes a
  * simpler shape. Triangles that lose their area go. Adds the shape to the chip, gives how many indices. */
+/* A shape is drawn in blocks of about 80 cm: those off the screen are left out. In the close-ups that is up to two
+ * thirds of the car. */
+typedef struct { GLuint ib; int first, count; float lo[3], hi[3]; } Block;
+static Block block[1200]; static int nblock; static M4 view_;
+static void blocks(uint16_t *ix, int n, const Vtx *v, int nv) {
+    enum { SIDE = 64 }; int at[SIDE + 1] = { 0 }, i, j, k; uint16_t *t = malloc((n + 1) * sizeof *t); uint8_t *b = malloc(n / 3 + 1);
+    if (!t || !b || nblock + SIDE > (int)(sizeof block / sizeof *block)) { free(t); free(b); order(ix, n, nv); return; }   /* then it is drawn whole */
+    for (i = 0; i < n / 3; i++) { float m[3]; const uint16_t *q = ix + i * 3; for (j = 0; j < 3; j++) m[j] = (v[q[0]].p[j] + v[q[1]].p[j] + v[q[2]].p[j]) / 3; b[i] = (uint8_t)(((int)floorf((m[0] + 4) / .8f) & 15) * 4 + (m[1] > .8f) * 2 + (m[2] > 0)); at[b[i] + 1]++; }
+    for (i = 0; i < SIDE; i++) at[i + 1] += at[i];
+    { int to[SIDE]; memcpy(to, at, sizeof to); for (i = 0; i < n / 3; i++) memcpy(t + to[b[i]]++ * 3, ix + i * 3, 3 * sizeof *t); }
+    memcpy(ix, t, n / 3 * 3 * sizeof *ix); free(t); free(b);
+    for (i = 0; i < SIDE; i++) if (at[i + 1] > at[i]) { Block *o = &block[nblock++]; o->ib = 0; o->first = at[i] * 3; o->count = (at[i + 1] - at[i]) * 3; order(ix + o->first, o->count, nv);
+        for (k = 0; k < 3; k++) { o->lo[k] = 1e9f; o->hi[k] = -1e9f; for (j = 0; j < o->count; j++) { float x = v[ix[o->first + j]].p[k]; if (x < o->lo[k]) o->lo[k] = x; if (x > o->hi[k]) o->hi[k] = x; } } }
+}
+/* Is the box beyond one side of the picture with all its corners? */
+static int outside(const M4 *m, const Block *b) {
+    int c, k, o[6] = { 0 };
+    for (c = 0; c < 8; c++) { float x = c & 1 ? b->hi[0] : b->lo[0], y = c & 2 ? b->hi[1] : b->lo[1], z = c & 4 ? b->hi[2] : b->lo[2], q[4];
+        for (k = 0; k < 4; k++) q[k] = m->m[k] * x + m->m[4 + k] * y + m->m[8 + k] * z + m->m[12 + k];
+        for (k = 0; k < 3; k++) { o[k * 2] += q[k] < -q[3]; o[k * 2 + 1] += q[k] > q[3]; } }
+    for (k = 0; k < 6; k++) if (o[k] == 8) return 1;
+    return 0;
+}
+static void solid(GLuint ib, int count, M4 h) {
+    int i = 0, a = 0, n = 0; M4 m; glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ib);
+    if (!(scene_parts & (PART_OLD | PART_WHOLE))) while (i < nblock && block[i].ib != ib) i++; else i = nblock;
+    if (i == nblock) { glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_SHORT, (void *)0); return; }
+    m = mul(view_, h);
+    for (;; i++) {                      /* neighbours go in one call */
+        int more = i < nblock && block[i].ib == ib, in = more && !outside(&m, &block[i]);
+        if (in) { if (!n) a = block[i].first; n += block[i].count; }
+        else if (n) { glDrawElements(GL_TRIANGLES, n, GL_UNSIGNED_SHORT, (void *)(long)(a * 2)); n = 0; }
+        if (!more) break; }
+}
 static int weld(const Vtx *v, const uint16_t *ix, int n, float cell, GLuint *vb, GLuint *ib) {
     typedef struct { int c[4]; int used; float p[3], m[3], u[2]; int k; } Cell;
-    int cap = 1024, i, j, nc = 0, no = 0; int *tab; Cell *c; uint16_t *out; Vtx *o;
+    int cap = 1024, i, j, nc = 0, no = 0, b0; int *tab; Cell *c; uint16_t *out; Vtx *o;
     while (cap < n * 2) cap *= 2;
     tab = malloc(cap * sizeof *tab); c = malloc((n + 1) * sizeof *c); out = malloc((n + 1) * sizeof *out); if (!tab || !c || !out) { free(tab); free(c); free(out); oom = 1; return 0; }
     memset(tab, -1, cap * sizeof *tab);
@@ -238,10 +272,12 @@ static int weld(const Vtx *v, const uint16_t *ix, int n, float cell, GLuint *vb,
             if (cell > 0 || !c[x].k) { for (int y = 0; y < 3; y++) { c[x].p[y] += q->p[y]; c[x].m[y] += q->n[y]; } c[x].k++; } t[j] = x; }
         if (t[0] != t[1] && t[1] != t[2] && t[0] != t[2] && nc < 65536) for (j = 0; j < 3; j++) out[no++] = (uint16_t)t[j]; }
     if (nc >= 65536) nc = no = 0;
-    order(out, no, nc); scene_corners += nc;
+    scene_corners += nc; b0 = nblock;
     if ((o = calloc(nc + 1, sizeof *o))) {
         for (i = 0; i < nc; i++) { V3 q = norm(v3(c[i].m[0], c[i].m[1], c[i].m[2])); for (j = 0; j < 3; j++) o[i].p[j] = c[i].p[j] / c[i].k; o[i].n[0] = (int8_t)(q.x * 127); o[i].n[1] = (int8_t)(q.y * 127); o[i].n[2] = (int8_t)(q.z * 127); o[i].u[0] = c[i].u[0]; o[i].u[1] = c[i].u[1]; }
+        blocks(out, no, o, nc);
         *vb = vbo(GL_ARRAY_BUFFER, o, (long)nc * sizeof *o); *ib = vbo(GL_ELEMENT_ARRAY_BUFFER, out, (long)no * 2);
+        while (b0 < nblock) block[b0++].ib = *ib;
     } else oom = 1;
     free(tab); free(c); free(out); free(o); return no;
 }
@@ -332,7 +368,7 @@ static int programs(char *err, int n) {
 }
 int scene_init(Car *c, char *err, int errlen) {
     int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG], s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
-    memset(e, 0, sizeof e); memset(s, 0, sizeof s); oom = 0; nit = nbuf = nhub = 0; scene_gpu_bytes = 0; scene_corners = 0;
+    memset(e, 0, sizeof e); memset(s, 0, sizeof s); oom = 0; nit = nbuf = nhub = nblock = 0; scene_gpu_bytes = 0; scene_corners = 0;
     if (!programs(err, errlen)) return 0;
     for (i = 0; i < c->nm; i++) {
         Mesh *m = &c->m[i]; int wheel = 0;
@@ -401,10 +437,10 @@ static void car(M4 M, float op, float see, float win, float wheel, int pass, int
         sides(pass == 2 ? hole : op > .001f || (pass == 1 && hole));    /* with the bonnet open one sees behind things */
         h = M; if (it[i].wheel) { V3 q = hub[it[i].wheel]; h = mul(M, mul(move(q.x, q.y, 0), mul(rotZ(wheel), move(-q.x, -q.y, 0)))); }
         glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(o->vb); memcpy(c, it[i].col, 16); if (it[i].fade == 1) c[3] *= see; if (pass == 2 && c[3] > .3f * see) c[3] *= win; mat(c, it[i].k);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, o->ib); glDrawElements(GL_TRIANGLES, o->count, GL_UNSIGNED_SHORT, (void *)(long)(o->first * 2)); }
+        solid(o->ib, o->count, h); }
     if (pass == 1) {
         sides(hole || op > .001f); h = bonnet(M, op); memcpy(c, PAINT, 16); c[3] = see;
-        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(vBon); mat(c, PAINTK); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, iBon); glDrawElements(GL_TRIANGLES, cBon, GL_UNSIGNED_SHORT, (void *)0); }
+        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(vBon); mat(c, PAINTK); solid(iBon, cBon, h); }
     sides(1);
     if (pass == 0 && op > .001f) { glUniformMatrix4fv(cur->m, 1, GL_FALSE, M.m); for (i = 0; i < NENG; i++) if (cEng[i]) { attribs(vEng[i]); mat(kE[i], kE[i] + 4); glDrawArrays(GL_TRIANGLES, 0, cEng[i]); } }
 }
@@ -412,7 +448,7 @@ static void floorcar(M4 M, float op, float wheel) {
     int i; for (i = 0; i < nlow; i++) { const Item *l = &low[i]; M4 h = l->fade == 2 ? bonnet(M, op) : M; if (!l->count) continue;
         sides(l->fade == 2 && op > .001f);
         if (l->wheel) { V3 q = hub[l->wheel]; h = mul(M, mul(move(q.x, q.y, 0), mul(rotZ(wheel), move(-q.x, -q.y, 0)))); }
-        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(l->vb); mat(l->col, l->k); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, l->ib); glDrawElements(GL_TRIANGLES, l->count, GL_UNSIGNED_SHORT, (void *)0); }
+        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(l->vb); mat(l->col, l->k); solid(l->ib, l->count, h); }
     sides(1);
 }
 static void flat(Prog *p, M4 m, float r, float g, float b, float a) { glUseProgram(p->p); glUniformMatrix4fv(p->m, 1, GL_FALSE, m.m); glUniform4f(p->col, r, g, b, a); }
@@ -560,7 +596,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
         if (in > s) { s = in; lp = v3(-.35f, 1.62f, CZ); c = cold; e = .55f; }
         for (i = 0; i < 3; i++) L[i] = c[i] * s * e;
         dark = s < .002f; lp = at(&body, lp); e = 1 + 1.6f * beat(t, 6.5f, 6) * K[K_MEDIA];
-#define USE(q) (cur = &(q), glUseProgram(cur->p), glUniformMatrix4fv(cur->vp, 1, GL_FALSE, vp.m), glUniform3f(cur->eye, eye.x, eye.y, eye.z), glUniform3f(cur->rim, (C[0] * .65f + .35f) * 1.6f * e, (C[1] * .65f + .35f) * 1.6f * e, (C[2] * .65f + .35f) * 1.6f * e), glUniform1i(cur->tex, 0), glBindTexture(GL_TEXTURE_2D, tCar))
+#define USE(q) (cur = &(q), view_ = vp, glUseProgram(cur->p), glUniformMatrix4fv(cur->vp, 1, GL_FALSE, vp.m), glUniform3f(cur->eye, eye.x, eye.y, eye.z), glUniform3f(cur->rim, (C[0] * .65f + .35f) * 1.6f * e, (C[1] * .65f + .35f) * 1.6f * e, (C[2] * .65f + .35f) * 1.6f * e), glUniform1i(cur->tex, 0), glBindTexture(GL_TEXTURE_2D, tCar))
 #define CAR() do { if ((scene_parts & PART_OLD) || !pFast.p) USE(pCar); else { if (dark && pDay.p) USE(pDay); else USE(pFast); glUniform1i(cur->lamps, 1); } glUniform3f(cur->lp, lp.x, lp.y, lp.z); glUniform3f(cur->lc, L[0], L[1], L[2]); } while (0)
     if (z3 < .7f && scene_parts & PART_FLOORCAR) {     /* the car in the floor */
         if (scene_parts & PART_OLD) { CAR(); car(mir, op, 1, 1, a->wheel, 0, 1, 1); car(mir, op, 1, 1, a->wheel, 1, 1, 1); }

@@ -13,6 +13,7 @@ start "installs, runs, stops, removes" tests/package.sh
 start "every library is found in the unit" python3 tests/libs.py "$F/unit"
 start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
 start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
+start "the same picture as before" tests/same.sh "$F/content.kzb" "$T/same"
 start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
 start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"

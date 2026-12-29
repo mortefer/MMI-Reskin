@@ -156,6 +156,19 @@ scripts, `firmware/` Audi's files for the tests. Never share those last two.
 - 0.7: the file has 84,211 corners for the car but only 30,673 different ones. `weld()` joins them, `order()` puts the
   triangles so that the chip can use a corner again, and the lamp is left out where no scene has it on. Sent
   2026-12-29, waits for its result.
+- 0.8: what is off the screen is left out (the user's question). Whole parts would not do, the body is one of them and
+  always partly in view, so every shape is cut in blocks of 80 cm. Left out: Radio 62 % of the triangles, Android Auto
+  42, Telephone 34, the other scenes 0-3. `tests/same.sh` proves that it never shows.
+- 0.8: icons a quarter bigger (1.5 times was too big for the user).
+
+### Turning the menu on (0.8, not tried in a car yet)
+
+`menu_on.sh` adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the
+jar is loaded. Without our folder, or with a broken `boot.sh`, the interface starts as it always did. The first start is
+a trial: `boot.sh` takes `TRY` away before it says yes, `menu.sh` writes `GOOD` when the interface has run for a minute.
+No `GOOD`: the next start is the stock one, by itself. Installing a new version starts a new trial.
+The stock menu comes back about a second after our program stops answering, at once when it ends.
+To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has more to do than in the speed test.
 - The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
 - The app called 0.5's good result failed: it wanted DONE as the last line. The program now ends with it.
 

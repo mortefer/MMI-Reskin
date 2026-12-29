@@ -97,6 +97,9 @@ menu is turned on.
     tests/all.sh                                # every check below at once, about a minute
     gcc tests/anim_check.c src/anim.c -lm       # the menu's movement by itself
     tests/draw.sh <content.kzb> <folder>        # the same program on a computer: pictures, memory, leaks
+    tests/same.sh <content.kzb> <folder>        # every scene against how 0.5 drew it
+    tests/live.sh <content.kzb> <folder>        # the menu that follows the knob, told by files what to show
+    tests/menu.sh <HMI jar>                     # our Java inside the stock menu's own classes
     tests/memory.sh <content.kzb>               # memory over a run of the real length
     tests/libs.py <unit's files>                # does the program find every library in the unit
     tests/shaders.sh <folder>                   # every shader, with the unit's own compiler

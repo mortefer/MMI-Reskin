@@ -44,7 +44,7 @@ static int hand(float a, float b) { int i, k, n = 0; for (i = 0; i < 5; i++) for
 
 /* What each part of a picture costs, in the heaviest scene standing still: all of it, then without one part at a time. */
 static void costs(int w, int h, Anim *a, Words *t) {
-    static const struct { int parts, small; const char *name; } C[] = { { PART_ALL, 0, "all of it" }, { PART_ALL | PART_OLD, 0, "as in 0.5" }, { PART_ALL, 1, "a quarter of the points" }, { 0, 0, "nothing" }, { PART_ALL & ~PART_BACK, 0, "without the background" }, { PART_ALL & ~PART_FLOORCAR, 0, "without the car in the floor" },
+    static const struct { int parts, small; const char *name; } C[] = { { PART_ALL, 0, "all of it" }, { PART_ALL | PART_OLD, 0, "as in 0.5" }, { PART_ALL | PART_WHOLE, 0, "with what is off the screen" }, { PART_ALL, 1, "a quarter of the points" }, { 0, 0, "nothing" }, { PART_ALL & ~PART_BACK, 0, "without the background" }, { PART_ALL & ~PART_FLOORCAR, 0, "without the car in the floor" },
         { PART_ALL & ~PART_BEAMS, 0, "without the beams" }, { PART_ALL & ~PART_FLOOR, 0, "without the floor" }, { PART_ALL & ~PART_CAR, 0, "without the car" }, { PART_ALL & ~PART_FRONT, 0, "without the ring and words" } }; unsigned i;
     anim_to(a, 1); for (i = 0; i < 720; i++) anim_step(a, 1 / 240.f);
     window_interval(0);
