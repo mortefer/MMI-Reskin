@@ -26,7 +26,7 @@ import java.util.List;
  *
  * After the unit's start the menu may be open before we or mmi3d are ready: we
  * read its entries from the menu itself then. Until mmi3d is there the menu has
- * nothing behind it (DARK) instead of the stock 3D, for WAIT ms at the most and
+ * nothing behind it (DARK) instead of the stock 3D, for about WAIT ms at the most and
  * only while menu.sh runs. After that it is the stock menu.
  *
  * Off: no file ON, or a card in with a file MmiReskin/OFF.
@@ -51,7 +51,7 @@ public final class Menu implements Runnable {
 
     private static volatile boolean alive;
     private static volatile boolean coming;            /* mmi3d is on its way */
-    private static final long WAIT = Long.getLong("mmireskin.dark", 15000L).longValue();
+    private static final long WAIT = Long.getLong("mmireskin.dark", 40000L).longValue();
     private static volatile int opened;                 /* looks until the second try */
     private static final int GONE = 7;                  /* looks, 150 ms apart */
     private static int view = -1;                       /* the screen the 3D engine is on; HMI thread */
@@ -87,8 +87,8 @@ public final class Menu implements Runnable {
             } else if (this.job == 1) {
                 stock();
                 repaint();
-            } else if (this.job == 4) {
-                takeOver();
+            } else if (this.job >= 4) {
+                takeOver(this.job == 4);                /* 5: the menu is about to be drawn anyway */
             } else if ((alive || coming) && view == MAIN_MENU) {
                 ours();
                 if (this.job == 3) {
@@ -151,14 +151,21 @@ public final class Menu implements Runnable {
         out = new RandomAccessFile(TMP.concat(".menu"), "rw");
         write();
         Process script = null;
+        Field wizard = field(VIEW3D.concat("HMITerminalImplMIBHigh3D"), "wizard3d");
+        Field first = field(VIEW3D.concat("HMITerminalImplMIBHigh3D"), "engine3d");
+        Field engine = field(VIEW3D.concat("ScreenWidget3D"), "engine3D");
+        coming = new File(DIR.concat("/menu.sh")).exists();
+        /* The interface makes its 3D engine as it starts, long before its first screen. In our place by then, the
+         * stock menu is not even drawn once. */
+        if (engine.get(null) == null && first.get(null) != null) {
+            engine.set(null, new Engine((IEngine3D) first.get(null)));
+            log("in place before the first screen");
+        }
         if (new File(DIR.concat("/menu.sh")).exists()) {
             script = Runtime.getRuntime().exec(new String[] {"/bin/sh", DIR.concat("/menu.sh")});
-            coming = true;
         }
         long looks = WAIT / 150L;                       /* not by the clock: the unit sets it while it starts */
         boolean hooked = false;
-        Field wizard = field(VIEW3D.concat("HMITerminalImplMIBHigh3D"), "wizard3d");
-        Field engine = field(VIEW3D.concat("ScreenWidget3D"), "engine3D");
         String last = "";
         int same = 0;
         for (;;) {
@@ -179,12 +186,20 @@ public final class Menu implements Runnable {
             }
             String now = read(TMP.concat(".alive"));
             /* The file goes when the program ends. One that only stopped counting gets a second: the unit may be busy. */
+            if (now.length() == 0 && alive && new File(TMP.concat(".alive")).exists()) {
+                now = last;                             /* read in the middle of a write */
+            }
             same = now.length() == 0 || last.length() == 0 ? GONE : now.equals(last) ? same + 1 : 0;
             last = now;
             boolean ok = same < GONE && !cardSaysOff(), news = ok && !alive;
             if (ok != alive) {
                 alive = ok;
-                log(ok ? "the program is there" : "the program is gone, stock menu");
+                log(ok ? "the program is there" : "the program is gone");
+                if (!ok && runs(script)) {              /* menu.sh starts it again */
+                    coming = true;
+                    looks = WAIT / 150L;
+                    onHmi(new Menu(4));
+                }
                 if (ok) {
                     Thread.currentThread().setPriority(Thread.MIN_PRIORITY + 1);
                 }
@@ -212,6 +227,9 @@ public final class Menu implements Runnable {
     }
 
     private static boolean runs(Process p) {
+        if (p == null) {
+            return false;
+        }
         try {
             p.exitValue();
             return false;
@@ -266,6 +284,14 @@ public final class Menu implements Runnable {
         }
         synchronized (LOCK) {
             pressed = 0;
+        }
+        if (alive || coming) {
+            /* The ring may still talk past us, the first time: read it as soon as the menu is there, before it is drawn. */
+            try {
+                onHmi(new Menu(5));
+            } catch (Throwable t) {
+                log("could not look at the menu", t);
+            }
         }
     }
 
@@ -386,12 +412,12 @@ public final class Menu implements Runnable {
     }
 
     /** A menu that opened before we listened, or before the program was there. */
-    private static void takeOver() throws Exception {
+    private static void takeOver(boolean draw) throws Exception {
         Object s = screen();
         if (!isMainMenu(s)) {
             return;
         }
-        if (view != MAIN_MENU) {
+        if (view != MAIN_MENU || shown == 0) {
             Object w = ring(s);
             if (w == null) {
                 throw new IllegalStateException("no ring in the menu");
@@ -410,7 +436,7 @@ public final class Menu implements Runnable {
                 String t = (String) call(b[i], "getText", NO, new Object[0]);
                 label[n++] = t == null ? "" : t.trim();
             }
-            enter(MAIN_MENU);
+            view = MAIN_MENU;
             synchronized (LOCK) {
                 ids = new int[n];
                 states = new int[n];
@@ -422,12 +448,14 @@ public final class Menu implements Runnable {
                 shown = 1;
                 write();
             }
-            log("the menu was open already");
+            log("read the menu's entries");
         }
         if (alive || coming) {
             ours();
-            repaint();
-            said();
+            if (draw) {
+                repaint();
+                said();
+            }
         }
     }
 

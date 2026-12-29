@@ -148,7 +148,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.11 | switches at the right moment | still the stock menu; by hand our picture is there |
 | 0.12 | finds the ring; from the start, no stock menu first; clear of the clock bar | replaced by 0.13 |
 | 0.13 | the dark limit no longer trusts the clock; three tries at the start | not sent |
-| 0.14 | unknown entries zoom to the grille; icons fade outwards | not tried |
+| 0.14 | unknown entries zoom to the grille; icons fade outwards | replaced by 0.15 |
+| 0.15 | in place before the interface's first screen: the stock menu is not drawn once; started again when it dies while shown | not tried |
 
 ## Pictures (outside this repo)
 
@@ -226,9 +227,12 @@ The user wants the stock menu replaced, not seen first. The main menu opens by i
 - the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
 - a menu that is open already is taken over: its entries are read from the menu's own buttons;
 - until our stage is there the menu has setup 0 (its window alone, nothing behind it) and no labels: dark, not stock.
-  For 100 looks (15 s; not by the clock, the unit sets it while it starts) and only while `menu.sh` runs; then the stock menu, until ours is there after all.
-- `menu.sh` tries three times when the program ends or hangs before its first picture: early on something may be missing.
-The very first moments may still show the stock menu: its engine is there before we can step in.
+  Our `Engine` is in `ScreenWidget3D.engine3D` before the first screen (since 0.15): the interface makes its engine as it
+  starts (`-Dshow3D=true`), and that call is what starts our code, long before any screen opens.
+  For 266 looks (40 s; not by the clock, the unit sets it while it starts) and only while `menu.sh` runs; then the stock menu, until ours is there after all.
+- `menu.sh` tries three times when the program ends or hangs, before its first picture or later: early on something may be missing.
+The stock menu is left for one case only: our program cannot run at all (three tries, or 40 s without a picture).
+`tests/menu.sh` replays this start with Audi's classes, with our program early and late: 99 or 0, never 24.
 
 ### Turning the menu on (since 0.8)
 

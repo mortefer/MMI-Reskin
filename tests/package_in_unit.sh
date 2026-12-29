@@ -149,6 +149,9 @@ menu)
     for h in once stuck; do
         echo $h > /tmp/how; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 600 ]; do sleep 1; N=`expr $N + 1`; done; ok "$h: the second try runs" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"; sh $D/stop.sh > /dev/null; sleep 1; ok "$h: stopped" 0 "`programs`"
     done
+    echo dies > /tmp/how; rm -f $T.menu.log; sh $D/menu.sh & N=0; while [ "`grep -c 'the menu is ready' $T.menu.log 2>/dev/null`" != 2 ] && [ $N -lt 40 ]; do sleep 0.5; N=`expr $N + 1`; done
+    sleep 2; ok "it dies while shown: started again" "1 1 1" "`grep -c 'program returned 11' $T.menu.log` `programs` `ls $T.alive | wc -l | awk '{ print $1 }'`"
+    sh $D/menu_off.sh > /dev/null; wait; ok "and turned off after that: nothing left" "0 0" "`programs` `ls /tmp | grep -c '^mmi-reskin.*\(alive\|pid\|keep\)'`"; echo ok > /tmp/how; sh $D/menu_on.sh > /dev/null
     # Turned off at any moment of the tries: nothing may come up afterwards.
     M=0; B=0; while [ $M -lt 24 ]; do
         echo crash > /tmp/how; rm -f $T.menu.log; sh $D/menu.sh & N=0; while [ ! -f $T.keep ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done

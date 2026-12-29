@@ -25,7 +25,7 @@ if [ -z "$SIZE" ]; then echo "ERROR: no screen size, the stock menu stays"; rm -
 KZB=/eso/content.kzb
 if [ ! -f $KZB ]; then KZB=/mnt/app/eso/content.kzb; fi
 echo 24 > $T.before
-# So early in the unit's start something may not be there yet: three tries, as long as our window never came.
+# So early in the unit's start something may not be there yet: three tries.
 TRIES=0
 : > $T.keep
 while :; do
@@ -49,8 +49,14 @@ while :; do
         : > $T.go
         echo "the menu is ready `date`"
         wait $PROG
-        echo "program returned $?"
-        break
+        CODE=$?
+        echo "program returned $CODE"
+        # It ends by itself only when something went wrong: again then, three times in all.
+        if [ $CODE = 0 ] || [ $TRIES -ge 3 ]; then break; fi
+        rm -f $T.alive
+        sleep 3
+        if [ ! -f $DIR/ON ] || [ ! -f $T.keep ]; then echo "turned off"; break; fi
+        continue
     fi
     if kill -0 $PROG 2>/dev/null; then echo "ERROR: no picture in time, ended"; kill -9 $PROG 2>/dev/null; fi
     wait $PROG
