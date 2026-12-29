@@ -55,6 +55,7 @@ running() {
 }
 
 end_program() {
+    rm -f $T.keep       # first: menu.sh starts no new try from here on
     if running; then
         kill -15 "$PID" 2>/dev/null
         EN=0

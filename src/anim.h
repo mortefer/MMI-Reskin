@@ -3,13 +3,14 @@
 /* How the menu moves: springs that follow the knob, so it can be turned at any
  * speed and reversed halfway. No graphics in here. */
 enum { K_CAR, K_TEL, K_CONNECT, K_PHONE, K_NAV, K_MEDIA, K_RADIO, K_SOUND, K_PLAIN, NKIND };
-#define MAXITEMS 12
+#define MAXITEMS 16
 typedef struct {
     int n, kind[MAXITEMS];          /* the entries, in the order of the ring */
     int target;                     /* counts clicks; the entry is target modulo n */
     float pos, posv, car, carv;     /* the ring, and the car that follows it */
     float E[NKIND], Ev[NKIND];      /* how much of each scene is on, 0 to 1 */
     float Z[NKIND], Zv[NKIND];      /* how near its camera is, 0 to 1 */
+    float plain, plainv;            /* where on the ring the unknown entry in view is: there may be several */
     float there; int coming;        /* the car on its stage, 0 to 1: it comes in once coming is set. 1 from anim_init */
     float t, wheel;                 /* seconds, and the angle of the wheels */
 } Anim;

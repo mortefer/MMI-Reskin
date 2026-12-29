@@ -40,6 +40,7 @@ public final class Menu implements Runnable {
     static final String VIEW3D = "de.audi.tghu.hmi.view.mibhigh.integration3d.";
     private static boolean started;
     private static int lines;
+    private static final long born = System.currentTimeMillis();
     private static final Object LOCK = new Object();
 
     /* what the menu shows; guarded by LOCK */
@@ -116,7 +117,7 @@ public final class Menu implements Runnable {
             if (lines == 1) {
                 f.setLength(0L);
             }
-            f.write(String.valueOf(System.currentTimeMillis() / 1000L).concat(" ").concat(s).concat("\n").getBytes("UTF-8"));
+            f.write(String.valueOf(System.currentTimeMillis() - born).concat(" ").concat(s).concat("\n").getBytes("UTF-8"));
         } catch (java.io.IOException ignored) {
             // no log then
         } finally {
@@ -154,7 +155,7 @@ public final class Menu implements Runnable {
             script = Runtime.getRuntime().exec(new String[] {"/bin/sh", DIR.concat("/menu.sh")});
             coming = true;
         }
-        long end = System.currentTimeMillis() + WAIT;
+        long looks = WAIT / 150L;                       /* not by the clock: the unit sets it while it starts */
         boolean hooked = false;
         Field wizard = field(VIEW3D.concat("HMITerminalImplMIBHigh3D"), "wizard3d");
         Field engine = field(VIEW3D.concat("ScreenWidget3D"), "engine3D");
@@ -188,7 +189,7 @@ public final class Menu implements Runnable {
                     Thread.currentThread().setPriority(Thread.MIN_PRIORITY + 1);
                 }
             }
-            boolean waiting = coming && !ok && runs(script) && System.currentTimeMillis() < end && !cardSaysOff();
+            boolean waiting = coming && !ok && runs(script) && looks-- > 0 && !cardSaysOff();
             if (coming && !waiting) {
                 coming = false;
                 if (!ok) {

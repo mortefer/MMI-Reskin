@@ -72,7 +72,7 @@ public final class MenuCheck {
 
     public static void main(String[] a) {
         Thread end = new Thread(() -> { try { Thread.sleep(40000); } catch (InterruptedException e) { } System.out.println("FAIL  took too long"); System.exit(1); }); end.setDaemon(true); end.start();
-        try { if (a.length > 1) early(a); else run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
+        try { if (a.length > 1 && a[1].equals("real")) real(a); else if (a.length > 1) early(a); else run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
     }
 
     /** The car's start: the main menu is open before anybody listens. How the program behaves: a[1]. */
@@ -99,6 +99,37 @@ public final class MenuCheck {
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
 
+    /** The main menu as Audi's own SystemScreenFactory builds it, not a copy of ours: is every part where our code looks for it? */
+    static void real(String[] a) throws Exception {
+        System.setProperty("mmireskin.dark", "15000"); KanziApplication app = setup(a, "sleep 20");
+        /* without its constructor, which only looks for the car's language */
+        de.audi.tghu.system.hmi.mibhigh3d.SystemScreenFactory sf = blank(de.audi.tghu.system.hmi.mibhigh3d.SystemScreenFactory.class); sf.refWidgets = new AbstractWidget[7][33];
+        Field fonts = f(Class.forName("de.audi.tghu.system.hmi.mibhigh3d.FontFactory"), "fontArrays"); for (int i = 0, z = Array.getLength(fonts.get(null)); i < z; i++) Array.set(fonts.get(null), i, Array.newInstance(fonts.getType().getComponentType().getComponentType(), 3));
+        f(sf.getClass(), "colorArrays").set(sf, new int[57][][]);
+        for (Class<?> c = sf.getClass(); c != Object.class; c = c.getSuperclass()) for (Field x : c.getDeclaredFields()) if (x.getType() == de.audi.atip.base.IFrameworkAccess.class) { x.setAccessible(true); x.set(sf, AbstractWidget.framework); }
+        for (int i = 0; i < 33; i++) sf.refWidgets[0][i] = blank(LabelWidget.class);        /* temperature, clock and the like: shared with other screens */
+        screen = (ScreenWidget3D) de.audi.tghu.system.hmi.mibhigh3d.SystemScreenBag1.mainGroupsWizard(sf, 0); DisplayControllerWidget dc = screen.getDisplayController();
+        f(AbstractWidget.class, "terminal").set(screen, terminal); f(AbstractWidget.class, "terminal").set(dc, terminal);
+        List<Object> todo = new ArrayList<>(List.of(screen)); int parts = 0;
+        while (!todo.isEmpty()) { Object o = todo.remove(0); parts++; if (o instanceof WizardWidget3D) wizard = (WizardWidget3D) o; List<?> in = (List<?>) f(AbstractWidget.class, "children").get(o); if (in != null) todo.addAll(in); }
+        AbstractButtonWidget[] bs = (AbstractButtonWidget[]) f(WizardWidget3D.class, "buttons").get(wizard); int n = f(WizardWidget3D.class, "buttonCount").getInt(wizard);
+        System.out.println("      Audi's menu: " + parts + " parts, " + n + " buttons, label mode " + wizard.getTooltipMode() + ", screen setup " + dc.getTargetContextID());
+        for (int i = 0; i < n; i++) f(bs[i].getClass(), "text").set(bs[i], "Entry " + ((ButtonWidget3D) bs[i]).getFunctionID());
+        f(AbstractWidget.class, "terminal").set(wizard, terminal); try { f(WizardWidget3D.class, "terminal").set(wizard, terminal); } catch (NoSuchFieldException e) { }
+        f(WizardWidget3D.class, "focusedFunction").setInt(wizard, 1009); int mode = wizard.getTooltipMode();
+        Field wz = f(terminal.getClass(), "wizard3d"); app.initializeEngine(41, false, blank(NullLogChannel.class)); wz.set(null, app); f(ScreenWidget3D.class, "engine3D").set(null, app); app.registerWizardListener((IEngine3DWizardListener) Engine3DWizardListener.class.getConstructor(int.class, EventDispatcher.class).newInstance(0, AbstractWidget.hmiService.getEventDispatcher()));
+        onHmi(() -> { current = screen; dc.switchToTargetContext(); return null; }); check("real: the stock menu first", switched() == 24);
+        Integer s = switched(); check("real: dark while ours comes, labels off", s != null && s == 0 && wizard.getTooltipMode() == 3);
+        int[] h = head(); String[] l = file(); check("real: its entries are read", h[1] == 1 && h[2] == 1009 && h[5] > 5 && l[1].equals("1003 1 Entry 1003")); System.out.println("      " + String.join(", ", l));
+        beating = true; s = switched(); check("real: ours is on", s != null && s == 99 && wizard.getTooltipMode() == 3);
+        onHmi(() -> { current = null; ((IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null)).exitView(1); onScreen = 0; return null; }); check("real: left", head()[1] == 0);
+        /* opened again the way the ring itself does it */
+        onHmi(() -> { IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.enterView(1); Method m = WizardWidget3D.class.getDeclaredMethod("initialize3DEngine"); m.setAccessible(true); m.invoke(wizard); current = screen; return null; });
+        onHmi(() -> { dc.switchToTargetContext(); return null; }); s = switched(); check("real: opened again, ours at once", s != null && s == 99 && head()[1] == 1);
+        beating = false; s = switched(); check("real: the program dies, all as Audi had it", s != null && s == 24 && wizard.getTooltipMode() == mode && dc.getTargetContextID() == 24);
+        System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
+    }
+
     static void run(String[] a) throws Exception {
         KanziApplication app = setup(a, ":"); DisplayControllerWidget dc = screen.getDisplayController(); LogChannel no = blank(NullLogChannel.class); EventDispatcher ed = AbstractWidget.hmiService.getEventDispatcher();
         run(app, dc, no, ed);
@@ -112,7 +143,7 @@ public final class MenuCheck {
         Thread t = new Thread(() -> engine(ss)); t.setDaemon(true); t.start();
         Thread b = new Thread(() -> { for (;;) try { if (beating) Files.writeString(tmp.resolve("r.alive"), ++beat + "\n"); Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
         LogChannel no = blank(NullLogChannel.class);
-        IDisplayManager dm = stand(IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext") && onScreen != (Integer) v[0]) { onScreen = (Integer) v[0]; switches.add(onScreen); } return nothing(m); });
+        IDisplayManager dm = stand(IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext") && onScreen != (Integer) v[0]) { onScreen = (Integer) v[0]; switches.add(onScreen); } return m.getName().equals("getCurrentContextID") ? (Object) onScreen : nothing(m); });
         IRootWindow root = stand(IRootWindow.class, (p, m, v) -> m.getName().equals("getCurrentScreen") ? current : nothing(m));
         EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> {
             if (m.getName().equals("postEvent")) { if (v[0] instanceof RunnableEvent) hmi.submit(((RunnableEvent) v[0]).getRunnable()); else if (v[0] instanceof Engine3DCallbackEvent) { Engine3DCallbackEvent e = (Engine3DCallbackEvent) v[0]; answers.add(new int[] { e.getCallbackFunction(), e.getParam1(), e.getParam2() }); } }

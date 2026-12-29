@@ -44,7 +44,7 @@ int live(int w, int h, int smooth, const char *kzb) {
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
 #endif
     unlink(TMP ".ready"); unlink(TMP ".alive");
-    f = window_free_kb(); printf("live: free memory %.1f MB\n", f / 1024.); fflush(stdout);
+    f = window_free_kb(); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
     if (!scene_read(kzb)) { printf("ERROR: no thread to read the car\n"); return 1; }
     if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
@@ -53,7 +53,7 @@ int live(int w, int h, int smooth, const char *kzb) {
     { static const int first[] = { K_CAR }; anim_init(&an, first, 1, 0); an.there = 0; }
     scene_draw(w, h, &an, &tx); glFinish(); window_swap(); window_interval(1);
     { FILE *r = fopen(TMP ".ready", "w"); if (r) { fputs("1\n", r); fclose(r); } }
-    printf("ready: free memory %.1f MB\n", window_free_kb() / 1024.); fflush(stdout);
+    printf("ready: free memory %.1f MB, unit on for %.1f s\n", window_free_kb() / 1024., now()); fflush(stdout);
     for (i = 0; i < 200 && !stopping && access(TMP ".go", F_OK); i++) usleep(100000);
     if (access(TMP ".go", F_OK)) { printf("ERROR: the window got no place on the screen\n"); stopping = 1; rc = 8; }
     else if ((beat = open(TMP ".alive", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) { printf("ERROR: no " TMP ".alive\n"); stopping = 1; rc = 8; }
@@ -65,13 +65,13 @@ int live(int w, int h, int smooth, const char *kzb) {
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; } }
         if (!car) {                     /* a menu opened this early sees the empty stage first */
             if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
-            if (car) { an.coming = 1; if (!m.shown) an.there = 1; fflush(stdout); } }
+            if (car) { an.coming = 1; if (!m.shown) an.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
         was = m; look(&m);
         if (!m.shown) {
             if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); }
             if (car) an.there = 1;
             usleep(car ? 25000 : 2000); last = now(); continue; }
-        if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { opened = last = t; frames = 0; worst = 0; } }
+        if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { if (!opened) { printf("first shown, unit on for %.1f s%s\n", t, car ? "" : ", empty stage"); fflush(stdout); } opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
         if (frames > 1 && t - last > worst) worst = t - last;
         anim_step(&an, (float)(t - last)); last = t;

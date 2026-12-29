@@ -24,24 +24,39 @@ done
 if [ -z "$SIZE" ]; then echo "ERROR: no screen size, the stock menu stays"; rm -f $OUT; exit 1; fi
 KZB=/eso/content.kzb
 if [ ! -f $KZB ]; then KZB=/mnt/app/eso/content.kzb; fi
-rm -f $T.go $T.ready $T.alive
 echo 24 > $T.before
-(
-    # lib-target holds the shader compiler.
-    LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib:/root/lib-target:/mnt/app/root/lib-target; IPL_CONFIG_DIR=/etc/eso/production
-    export LD_LIBRARY_PATH IPL_CONFIG_DIR
-    exec $DIR/mmi3d live $SIZE 1 $KZB
-) &
-PROG=$!
-echo $PROG > $T.pid
-N=0
-while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 200 ]; do sleep 0.2 2>/dev/null || sleep 1; N=`expr $N + 1`; done
-if [ -f $T.ready ]; then
-    # Top to bottom: the menu's own window with its pop-ups, ours, the stock 3D. The HMI switches to it by itself.
-    dmdt dc $CTX 16 $WIN 41
-    : > $T.go
-    echo "the menu is ready `date`"
-fi
-wait $PROG
-echo "program returned $?"
-rm -f $T.pid $T.go $T.ready $T.alive $T.before $OUT
+# So early in the unit's start something may not be there yet: three tries, as long as our window never came.
+TRIES=0
+: > $T.keep
+while :; do
+    TRIES=`expr $TRIES + 1`
+    rm -f $T.go $T.ready $T.alive
+    (
+        # lib-target holds the shader compiler.
+        LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib:/root/lib-target:/mnt/app/root/lib-target; IPL_CONFIG_DIR=/etc/eso/production
+        export LD_LIBRARY_PATH IPL_CONFIG_DIR
+        exec $DIR/mmi3d live $SIZE 1 $KZB
+    ) &
+    PROG=$!
+    echo $PROG > $T.pid
+    # Turned off or removed meanwhile: its end_program saw either our number or not; both ways nothing stays.
+    if [ ! -f $T.keep ]; then kill -9 $PROG 2>/dev/null; wait $PROG; echo "turned off"; break; fi
+    N=0
+    while [ ! -f $T.ready ] && kill -0 $PROG 2>/dev/null && [ $N -lt 200 ]; do sleep 0.2 2>/dev/null || sleep 1; N=`expr $N + 1`; done
+    if [ -f $T.ready ]; then
+        # Top to bottom: the menu's own window with its pop-ups, ours, the stock 3D. The HMI switches to it by itself.
+        dmdt dc $CTX 16 $WIN 41
+        : > $T.go
+        echo "the menu is ready `date`"
+        wait $PROG
+        echo "program returned $?"
+        break
+    fi
+    if kill -0 $PROG 2>/dev/null; then echo "ERROR: no picture in time, ended"; kill -9 $PROG 2>/dev/null; fi
+    wait $PROG
+    echo "program returned $?, try $TRIES"
+    if [ $TRIES -ge 3 ]; then break; fi
+    sleep 3
+    if [ ! -f $DIR/ON ] || [ ! -f $T.keep ]; then echo "turned off"; break; fi
+done
+rm -f $T.pid $T.go $T.ready $T.alive $T.before $T.keep $OUT

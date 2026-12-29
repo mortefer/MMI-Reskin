@@ -58,7 +58,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 8. **The stock menu is to be replaced, not shown first.** It is only the way back when ours fails.
 9. A loading screen: the empty stage while the car is loaded. Smooth edges stay on. Icons 1.25 times the first size
    (1.5 was too big). More entries to be seen than the two neighbours.
-10. In the user's car every test starts with the unit freshly on: a first run is always disturbed, never compare it with
+10. **Entries we do not know** (people add their own, such as MIB custom): the camera goes to the grille, with the
+    entry's own name (user's idea, picture approved). There may be several side by side (`Anim.plain`).
+11. Icons: chosen and first on each side 100 %, second 70, third 40.
+12. In the user's car every test starts with the unit freshly on: a first run is always disturbed, never compare it with
     a later one.
 
 ## Ideas not built
@@ -68,7 +71,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Live second line: song, station, phone's name, next turn.
 - Other cars: the file also holds A6, S6, A6 Avant, S6 Avant, RS6 Avant, A7, S7
   and RS7. The unit knows its own from its coding.
-- Entries without a scene yet (info, breakdown call): plain icon, or their own.
+- Info and breakdown call: a scene of their own; for now they get the grille, like all unknown ones.
 - Later the inner menus: about 3,500 plain pictures in the unit.
 
 ## The steps
@@ -143,7 +146,9 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.9 | loading screen | 29-39 fps, smooth 20-26 (right after the start); menu runs, unseen |
 | 0.10 | says how busy the unit is | not sent |
 | 0.11 | switches at the right moment | still the stock menu; by hand our picture is there |
-| 0.12 | finds the ring; from the start, no stock menu first; clear of the clock bar | not tried |
+| 0.12 | finds the ring; from the start, no stock menu first; clear of the clock bar | replaced by 0.13 |
+| 0.13 | the dark limit no longer trusts the clock; three tries at the start | not sent |
+| 0.14 | unknown entries zoom to the grille; icons fade outwards | not tried |
 
 ## Pictures (outside this repo)
 
@@ -212,15 +217,17 @@ own thread, and looks once more 300 ms later. `MenuCheck` had the order wrong an
 BorderWidgetD4), and we only looked on the screen. Fixed in 0.12, and the test has the frame. By hand
 (`dmdt sc 0 99`) our picture was on the screen at once: the window order is right. The photo also showed the menu's clock
 bar over our title: it covers 432 and below, the ring and the words moved up by 17.
-Our Java writes what it does to `/tmp/mmi-reskin.java.log`.
+Our Java writes what it does to `/tmp/mmi-reskin.java.log` (milliseconds since the interface started us), and
+`.menu.log` says how long the unit had been on at each step: started, empty stage, first shown, car there.
 
-### From the start (0.12, not tried in a car yet)
+### From the start (since 0.12, not tried in a car yet)
 
 The user wants the stock menu replaced, not seen first. The main menu opens by itself when the car starts, so:
 - the jar starts `menu.sh` at once, no more waiting for 20 s. To compare: how soon radio and camera are there;
 - a menu that is open already is taken over: its entries are read from the menu's own buttons;
 - until our stage is there the menu has setup 0 (its window alone, nothing behind it) and no labels: dark, not stock.
-  For 15 s at the most and only while `menu.sh` runs; then the stock menu, until ours is there after all.
+  For 100 looks (15 s; not by the clock, the unit sets it while it starts) and only while `menu.sh` runs; then the stock menu, until ours is there after all.
+- `menu.sh` tries three times when the program ends or hangs before its first picture: early on something may be missing.
 The very first moments may still show the stock menu: its engine is there before we can step in.
 
 ### Turning the menu on (since 0.8)
@@ -228,7 +235,8 @@ The very first moments may still show the stock menu: its engine is there before
 `menu_on.sh` adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the
 jar is loaded. Without our folder, or with a broken `boot.sh`, the interface starts as it always did. The first start is
 a trial: `boot.sh` takes `TRY` away before it says yes, `menu.sh` writes `GOOD` when the interface has run for a minute.
-No `GOOD`: the next start is the stock one, by itself. Installing a new version starts a new trial.
+Restarted sooner: the next start is the stock one (the user's choice, 2026-12-29: three tries were built and taken out
+again). From `GOOD` on it stays on over any restart; off stays off. Installing a new version starts a new trial.
 The stock menu comes back about a second after our program stops answering, at once when it ends.
 To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has more to do than in the speed test.
 - The user's wish: more entries to be seen than the two neighbours. The ring now keeps three on each side in front.
@@ -242,7 +250,8 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
 - `src/live.c` (`mmi3d live ...`) reads that file, draws only while the menu is on, and counts in `/tmp/mmi-reskin.alive`.
 - For the main menu only, the screen setup becomes 99 = {16 the menu's window, 5 ours, 41 the stock 3D} and the stock
   labels go off. 99, not 70: ClusterMap uses 70. When the count stops, the stock menu is back in about a second.
-- `tests/menu.sh` runs it inside Audi's own classes with a stand-in engine. Found so: a screen's `id` is in ScreenWidget,
+- `tests/menu.sh` also builds the main menu with Audi's own `SystemScreenFactory` and runs our code in it.
+- It runs it inside Audi's own classes with a stand-in engine. Found so: a screen's `id` is in ScreenWidget,
   not AbstractWidget. With the computer busy the count was once seen as stopped: it now gets a second (7 looks).
 - The unit's Java is version 1.2: no "a" + b, no StringBuilder, no array clone; `java/build.sh` refuses them.
 - Still to do: a picture for entries that cannot be used. Switches: the file ON on the unit, MmiReskin/OFF on a card.
@@ -253,8 +262,8 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 
     sh -c '. /mnt/app/mmi-reskin/common.sh; cat $DIR/version.txt; ls $DIR; cat $T.java.log; tail -n 8 $T.menu.log; echo "screen `context`"; rm -f $OUT'
 
-- Folder: `ON` = turned on; `TRY` = trial at the next start; `GOOD` = trial passed. `ON` alone: the trial failed or
-  the menu was turned on and the unit not restarted yet.
+- Folder: `ON` = turned on; `TRY` = trial at the next start; `GOOD` = ran for a minute, stays on. `ON` alone: the trial
+  did not last, the stock menu until it is turned on again.
 - `.menu.log`: our program and "shown for ... s": it follows the stock menu even when it cannot be seen.
 - `.java.log` (since 0.12): what our Java did and why not; "screen setup 99" is ours, 24 stock, 0 dark.
 - By hand: `dmdt sc 0 99` puts our picture on the screen until the menu is left.

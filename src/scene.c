@@ -556,7 +556,7 @@ static const struct { float c[3], eye[3], at[3], fov; char icon[2]; } KIND[NKIND
     { { 1.f, .18f, .29f },  { 2.6f, 4.6f, -13.2f },   { .165f, .55f, CZ },  25, "f" },
     { { 1.f, .59f, .20f },  { -.7f, 3.05f, -4.3f },   { 2.f, 2.02f, CZ },   27, "g" },
     { { .65f, .37f, 1.f },  { -9.4f, 4.7f, -5.4f },   { -.1f, .28f, CZ },   25, "h" },
-    { { .62f, .66f, .72f }, { 0, 0, 0 },              { 0, 0, 0 },          24, "i" } };
+    { { .62f, .66f, .72f }, { -8.2f, 1.75f, 2.6f },   { -1.9f, .42f, CZ },  21, "i" } };
 static Vtx dyn[4096]; static int nd;    /* what changes with every picture: glows and bars */
 static signed char col8(float v) { return (signed char)(cl(v) * 127); }
 static void dput(V3 p, const float *c, float a, float u, float w) { Vtx *q; if (nd >= 4096) return; q = &dyn[nd++]; q->p[0] = p.x; q->p[1] = p.y; q->p[2] = p.z; q->n[0] = col8(c[0] * a); q->n[1] = col8(c[1] * a); q->n[2] = col8(c[2] * a); q->n[3] = 0; q->u[0] = u; q->u[1] = w; }
@@ -583,10 +583,11 @@ static V3 mixv(V3 a, V3 b, float t) { return v3(a.x + (b.x - a.x) * t, a.y + (b.
 static float angle(const Anim *a, float pos) { return (215 - pos * 360 / a->n) * PI / 180; }
 static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
     const V3 hp = v3(0, 2.55f, -15.2f), hl = v3(0, .62f, 0); float H = atan2f(hp.x, hp.z), R = 15.2f, tot = 0, nm, A = 0, r = 0, Y = 0, z3 = a->Z[K_PHONE], t = a->t; int i, k; V3 l = hl; *fov = 24;
-    for (k = 0; k < K_PLAIN; k++) if (k != K_PHONE) tot += a->Z[k];
+    for (k = 0; k < NKIND; k++) if (k != K_PHONE) tot += a->Z[k];
     nm = tot > 1 ? 1 / tot : 1;
-    for (k = 0; k < K_PLAIN; k++) { float z = a->Z[k] * nm, own = 0, d; V3 p, q; if (k == K_PHONE || z < 1e-4f) continue;
+    for (k = 0; k < NKIND; k++) { float z = a->Z[k] * nm, own = 0, d; V3 p, q; if (k == K_PHONE || z < 1e-4f) continue;
         for (i = 0; i < a->n; i++) if (a->kind[i] == k) own = angle(a, i);      /* where the car stands when this entry is in front */
+        if (k == K_PLAIN) own = angle(a, a->plain);     /* there may be several of these */
         p = turned(KIND[k].eye, own); q = turned(KIND[k].at, own); d = atan2f(p.x, p.z) - H; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
         A += z * d; r += z * (sqrtf(p.x * p.x + p.z * p.z) - R); Y += z * (p.y - hp.y); *fov += z * (KIND[k].fov - 24); l.x += (q.x - hl.x) * z; l.y += (q.y - hl.y) * z; l.z += (q.z - hl.z) * z; }
     tot = cl(tot); A += tot * .035f * sinf(t * .8f); Y += tot * .1f * sinf(t * .55f);
@@ -631,7 +632,7 @@ static float place(const Anim *a, int i) {
 }
 static void button(M4 px, const Anim *a, int i, float al, const float *C) {
     float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
-    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = dep * dep; if (u > o) o = u; o = al * (.45f + .55f * o); if (o < .01f) return;
+    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = al * (1 - .3f * ease(d, 1, 2) - .3f * ease(d, 2, 3) - .1f * ease(d, 3, 4)); if (o < .01f) return;     /* chosen and next to it 100 %, then 70, 40 */
     for (k = 0; k < 3; k++) { static const float F[3] = { .052f, .06f, .08f }, B[3] = { .59f, .62f, .67f }; f[k] = F[k] + (C[k] * .45f - F[k]) * u; b[k] = B[k] + (C[k] * .65f + .35f - B[k]) * u; }
     if (u > 0) { M4 g = rect(X, Y, R + 36, R + 36); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
     flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, b[0], b[1], b[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();

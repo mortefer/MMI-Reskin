@@ -1,7 +1,11 @@
 #!/bin/sh
 # Stands in for mmi3d in the stand-in unit. /tmp/how: ok, crash (at the start),
+# once (crash at the first start only), stuck (no picture at the first start),
 # late (crash while shown), hang (only kill -9 ends it), camera (reverse gear meanwhile).
 HOW=`cat /tmp/how`
+if [ $HOW = once ] || [ $HOW = stuck ]; then echo ok > /tmp/how; fi     # only the first try
+if [ $HOW = once ]; then echo "ERROR: no graphics yet"; exit 6; fi
+if [ $HOW = stuck ]; then trap '' 15; while :; do sleep 1; done; fi
 echo "mmi3d $*"
 echo "$*" > /tmp/args
 echo no > /tmp/compiler

@@ -137,15 +137,25 @@ menu)
     ok "turned on again" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
     : > /tmp/dmdt_calls; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
     ok "the program runs" "live 800 480 1 /eso/content.kzb" "`cat /tmp/args`"; ok "its place in the setup" 1 "`grep -c '^dc 99 16 5 41$' /tmp/dmdt_calls`"; ok "the screen itself is not touched" 0 "`grep -c '^s[cb]' /tmp/dmdt_calls`"
-    ok "it lasted: good from now on" "good ours ours" "`good` `start` `start`"; ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
+    ok "it lasted: good from now on" "good ours ours ours ours" "`good` `start` `start` `start` `start`"; ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
     for b in 'if ((( "' ''; do cp $D/boot.sh /tmp/keep; echo "$b" > $D/boot.sh; [ -n "$b" ] || rm $D/boot.sh; ok "boot.sh broken or missing: stock" stock "`start`"; cp /tmp/keep $D/boot.sh; done
     mv $D /mnt/app/gone; ok "our folder gone: stock" stock "`start`"; mv /mnt/app/gone $D
     sh $D/menu.sh; ok "never two" 1 "`programs`"; ok "the speed test waits" "The 3D menu itself is on. Turn it off first." "`sh $D/run.sh`"
     ok "installed again: stays on" "MMIRESKIN_INSTALLED on" "`upd` `[ -f $D/ON ] && grep -q MmiReskin $L && echo on`"; ok "a new version has its own trial" "ours stock ours" "`start` `start` `sh $D/menu_on.sh > /dev/null; start`"; cp /t/fake3d $D/mmi3d
     sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
     echo 99 > /tmp/ctx; echo 24 > /tmp/prev; ok "turned off" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "stock menu, no program" "24 0" "`cat /tmp/ctx` `programs`"
-    tree > /tmp/now; ok "as before it was turned on" "`cat /tmp/in`" "`cat /tmp/now`"; ok "off twice" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"
-    echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; echo ok > /tmp/how
+    tree > /tmp/now; ok "as before it was turned on" "`cat /tmp/in`" "`cat /tmp/now`"; ok "off twice" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "off stays off" "stock stock stock" "`start` `start` `start`"
+    echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; cp $T.menu.log /tmp/crash.log; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; ok "it was tried three times" 3 "`grep -c 'program returned 6' /tmp/crash.log`"
+    for h in once stuck; do
+        echo $h > /tmp/how; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 600 ]; do sleep 1; N=`expr $N + 1`; done; ok "$h: the second try runs" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"; sh $D/stop.sh > /dev/null; sleep 1; ok "$h: stopped" 0 "`programs`"
+    done
+    # Turned off at any moment of the tries: nothing may come up afterwards.
+    M=0; B=0; while [ $M -lt 24 ]; do
+        echo crash > /tmp/how; rm -f $T.menu.log; sh $D/menu.sh & N=0; while [ ! -f $T.keep ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
+        N=0; while [ $N -lt `expr $M / 2` ]; do sleep 1; N=`expr $N + 1`; done
+        echo ok > /tmp/how; sh $D/stop.sh > /dev/null 2>&1; N=0; while [ $N -lt 8 ]; do sleep 1; N=`expr $N + 1`; done; B=`expr $B + \`programs\``; M=`expr $M + 1`
+        sh $D/stop.sh > /dev/null 2>&1
+    done; ok "turned off at 24 moments of the tries: stays off" 0 "$B"
     for w in ssh card; do
         inst; sh $D/menu_on.sh > /dev/null; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
         if [ $w = ssh ]; then R=`sh $D/uninstall.sh | tail -1`; else : > $K/UNINSTALL; R=`upd`; fi

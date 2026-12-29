@@ -59,7 +59,8 @@ Unless the menu is on, nothing starts by itself and a restart ends it too.
 turns it on, 5 off; or over SSH `menu_on.sh` and `menu_off.sh`. It adds one line
 to the interface's start file, right before `lsd.jxe`, and needs a restart. The
 first start is a trial: if the interface does not run for a minute with it, the
-next start is the stock one by itself (`boot.sh`). An empty file `MmiReskin/OFF`
+next start is the stock one by itself (`boot.sh`). After that minute the choice
+stays over restarts, on and off. An empty file `MmiReskin/OFF`
 on the card in the slot keeps the stock menu too.
 
 **Remove**, any of these:
