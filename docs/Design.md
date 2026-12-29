@@ -161,6 +161,17 @@ scripts, `firmware/` Audi's files for the tests. Never share those last two.
   42, Telephone 34, the other scenes 0-3. `tests/same.sh` proves that it never shows.
 - 0.8: icons a quarter bigger (1.5 times was too big for the user).
 
+- **0.9 in the car (20:06 and 20:07): plain 29-39 fps** (0.6: 22-28), heaviest scene 31.3 ms (40.8). Smooth edges
+  20-26 fps in the scenes, but 32.1 ms in the cost part of the same run: in its first half the unit was busy with
+  something else (our processor time per picture was 6-10 ms instead of 4-7, reading the car took 0.59 s instead of 0.42).
+  So smooth edges still cost about 1 ms; to be confirmed with a second smooth run.
+- Leaving out what is off the screen: no gain to be seen in Telephone (within the noise, one run each way).
+- The car in the floor: 12,531 triangles against the car's 41,095, 0 to 1.4 ms. Not worth removing.
+- The biggest piece now is "nothing": 18-19 ms, over half of a picture. It is not quite nothing: the lights of the scene
+  (the rings of Telephone) and handing the picture to the screen are in it. To be taken apart next.
+- The inside seen through the windows still has 10,166 of its 11,669 triangles: 3 cm hardly simplifies it.
+- Loading in the car: the stage after 1.3 s (2.3 s in the busy run), the car after 3.1 s (5.7 s), longest picture 82 ms (304 ms).
+
 ### Loading (0.9, the user's wish; the pictures were shown first and approved)
 
 The empty stage at once, the icons already follow the knob, a light runs round the place of the car; then the car appears
