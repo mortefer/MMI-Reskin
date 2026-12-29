@@ -126,7 +126,9 @@ public final class SkinCheck {
     }
     /* ---- a whole screen, put together by the radio's own code ---- */
     static final Map<Integer, String> TEXTS = new HashMap<>();
-    static final class Texts extends de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory { Texts() { super(null); } public String getText(int n) { return TEXTS.containsKey(n) ? TEXTS.get(n) : n == 10132 ? "Info" : n == 10045 ? "Pop" : n == 10046 ? "Rock" : n == 10154 ? "Religion" : ""; } }
+    /** What a text without a stand-in says; for looking through many screens. */
+    static String any;
+    static final class Texts extends de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory { Texts() { super(null); } public String getText(int n) { return TEXTS.containsKey(n) ? TEXTS.get(n) : any != null ? any : n == 10132 ? "Info" : n == 10045 ? "Pop" : n == 10046 ? "Rock" : n == 10154 ? "Religion" : ""; } }
     static Object factory; static final Map<String, String> SAYS = new HashMap<>();
     static ScreenWidget make(String bag, String screen) throws Exception {
         Class<?> k = Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory"); if (factory == null) factory = made(k);

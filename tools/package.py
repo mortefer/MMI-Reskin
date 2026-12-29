@@ -15,7 +15,7 @@ shutil.copytree(R / "card", CARD, ignore=shutil.ignore_patterns(".DS_Store", "._
 for f in ("mmi3d", "libflush.so"): shutil.copy(R / "out/unit" / f, PKG / "unit" / f)
 shutil.copy(R / "out/MmiReskin.jar", PKG / "unit/MmiReskin.jar")
 look = sorted((R / "out/skin").iterdir())
-if len(look) != 511: sys.exit(f"out/skin: 508 pictures, 2 fonts and the logos expected, {len(look)} files found")
+if len(look) != 519: sys.exit(f"out/skin: 516 pictures, 2 fonts and the logos expected, {len(look)} files found")
 for p in look: shutil.copy(p, PKG / "unit" / p.name)
 shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt")
 for p in CARD.rglob("*"):

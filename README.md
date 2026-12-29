@@ -13,12 +13,12 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
 ## Where it stands
 
 1. 3D speed test: done, 20 to 39 pictures a second. Still in the green menu.
-2. **The main menu: works in the car by itself** (0.14, 2026-12-29). 0.15 and
-   0.16 are to keep the stock menu from showing at the start; not tried yet.
-3. **The inner screens: first version in 0.17, the playing radio station in 0.18,
-   station logos in 0.19**, not tried in the car yet. Green
-   menu 6 (or `look.sh`) switches this look alone off and on, from the next
-   restart. Next: row icons, the moving antenna scene, the blue Setup.
+2. **The main menu: works in the car**, from the start and without the stock
+   menu showing first (seen 2026-12-29).
+3. **The inner screens**: radio, stations and lists seen in the car; sound,
+   phone and media (0.20) and all the others (0.21) not tried there yet. The
+   car pages keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
+   look alone off and on, from the next restart.
 
 ## The 3D test in the car
 

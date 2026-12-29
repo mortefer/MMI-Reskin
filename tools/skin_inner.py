@@ -95,6 +95,9 @@ face(10006); hand(10005, ORANGE)
 # ---- quiet pictures behind lists ----
 low(10002, "tel", .74, 190, -14, .72, 320.)
 low(10003, "sound", .84, 170, -6, .60, 300.)
+low(10007, "nav", .80, 170, 0, .66, 300.); low(10008, "connect", .80, 175, 10, .66, 300.)
+low(10009, "phone", .90, 120, 0, .74, 260.); low(10010, "radio", .80, 170, 0, .74, 320.)
+for n, c in ((10011, (255, 74, 66)), (10012, (230, 235, 242)), (10013, (80, 160, 255)), (10014, (90, 220, 170))): hand(n, np.array(c, float))
 
 # ---- small icons, in Audi's sizes and kinds (4th argument: Audi's own pictures) ----
 AUDI = {int(p.stem): p for p in pathlib.Path(sys.argv[4]).glob("HMI*High3D/*.png") if p.stem.isdigit()}

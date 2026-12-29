@@ -33,7 +33,7 @@ final class Screens extends WidgetRegistry {
     private static final int STATION = 10053, TOP = 100;     /* the screen, and where its texts begin */
     static final int LIST = 10024;
     /* Our own numbers, free in Audi's system pictures. */
-    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10006;
+    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10014;
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -99,6 +99,9 @@ final class Screens extends WidgetRegistry {
         if (is.endsWith(".SoftKeyWidgetD4")) {
             corner(w, c, dx, dy);
         } else if (c != null && title(w) && get(w, "colors") == null) {
+            done.put(w, w);
+            set(w, "colors", new int[][] {{BLACK, WHITE, OFF, WHITE}});
+        } else if (c == null && title(w) && label(w)) {
             done.put(w, w);
             set(w, "colors", new int[][] {{BLACK, WHITE, OFF, WHITE}});
         } else if (c != null) {

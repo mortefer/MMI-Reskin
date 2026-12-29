@@ -166,6 +166,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.18 | the playing FM station as drawn, glowing bars at the corner buttons, white titles | not tried |
 | 0.19 | the stations' logos in the FM list and on the playing station's screen | seen in the car; Audi's font stayed: the bold font's kind was wrong, fixed in 0.20 |
 | 0.20 | sound, phone, media: rings that turn like the main menu, lit knob, lists over the car, now playing, info card | not tried |
+| 0.21 | pictures behind navigation, online, traffic, settings, bluetooth and the radio's settings; all knobs; car pages in our style with the live car untouched | not tried |
 
 ## Pictures (outside this repo)
 
@@ -468,3 +469,16 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - Small rings (options over a playing title, during a call) still have a box round the name.
 - Next idea (user): the unit draws the backgrounds itself, so that each car shows its own model. `tests/stills.sh` takes another
   car already: A6 nearly right; RS6 too dark and A7 with a wrong picture on its body; the floor's height differs for all three.
+
+### The rest of the interface (0.21, not tried in the car yet)
+- **The live 3D car stays, with all it does** (the user's rule, 2026-12-30). A screen that shows something alive names a layer
+  (`ScreenWidget.displayController`: map, video, 3D car); it is seen through what the screen does not paint. `Rings.behind` puts
+  nothing there. A screen without one has those layers switched off by the interface itself (`HWGManager.handleContextSwitch`).
+  Car pages never get a picture. `tests/java/EveryCheck.java` opens every screen there is and checks this.
+- This unit's car menu is a list beside the car (60207); its only ring is Audi drive select (60138), drawn by the 3D engine
+  together with the car. A ring of ours over it would hide the car, so only the names are ours there.
+- To change that ring: its pictures (`CharismaRing.png`, `CharismaSelector.png`, the buttons') are in `content.kzb`. The user would
+  like our look "only if this is not too hard". It means changing a system file, and Audi's 3D program cannot run on the Mac.
+  Found so far: both are small PNGs (16x256, 128x32) that could be exchanged in place; but the file's header holds 16 bytes at 0x1c
+  that look like a checksum (not a plain MD5 of the file or of what follows). Whether the engine checks them is not known.
+- The radio: only its settings have a picture, the station lists were approved without.

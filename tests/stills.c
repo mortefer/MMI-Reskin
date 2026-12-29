@@ -33,8 +33,8 @@ static void from(int k, const float *colour, const float *eye, const float *at, 
 #define V(...) (const float[]) { __VA_ARGS__ }
 
 int main(int argc, char **argv) {
-    static const int SCENES[] = { K_CAR, K_TEL, K_MEDIA, K_RADIO, K_SOUND };
-    static const char *const NAMES[] = { "car", "tel", "media", "radio", "sound" };
+    static const int SCENES[] = { K_CAR, K_TEL, K_MEDIA, K_RADIO, K_SOUND, K_NAV, K_CONNECT, K_PHONE };
+    static const char *const NAMES[] = { "car", "tel", "media", "radio", "sound", "nav", "connect", "phone" };
     static Car car;
     static Anim a;
     const Words words = { NULL, NULL, NULL, NULL, "V6 TDI" };
@@ -49,10 +49,12 @@ int main(int argc, char **argv) {
     from(K_SOUND, V(1, .56f, .16f), V(-9.4f, 4.5f, -6.6f), V(-.1f, .55f, CZ), 31);
     from(K_TEL, V(.24f, .86f, .58f), V(-8.6f, 4.3f, 7.4f), V(-.1f, .75f, CZ), 31);
     from(K_MEDIA, V(1, .5f, .12f), V(2.6f, 4.6f, -13.2f), V(.165f, .55f, CZ), 25);
+    /* Settings show the dashboard without colour. */
+    from(K_PHONE, V(.62f, .66f, .72f), V(.36f, 1.66f, CZ), V(-1.08f, 1.36f, CZ), 37);
     scene_covers = COVERS(smooth);
     scene_parts &= ~PART_FRONT;
-    anim_init(&a, SCENES, 5, 0);
-    for (i = 0; i < 5; i++) {
+    anim_init(&a, SCENES, 8, 0);
+    for (i = 0; i < 8; i++) {
         if (i) anim_to(&a, i);
         for (n = 0; n < 1300; n++) anim_step(&a, 1 / 240.f);
         scene_draw(W, H, &a, &words);
