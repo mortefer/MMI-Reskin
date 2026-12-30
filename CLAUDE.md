@@ -1,6 +1,6 @@
 # MMI-Reskin: start here
 
-A modern 3D main menu and new inner screens for the Audi A6/A7 C7.5 head unit. Private repo, a project of its own:
+A modern 3D main menu and new inner screens for the Audi A6/A7 C7.5 head unit. A project of its own:
 nothing of it goes into clusterMapPrj, and nothing of ClusterMap's into here.
 
 Read, in this order:

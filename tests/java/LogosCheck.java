@@ -39,9 +39,10 @@ public class LogosCheck {
             if (b != null && (b.getRGB(b.getWidth() / 2, 3) >>> 24) > 200) colour++;
         }
         int want = 2 * ((logos + 1) / 2); System.out.printf("      %d pictures in %d ms%n", want, (System.nanoTime() - t) / 1000000); check("every second logo is a plain RGBA picture, small and large", read == want && colour == want);
-        head(null); Files.write(file, Arrays.copyOf(all, all.length - 1000)); check("cut short: refused, no logos", !load() && find(0x1003, 93000, "SAMPLE") == -1);
-        Files.write(file, new byte[5]); check("nearly empty: refused, no logos", !load() && find(0x1003, 93000, "SAMPLE") == -1);
-        Files.delete(file); check("missing: refused, no logos", !load() && find(0x1003, 93000, "SAMPLE") == -1);
+        int c = two(12); long khz = two(14) * 100L; String name = new String(all, 18, 8, "ISO-8859-1").replace("\0", "");        /* the first one of the file */
+        head(null); Files.write(file, Arrays.copyOf(all, all.length - 1000)); check("cut short: refused, no logos", !load() && find(c, khz, name) == -1);
+        Files.write(file, new byte[5]); check("nearly empty: refused, no logos", !load() && find(c, khz, name) == -1);
+        Files.delete(file); check("missing: refused, no logos", !load() && find(c, khz, name) == -1);
         byte[] broken = all.clone(); Arrays.fill(broken, 12 + 16 * stations + 4 * (2 * logos + 1), broken.length, (byte) 7); Files.write(file, broken); boolean threw = false; load();
         try { call("picture", new Class<?>[] { int.class, boolean.class }, 5, true); } catch (InvocationTargetException e) { threw = e.getCause() instanceof Exception; } check("a damaged picture: an exception that Pictures catches", threw);
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);

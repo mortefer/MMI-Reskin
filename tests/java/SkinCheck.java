@@ -113,7 +113,7 @@ public final class SkinCheck {
 
     public static void main(String[] a) throws Exception {
         images = a[0]; System.setProperty("ImageRoot", images); System.setProperty("mmireskin.dir", a[2]); System.setProperty("mmireskin.tmp", a[3] + "/log"); String out = a[3], real = a.length > 4 ? a[4] : null; new File(out).mkdirs();
-        unit(a[1]);
+        unit(a[1]); onAir(new File(a[2], "logos.bin"));
         stations = Proxy.newProxyInstance(SkinCheck.class.getClassLoader(), new Class<?>[] { de.audi.atip.hmi.modelaccess.FolderListModelGUI.class, de.audi.atip.hmi.model.HMIModel.class, de.audi.atip.hmi.modelaccess.ChoiceModelApp.class }, (p, m, v) -> { switch (m.getName()) { case "getLength": case "getMaxRows": return ON_AIR.length; case "getMaxColumns": return 22; case "getSelected": if (v != null) { ((int[]) v[0])[0] = marked; return null; } return marked; case "getModelType": return 12; case "getRowID": case "getRowForID": return v[0];
             case "getCell": return cell((Integer) v[0], (Integer) v[1]); case "getColumnType": return cell(0, (Integer) v[0]).getClass(); case "getRow": for (int i = 0; i < 22; i++) ((Object[]) v[1])[i] = cell((Integer) v[0], i); return true; default: return nothing(m); } });
         radio(); BufferedImage r = picture("radio-stock", out); setup(); BufferedImage s = picture("setup-stock", out);
@@ -170,8 +170,14 @@ public final class SkinCheck {
     static void say(AbstractWidget w, String t) throws Exception { try { f(w.getClass(), "text").set(w, t); } catch (NoSuchFieldException e) { return; } try { Field e = f(w.getClass(), "textElements"); e.set(w, Array.newInstance(e.getType().getComponentType(), 1)); } catch (NoSuchFieldException e) { w.setCompositesDirty(true); } }
     static String places(AbstractWidget w) throws Exception { StringBuilder b = new StringBuilder(); for (String n : new String[] { "x", "y", "width", "height" }) b.append(f(AbstractWidget.class, n).get(w)).append(' '); b.append(Arrays.toString((int[]) f(AbstractWidget.class, "bitmapIndices").get(w))).append(Arrays.deepToString((int[][]) f(AbstractWidget.class, "colors").get(w))).append(Arrays.toString((Object[]) f(AbstractWidget.class, "fonts").get(w))).append('\n'); if (w.getChildren() != null) for (Object x : w.getChildren()) b.append(places((AbstractWidget) x)); return b.toString(); }
     static AbstractWidget find(AbstractWidget w, String n) { if (n.equals(w.getWidgetName())) return w; if (w.getChildren() != null) for (Object x : w.getChildren()) { AbstractWidget r = find((AbstractWidget) x, n); if (r != null) return r; } return null; }
-    /* ---- the radio's FM list, with invented stations ---- */
-    static final Object[][] ON_AIR = { { "ONE", 0, 88100, 3 }, { "HARBOUR", 0x1001, 90000, 0 }, { "QUIET FM", 0, 91000, 10 }, { "NORTH FM", 0x1002, 92000, 11 }, { "", 0, 98500, 20 }, { "Lanterns", 0x1003, 93000, 10 } };
+    /* ---- the radio's FM list. Nobody's own stations: two rows are invented, four are any with a logo that the file knows only once ---- */
+    static final Object[][] ON_AIR = { { "Zq One", 0, 88100, 3 }, { "", 0, 0, 0 }, { "", 0, 0, 10 }, { "", 0, 0, 11 }, { "", 0, 98500, 20 }, { "Lanterns", 0, 0, 10 } };
+    /** Rows 1 and 3 by code and name, row 2 without a code, row 5 with a song's title for its name. */
+    static void onAir(File logos) throws Exception {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(java.nio.file.Files.readAllBytes(logos.toPath())); int n = b.getInt(4), row = 0; int[] rows = { 1, 2, 3, 5 }; Map<Object, Integer> seen = new HashMap<>(); String[] name = new String[n]; int[] code = new int[n];
+        for (int i = 0; i < n; i++) { int p = 12 + 16 * i; code[i] = b.getShort(p) & 0xffff; name[i] = new String(b.array(), p + 6, 8, "ISO-8859-1").replace("\0", ""); seen.merge(code[i], 1, Integer::sum); seen.merge(name[i], 1, Integer::sum); }
+        for (int i = 0; i < n && row < 4; i++) if (b.getShort(14 + 16 * i) > 881 && b.getShort(14 + 16 * i) != 985 && code[i] != 0 && name[i].length() > 4 && seen.get(code[i]) == 1 && seen.get(name[i]) == 1) { Object[] a = ON_AIR[rows[row]]; a[2] = (b.getShort(14 + 16 * i) & 0xffff) * 100; if (row != 1) a[1] = code[i]; if (row != 3) a[0] = name[i]; row++; }
+        check("stations to try with", row == 4); }
     static int marked = 3; static Object stations; static final Map<Object, Object> MODELS = new HashMap<>();
     static de.audi.atip.hmi.model.ListCell cell(int r, int c) throws Exception {
         Object[] a = ON_AIR[r]; switch (c) { case 5: return new de.audi.atip.hmi.model.TextListCell((String) a[0]); case 6: return new de.audi.atip.hmi.model.TextListCell(String.format("%.1fMHz", (Integer) a[2] / 1000f).replace('.', ','));
@@ -184,7 +190,7 @@ public final class SkinCheck {
         check("the FM list asks for logos", Graphics.read.stream().filter(x -> x.contains(".logo")).count() == 4);
     }
     static void station(String out) throws Exception {
-        String[] t = { "skNWLabel", "Memory", "skNELabel", "Waveband", "skSWLabel", "Functions", "skSELabel", "Settings", "line1", "NORTH FM", "line2", "THE EXAMPLES", "line3", "Northern Lights" }; for (int i = 0; i < t.length; i += 2) SAYS.put(t[i], t[i + 1]);
+        String[] t = { "skNWLabel", "Memory", "skNELabel", "Waveband", "skSWLabel", "Functions", "skSELabel", "Settings", "line1", (String) ON_AIR[3][0], "line2", "THE EXAMPLES", "line3", "Northern Lights" }; for (int i = 0; i < t.length; i += 2) SAYS.put(t[i], t[i + 1]);
         f(Class.forName("de.audi.tghu.tuner.app.Utilities"), "singlePiMode").setBoolean(null, true);
         ScreenWidget store = make("3", "tunFmNowPlayingScreenStore"), play = make("3", "tunFmNowPlayingScreen"); String was = places(find(store, "infoboxD4"));
         BufferedImage p = screen(play, "station-ours", out); int[] c = (int[]) f(AbstractWidget.class, "bitmapIndices").get(find(play, "iconTuner")); check("the playing station has our car", c[0] == 10017 && Graphics.read.stream().anyMatch(x -> x.endsWith("/10017.png")));

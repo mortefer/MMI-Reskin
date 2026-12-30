@@ -9,103 +9,89 @@
 This project is free. If you like it, you can buy me a coffee. A donation does not
 buy support or a guarantee.
 
-A modern main menu for the Audi A6/A7 C7.5 head unit (MIB2 High), private.
-The car stands in the middle of a ring of icons and turns with the knob, with
-its own light and scene for each item. Since 0.17 the screens behind it have a
-new look too: lists, corner buttons, windows, status bar, colours and font.
+A modern 3D main menu for the Audi A6 / A7 C7.5 head unit (MIB2 High). Your car
+stands in the middle of a ring of icons and turns with the knob, with its own
+light and scene for each item. The screens behind the menu have a new look too:
+lists, corner buttons, windows, colours and font, with the car moving behind them.
+
+**A test version, at your own risk.** It is not made or approved by Audi. So far
+it has run in one car, an A6 allroad.
 
 A project of its own: it shares nothing with MIB Cluster Map, in the car or on
-the card.
+the card, and both can be installed.
 
-- [docs/InTheCar.md](docs/InTheCar.md): what ran in the car, what to look at next, turning things on and off
-- [docs/Working.md](docs/Working.md): building, checking, looking at scenes, traps
-- [docs/Design.md](docs/Design.md): the look, the scenes, the user's rules and how the unit works
+## Which cars
 
-## Where it stands
+A6 / A7 C7.5, also S and RS, with one of these software versions:
 
-1. 3D speed test: done, 20 to 39 pictures a second. Still in the green menu.
-2. **The main menu: works in the car**, from the start and without the stock
-   menu showing first (seen 2026-12-29).
-3. **The inner screens**: radio, stations and lists seen in the car; sound,
-   phone and media (0.20), all the others (0.21), and the row icons, message
-   cards and live car behind the radio station (0.22), the other eight cars (0.23), Audi drive
-   select with our car and ring (0.24) and the moving car behind every list
-   (0.25; black there until 0.27) not tried there yet. Our own page "My car" (0.26)
-   works. All other car pages
-   keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
-   look alone off and on, from the next restart.
+| Version | |
+|---|---|
+| `MHI2_ER_AU57x_K3663_1` | runs in a car |
+| `MHI2_ER_AU57x_P3634` | checked on a computer only |
+| `MHI2_US_AU57x_K3341` | checked on a computer only |
 
-## The 3D test in the car
+The installer refuses every other version and changes nothing there.
 
-`build.sh` makes two packages. `MMI-Reskin-3D-test-<version>-K3663.zip` is for the
-user's car only: it holds station logos that belong to others.
-`MMI-Reskin-<version>-C7-test.zip` is the one to give away: no logos, for K3663,
-P3634 and K3341, with `READ-ME-FIRST.txt`. Each refuses any other train.
+## What it does
 
-**Install**: unzip `out/MMI-Reskin-3D-test-<version>-K3663.zip` onto the card.
-Its `metainfo2.txt` takes the place of another package's (ClusterMap's):
-rename that one first and put it back afterwards. Then the software update as
-usual, and a restart. `MmiReskin/result.txt` on the card says how it went.
+- **Main menu**: eight entries, each with its scene, for nine C7 models. The
+  model is read from the unit's own 3D file, in the car.
+- **Lists, sound, phone, media, navigation, settings**: a new look, the car behind them.
+- **Audi drive select** with the same car and ring; the body follows the car's height.
+- **My car** (main menu, lower right key): model, colour, reflections, smooth
+  edges, 3D menu off. Smooth edges change with the next restart, the others at once.
+- The other car pages keep Audi's own live 3D car.
 
-**Run** (parked, knob left alone): green menu, MmiReskin, 1 or 2. Or over SSH:
+## Install
 
-    ssh mib 'sh /mnt/app/mmi-reskin/run.sh'          # or run.sh smooth
-    ssh mib 'sh /mnt/app/mmi-reskin/result.sh'
+Park first. You need an SD card (FAT32) and the green engineering menu.
 
-Since 0.4 it shows the whole menu by itself: each of the eight entries with its
-scene for 4 seconds (`src/scene.c`), then the ring turned fast, as fast as the
-unit goes and in step with the screen. `src/anim.c` is the movement.
+1. Unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
+   `metainfo2.txt` lies at the top. If another package's `metainfo2.txt` is
+   there (ClusterMap's), rename that one first and put it back afterwards.
+2. In the car, start the software update from the SD card.
+   `MmiReskin/result.txt` on the card then ends in `MMIRESKIN_INSTALLED`.
+3. Green menu, MmiReskin, 4: the 3D menu on.
+4. Restart the MMI: hold MENU, press the knob and the upper right key.
+5. Leave it on for two minutes. The first start is a trial: restarted within
+   the first minute, the next start is Audi's own menu again.
 
-It ends by itself after about a minute; a guard ends it when it hangs. The
-result is also on the card, in `MmiReskin/results/`.
+The same steps are in `READ-ME-FIRST.txt` in the zip.
 
-The unit compiles shaders while the program runs, with `libcgdrv.so` from
-`/root/lib-target`; that folder must be in `LD_LIBRARY_PATH` or every shader is
-refused without a word (0.3 in the car). `tests/shaders.sh <folder>` runs that
-very compiler, taken from the unit's software, on a computer: do it after every
-change to a shader.
+## Something is wrong
 
-**With the phone app**: a private build of MIB2 Companion (0.8.2-reskin1) takes
-this same zip and installs, runs, stops and removes it over the car's Wi-Fi: no
-card, no `metainfo2.txt` to swap and no restart.
+- **Logs first, before any restart**: green menu 12 writes them to
+  `MmiReskin/results` on the card. They hold no VIN, phone data or places.
+- **Audi's menu back**: green menu 5, then restart. Or an empty file
+  `MmiReskin/OFF` on the card in the slot.
 
-**Bring the picture back at once**:
+## Remove
 
-    ssh mib 'sh /mnt/app/mmi-reskin/stop.sh'
+Any of these:
 
-Unless the menu is on, nothing starts by itself and a restart ends it too.
+- green menu, MmiReskin, 11
+- an empty file `UNINSTALL` in the `MmiReskin` folder on the card, then the
+  software update again
+- over SSH: `sh /mnt/app/mmi-reskin/uninstall.sh`
 
-**The menu itself** (since 0.8): green menu, MmiReskin, 4
-turns it on, 5 off; or over SSH `menu_on.sh` and `menu_off.sh`. It adds one line
-to the interface's start file, right before `lsd.jxe`, and needs a restart. The
-first start is a trial: if the interface does not run for a minute with it, the
-next start is the stock one by itself (`boot.sh`). After that minute the choice
-stays over restarts, on and off. An empty file `MmiReskin/OFF`
-on the card in the slot keeps the stock menu too.
+Should the script be missing, over SSH by hand (our one line then stays in the
+interface's start file; it does nothing without the folder):
 
-**Car, colour, reflections, smooth edges** (since 0.26 and 0.27): in the main menu
-press the lower right key, "My car". Or green menu 7 to 10, or
-`sh /mnt/app/mmi-reskin/set.sh MMIRESKIN_COLOUR blue`. Smooth edges change with
-the next restart of the MMI, the others at once.
-
-**Remove**, any of these:
-
-    ssh mib 'sh /mnt/app/mmi-reskin/uninstall.sh'
-    # by hand, should the script be missing:
-    ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/mmi-reskin.conf /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.*; mount -ur /mnt/app'
-
-By hand, our line stays in the interface's start file if the menu was on. It does
-nothing without the folder.
-
-or green menu, MmiReskin, 11; or put an empty file named `UNINSTALL` in the
-`MmiReskin` folder on the card and run the software update again.
+    mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/mmi-reskin.conf /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.*; mount -ur /mnt/app
 
 What it puts on the unit: the folder `/mnt/app/mmi-reskin`, the choices in
 `/mnt/app/mmi-reskin.conf` and the menu page
-`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. (0.25 also put two files
-`mmi-reskin.*` among the pages of the "Add-on settings" package; they are taken
-away.) Nothing else is changed until the
+`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. Nothing else is changed until the
 menu is turned on.
+
+## More
+
+- [docs/InTheCar.md](docs/InTheCar.md): what ran in the car, what to look at next, turning things on and off
+- [docs/Working.md](docs/Working.md): building, checking, looking at scenes, traps
+- [docs/Design.md](docs/Design.md): the look, the scenes and how the unit works
+
+These are working notes. "The user" in them is the owner of this project and of
+the car it is tried in.
 
 ## Rules
 
@@ -121,6 +107,12 @@ menu is turned on.
   that a restart, SSH or the card cannot get rid of.
 
 ## Building and checking
+
+Audi's files are needed for it and are not in here: they come from your own
+copy of the unit's software ([docs/Working.md](docs/Working.md)). `build.sh`
+makes two packages. The one with `C7-test` in its name is the one to give away.
+The other one, `K3663`, holds station logos that belong to others: for your own
+car only, never to be shared.
 
     ./build.sh                                  # program and card package, in out/
     tests/all.sh                                # every check below, some five minutes
