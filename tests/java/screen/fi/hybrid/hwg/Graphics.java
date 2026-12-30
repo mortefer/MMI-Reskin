@@ -18,7 +18,9 @@ public class Graphics {
     public Bitmap createBitmap(int f, int w, int h, int flags) { return new Bitmap(f, w, h); }
     public Composite createComposite(int w, int h) { return new Composite(w, h); }
     public TextElement createTextElement(Font f, String s, int c) { TextElement t = new TextElement(f, s); t.color = c; return t; }
-    public void destroyDrawable(Drawable d) { }
+    /** Pictures that were thrown away while a screen still shows them: in the car they are simply not there. */
+    public static final Set<String> lost = new TreeSet<>();
+    public void destroyDrawable(Drawable d) { if (d instanceof Bitmap) ((Bitmap) d).gone = true; }
     public int getAllocatedVidMem() { return 0; }
     public void allocationStats() { }
 }

@@ -186,6 +186,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.29 | what moves behind the lists moves three times slower; a package for other C7 cars; logs on the card | not tried |
 | 0.30 | as 0.29; the testers' card starts the update by itself, once (`setup.sh` renames the file first of all); licence in the package | not tried |
 | 0.31 | says that it is free: loading screen (gone before the car comes), a code to scan on "My car", green menu page, instructions; licence PolyForm Noncommercial | not tried |
+| 0.32 | the dark over the car is drawn by our program: it went missing on leaving a screen, and once on "Please connect a mobile phone"; more room for the interface's pictures | not tried |
 
 ## Pictures (outside this repo)
 
@@ -573,6 +574,14 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   stand still there although the road moves. `tests/station.sh` compares every scene with the whole one.
 - Only one screen is told at a time. The program's window keeps its last picture, so a list below a message stands still.
 - No program, no car yet, or the 3D menu off: context 0, the shade over black.
+- **Who draws the shade (0.32)**: our program, as the last thing in `scene_behind()` (`dark_at` has the same numbers as `skin.py` and
+  `skin_inner.py`). Until 0.31 it was a picture of the interface. Seen in the car: on leaving a screen Audi frees all its parts before the
+  next screen is there (`disConnectScreen` in `changeToNewScreen`), so the bare car stood there for a moment. While our program is there
+  the part holds 8047 (nothing), 10040 to 10042 (the rings alone) or 10043 (the station's "FM"); without it the whole picture as before.
+- **The interface's picture memory** is 4 million bytes (`ImageCacheMain`), one shade was 1.3 million. Full, it throws out the oldest
+  pictures even when the open screen shows them. That fits "Please connect a mobile phone" without shade and row icon (0.31, a photo),
+  but was made to happen in the test only with a smaller memory (`-Droom=1500000`), so it is likely, not proven. `Skin.ROOM` adds
+  4 million; the car has 1 GB free.
 - Never on a screen with windows of its own (map, video, Audi's live car); `tests/java/EveryCheck.java` opens them all.
 
 ### Our own page "My car" (0.26, not tried in the car yet)

@@ -211,7 +211,7 @@ static V3 hub[8]; static int nhub;          /* the middle of each wheel */
 enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, NSHAPE };
 static Item seat;                       /* the inside, simpler, for when it is only seen through the windows */
 static Item low[16]; static int nlow;       /* the car in the floor: fade is 2 for the bonnet */
-static GLuint tCar, tFont, tWhite, tFloor, tLamps, tHall, tQr, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE];
+static GLuint tCar, tFont, tWhite, tFloor, tLamps, tHall, tQr, tShade, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE], shaded_;
 /* The stage's own shapes go to the chip at once. The car's are made by a second thread, which must not talk to the chip:
  * they get their number and wait here for scene_more(). */
 /* What one thread has finished before TELL, the other sees after ASK. */
@@ -597,12 +597,13 @@ void scene_free(void) {
     if (tCar) glDeleteTextures(1, &tCar);
     if (tFont) glDeleteTextures(1, &tFont);
     if (tQr) glDeleteTextures(1, &tQr);
+    if (tShade) glDeleteTextures(1, &tShade);
     if (tWhite) glDeleteTextures(1, &tWhite);
     if (tFloor) glDeleteTextures(1, &tFloor);
     if (tLamps) glDeleteTextures(1, &tLamps);
     if (tHall) glDeleteTextures(1, &tHall);
     station_free(); DROP(pCar); DROP(pFast); DROP(pDay); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap); DROP(pStill); DROP(pHall);
-    nbuf = nit = nlow = nparcel = nsent = later = loaded_ = stage_up = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = tHall = tQr = 0;
+    nbuf = nit = nlow = nparcel = nsent = later = loaded_ = stage_up = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = tHall = tQr = tShade = 0; shaded_ = 0;
 }
 
 /* ---------- a frame ---------- */
@@ -1080,8 +1081,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
 
 /* What is behind the unit's own screens: one of the menu's scenes, moved to where the screen leaves room. The car stands
  * still there, so it is drawn once: a copy of the picture stays, and only the lights move over it. A second copy, white
- * where the car does not hide them, keeps those that are behind it out of the car. The numbers are those of the pictures
- * with the shade that our Java puts over it (tools/skin_inner.py). */
+ * where the car does not hide them, keeps those that are behind it out of the car. The numbers are those of our Java. */
 static GLuint tStill[2]; static int still_; static M4 stBody, stVp; static V3 stRX, stUY, stEye;
 static int copied(int i, int w, int h) {
     if (!tStill[i]) glGenTextures(1, &tStill[i]);
@@ -1096,10 +1096,42 @@ static void station_free(void) { if (tStill[0] || tStill[1]) glDeleteTextures(2,
 typedef struct { float c[3], eye[3], at[3], fov; } From;
 static const From SPEAKERS = { { 1, .56f, .16f }, { -9.4f, 4.5f, -6.6f }, { -.1f, .55f, CZ }, 31 }, CALLS = { { .24f, .86f, .58f }, { -8.6f, 4.3f, 7.4f }, { -.1f, .75f, CZ }, 31 },
     PLAYER = { { 1, .5f, .12f }, { 2.6f, 4.6f, -13.2f }, { .165f, .55f, CZ }, 25 }, DASH = { { .62f, .66f, .72f }, { .36f, 1.66f, CZ }, { -1.08f, 1.36f, CZ }, 37 }, GREENDASH = { { .24f, .86f, .58f }, { .36f, 1.66f, CZ }, { -1.08f, 1.36f, CZ }, 37 };
-static const struct { int number, kind; float size, right, down; const From *from; } BEHIND[] = {
-    { SCENE_STATION, K_RADIO, 1, 215, -36, NULL }, { 9997, K_SOUND, .96f, 0, -46, &SPEAKERS }, { 9998, K_TEL, .92f, 4, -52, &CALLS }, { 9999, K_MEDIA, .82f, 0, -48, &PLAYER },
-    { 10000, K_SOUND, 1.45f, 0, 0, &SPEAKERS }, { 10001, K_MEDIA, .70f, 215, -12, &PLAYER }, { 10002, K_TEL, .74f, 190, -14, &CALLS }, { 10003, K_SOUND, .84f, 170, -6, &SPEAKERS },
-    { 10007, K_NAV, .80f, 170, 0, NULL }, { 10008, K_CONNECT, .80f, 175, 10, NULL }, { 10009, K_PHONE, .90f, 120, 0, &DASH }, { 10010, K_RADIO, .80f, 170, 0, NULL }, { 10016, K_PHONE, .90f, 120, 0, &GREENDASH } };
+/* The dark over the scene, so that names and lists can be read, is part of the picture (0.32). As a picture of the interface
+ * it was taken away with a screen's texts, before the next screen was there: the bare car was seen. dim: all of it; left: from
+ * there to the right it fades. The same as in tools/skin.py and skin_inner.py, which draw it for the time without our program. */
+enum { S_LIST, S_KNOB, S_RING, S_STATION };
+static const struct { int number, kind; float size, right, down; const From *from; int shade; float dim, left; } BEHIND[] = {
+    { SCENE_STATION, K_RADIO, 1, 215, -36, NULL, S_STATION, 0, 0 }, { 9997, K_SOUND, .96f, 0, -46, &SPEAKERS, S_RING, .34f, 0 }, { 9998, K_TEL, .92f, 4, -52, &CALLS, S_RING, .42f, 0 },
+    { 9999, K_MEDIA, .82f, 0, -48, &PLAYER, S_RING, .46f, 0 }, { 10000, K_SOUND, 1.45f, 0, 0, &SPEAKERS, S_KNOB, .66f, 0 }, { 10001, K_MEDIA, .70f, 215, -12, &PLAYER, S_LIST, .77f, 350 },
+    { 10002, K_TEL, .74f, 190, -14, &CALLS, S_LIST, .72f, 320 }, { 10003, K_SOUND, .84f, 170, -6, &SPEAKERS, S_LIST, .60f, 300 }, { 10007, K_NAV, .80f, 170, 0, NULL, S_LIST, .66f, 300 },
+    { 10008, K_CONNECT, .80f, 175, 10, NULL, S_LIST, .66f, 300 }, { 10009, K_PHONE, .90f, 120, 0, &DASH, S_LIST, .74f, 260 }, { 10010, K_RADIO, .80f, 170, 0, NULL, S_LIST, .74f, 320 },
+    { 10016, K_PHONE, .90f, 120, 0, &GREENDASH, S_LIST, .66f, 260 } };
+/* From a at x0 to b at x1, and level outside. */
+static float slope(float x, float x0, float x1, float a, float b) { return x <= x0 ? a : x >= x1 ? b : a + (b - a) * (x - x0) / (x1 - x0); }
+/* How dark it is at a place of the screen, 0 to 1. */
+static float dark_at(int i, float x, float y) {
+    float left = 1 - BEHIND[i].dim, r; int k = BEHIND[i].shade;
+    if (k == S_STATION) return 1 - (1 - (y < 300 ? slope(y, 0, 90, .85f, 0) : slope(y, 300, 435, 0, 1))) * (1 - (x < 330 ? slope(x, 215, 330, 1, .86f) : slope(x, 330, 560, .86f, 0)));
+    if (k == S_RING) { r = sqrtf((x - 400) * (x - 400) / 160000 + (y - 185) * (y - 185) / 50625);
+        return 1 - left * (1 - (y < 50 ? slope(y, 0, 50, .80f, .55f) : slope(y, 50, 100, .55f, 0))) * (1 - slope(r, .55f, 1.05f, 0, .75f)) * (1 - slope(y, 290, 350, 0, .95f)); }
+    left *= (1 - (y < 60 ? slope(y, 0, 60, .9f, .7f) : slope(y, 60, 110, .7f, 0))) * (1 - slope(y, 330, 425, 0, 1));
+    if (k == S_KNOB) return 1 - left * (1 - .88f * expf(-((x - 401) * (x - 401) + (y - 257) * (y - 257)) / 28900));
+    return 1 - left * (1 - slope(x, BEHIND[i].left, BEHIND[i].left + 260, 1, 0));
+}
+enum { SHW = 200, SHH = 108 };                      /* one for four dots each way; the rest is smoothed */
+static void shade_over(int i, int w, int h) {
+    if (shaded_ != BEHIND[i].number) {
+        static unsigned char d[SHW * SHH * 2]; int x, y;
+        for (y = 0; y < SHH; y++) for (x = 0; x < SHW; x++) { unsigned char *p = d + (y * SHW + x) * 2; p[0] = 255; p[1] = (unsigned char)(dark_at(i, x * 4 + 2, y * 4 + 2) * 255 + .5f); }
+        if (!tShade) glGenTextures(1, &tShade);
+        glBindTexture(GL_TEXTURE_2D, tShade); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE_ALPHA, SHW, SHH, 0, GL_LUMINANCE_ALPHA, GL_UNSIGNED_BYTE, d);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); shaded_ = BEHIND[i].number; }
+    glViewport(0, 0, w, h); glDisable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glColorMask(1, 1, 1, 0);
+    flat(&pFloor, rect(400, 216, 400, 216), 5 / (255 * .18f), 6 / (255 * .18f), 9 / (255 * .18f), 1); glUniform1i(pFloor.tex, 0); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tShade); unit();
+    glColorMask(1, 1, 1, 1); glDepthMask(1);
+}
+static int unshaded;                                /* tests/station.c only */
 int scene_behind_kind(int number) { unsigned i; for (i = 0; i < sizeof BEHIND / sizeof *BEHIND; i++) if (BEHIND[i].number == number) return BEHIND[i].kind; return -1; }
 void scene_behind_new(void) { still_ = 0; }
 static void seen_from(int k, const From *f) { memcpy(KIND[k].c, f->c, 12); memcpy(KIND[k].eye, f->eye, 12); memcpy(KIND[k].at, f->at, 12); KIND[k].fov = f->fov; }
@@ -1123,9 +1155,9 @@ static void mask(int k, V3 eye) {
     glDepthMask(1);
 }
 int scene_behind(int w, int h, int number, const Anim *a) {
-    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL }; static int before; int parts = scene_parts, i, k, there, hides; V3 eye, to; From was; float th, fov;
+    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL }; static int before; int parts = scene_parts, i, k, row, there, hides; V3 eye, to; From was; float th, fov;
     for (i = 0; i < (int)(sizeof BEHIND / sizeof *BEHIND) - 1 && BEHIND[i].number != number; i++) ;
-    k = BEHIND[i].kind; memcpy(was.c, KIND[k].c, 12); memcpy(was.eye, KIND[k].eye, 12); memcpy(was.at, KIND[k].at, 12); was.fov = KIND[k].fov; if (BEHIND[i].from) seen_from(k, BEHIND[i].from);
+    row = i; k = BEHIND[i].kind; memcpy(was.c, KIND[k].c, 12); memcpy(was.eye, KIND[k].eye, 12); memcpy(was.at, KIND[k].at, 12); was.fov = KIND[k].fov; if (BEHIND[i].from) seen_from(k, BEHIND[i].from);
     if (before != number) { before = number; still_ = 0; }
     hides = k == K_RADIO || k == K_CONNECT || k == K_MEDIA || k == K_NAV || k == K_PHONE; there = a->there >= 1 && a->Z[k] > .9995f && a->E[k] > .9995f;
     if (!there) still_ = 0;
@@ -1157,6 +1189,7 @@ int scene_behind(int w, int h, int number, const Anim *a) {
         if (k == K_MEDIA) media_lights(stBody, stVp, stEye, t, 1, 1);
         glDepthMask(1); glColorMask(1, 1, 1, 1);
     }
+    if (!unshaded) shade_over(row, w, h);
     glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glEnable(GL_SCISSOR_TEST); glScissor(0, 0, w, 49 * h / 480); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT); glDisable(GL_SCISSOR_TEST);     /* the bar with the clock */
     seen_from(k, &was); scene_parts = parts; calm = 0; size_ = 1; right_ = down_ = 0; return still_ > 0;
 }

@@ -29,6 +29,11 @@ int main(int argc, char **argv) {
             if (now > far) far = now; }
         save(argv[2], "cheap", N, one); save(argv[2], "whole", N, two);
         ok(far < W * H * 4 / 50, "both look the same: of a million and a half values so many differ by more than 16", N, far); ok(moved == 3, "it moves", N, moved); ok(!holes, "nothing is see-through", N, holes); }
+    /* The dark over it: as the formula says, against the same picture without it; and there from the very first picture on. */
+    for (n = 0; n < (int)(sizeof BEHIND / sizeof *BEHIND); n++) { int N = BEHIND[n].number, x, y, wrong = 0; static const float BG[3] = { 5, 6, 9 }; k = BEHIND[n].kind; anim_init(&a, &k, 1, 0); a.E[k] = a.Z[k] = 1; anim_step(&a, .13f);
+        unshaded = 1; scene_behind(W, H, N, &a); scene_behind(W, H, N, &a); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, two); unshaded = 0; scene_behind(W, H, N, &a); glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, one); save(argv[2], "bare", N, two); save(argv[2], "dark", N, one);
+        for (y = 1; y < 430; y += 3) for (x = 1; x < W; x += 3) { int j, at = ((H - 1 - y) * W + x) * 4; float d = dark_at(n, x + .5f, y + .5f); for (j = 0; j < 3; j++) wrong += fabsf(one[at + j] - (two[at + j] * (1 - d) + BG[j] * d)) > 3.5f; }
+        ok(wrong < 300, "the dark over it is as drawn", N, wrong); }
     for (i = k = 0; i < NKIND; i++) k += memcmp(before + i * 10, KIND[i].c, 12) || memcmp(before + i * 10 + 3, KIND[i].eye, 12) || memcmp(before + i * 10 + 6, KIND[i].at, 12) || before[i * 10 + 9] != KIND[i].fov;
     ok(!k, "the menu's own scenes are as before", 0, k); i = glGetError(); ok(!i, "no graphics error", 0, i);
     scene_free(); kzb_free(&car); window_close(); return bad != 0;

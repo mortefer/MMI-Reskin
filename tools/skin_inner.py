@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Draws what sound, phone and media have of their own: shades over the scenes behind them, round menu buttons, the knob.
 
+The shades are for the time without our program: with it, it draws them itself (src/scene.c, dark_at: the same numbers).
+
   tools/skin_inner.py <folder of skin.py> <fonts folder> <the unit's lsd/images>
 
 The scenes themselves are drawn in the unit (src/scene.c, BEHIND: the same numbers).
@@ -19,9 +21,9 @@ Y, X = np.mgrid[0:H, 0:W] + .5
 def clear(): return np.ones((H, W)), np.zeros((H, W, 3))
 def toward(f, v): v = np.clip(v, 0, 1) + 0 * X; return f[0] * (1 - v), f[1] * (1 - v[..., None]) + BG * v[..., None]
 def light(f, c, a): a = np.clip(a, 0, 1); return f[0] * (1 - .25 * a), f[1] * (1 - .25 * a[..., None]) + c * a[..., None]
-def keep(n, f):
-    r = np.random.default_rng(n).random((H, W)) - .5; a = np.clip(np.maximum(1 - f[0], f[1].max(2) / 255), 1 / 255, 1); p = np.dstack([f[1] / a[..., None], a * 255 + r])
-    Image.fromarray(np.uint8(np.clip(p, 0, 255) + .5), "RGBA").crop((4, 0, W, H)).save(OUT / f"{n}.png")
+def keep(n, f, high=H):
+    r = np.random.default_rng(n).random((H, W)) - .5; a = np.clip(np.maximum(1 - f[0], f[1].max(2) / 255), 1 / 255 if high == H else 1e-9, 1); p = np.dstack([f[1] / a[..., None], a * 255 + r])
+    Image.fromarray(np.uint8(np.clip(p, 0, 255) + .5), "RGBA").crop((4, 0, W, high)).save(OUT / f"{n}.png")
 
 # ---- the round menus ----
 RING = (400., 190., 350., 100.)                                    # Turning.java: the same
@@ -33,9 +35,10 @@ def ring_scene(n, c, dim):
     f = clear()
     f = toward(f, np.interp(Y, [0, 50, 100], [.80, .55, 0])); f = toward(f, np.interp(np.hypot((X - 400) / 400, (Y - 185) / 225), [.55, 1.05], [0, .75])); f = toward(f, dim + 0 * X)
     f = toward(f, np.interp(Y, [290, 350], [0, .95]))
+    alone = clear()
     for s, a in ((1., .55), (.74, .13), (1.24, .10)):
-        d, w = orbit(s); f = light(f, c, a * (.55 + .45 * w) * (np.clip(w + .5 - np.abs(d), 0, 1) + .22 * np.exp(-(np.abs(d) / 7) ** 1.2)))
-    keep(n, f)
+        d, w = orbit(s); g = a * (.55 + .45 * w) * (np.clip(w + .5 - np.abs(d), 0, 1) + .22 * np.exp(-(np.abs(d) / 7) ** 1.2)); f = light(f, c, g); alone = light(alone, c, g)
+    keep(n, f); keep(n + 43, alone, 340)                            # 10040 to 10042: the rings alone
 # ---- round buttons ----
 S, K, DISC = 112, 4, 40                                              # size of a picture, drawn larger, half a disc
 def wave(d, cx, cy, w, h, turns, t, fill):

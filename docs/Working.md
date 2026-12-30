@@ -37,7 +37,7 @@ In `../Tooling/mmi-reskin/firmware/`: `content.kzb`, `lib/`, `unit/`, `hmi/` (fr
 4. Send film or pictures and the zip; say what is untried. Card mounted: copy it there too, after a look at whose `metainfo2.txt`
    is active (another package's is kept under another name). Never eject, never delete on it.
 
-A new scene behind a screen: `BEHIND` in `src/scene.c`, its shade in `tools/skin_inner.py`, `SCENES` in `tests/java/EveryCheck.java`. New icons: add to `tools/bake_font.py` at the end, so the old ones keep
+A new scene behind a screen: `BEHIND` in `src/scene.c`, its shade in the same table and in `tools/skin_inner.py`, `SCENES` in `tests/java/EveryCheck.java`. New icons: add to `tools/bake_font.py` at the end, so the old ones keep
 their places in `src/font.h`.
 
 ## Looking at a scene

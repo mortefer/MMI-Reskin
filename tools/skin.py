@@ -174,8 +174,9 @@ if len(sys.argv) > 2:
     fonts = pathlib.Path(sys.argv[2]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
     code = dict(l.split() for l in (fonts / "symbols/names.codepoints").read_text().splitlines())["radio"]
     bold = ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19)
-    g = ImageDraw.Draw(shade); g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
-    shade.crop((4, 0, W, H)).save(OUT / "10017.png")
+    alone = Image.new("RGBA", (W, H), (255, 150, 50, 0))             # 10043: its words alone, for when our program draws the shade
+    for p in (shade, alone): g = ImageDraw.Draw(p); g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
+    shade.crop((4, 0, W, H)).save(OUT / "10017.png"); alone.crop((4, 0, 304, 130)).save(OUT / "10043.png")
     # 9994, 9996: a station whose logo we do not know, in the list and on its own screen.
     for n, size, r, glyph in ((9994, 42, 21, 22), (9996, 112, 20, 58)):
         k = 4; t = Image.new("RGBA", (size * k, size * k)); q = 4 if n == 9994 else 0

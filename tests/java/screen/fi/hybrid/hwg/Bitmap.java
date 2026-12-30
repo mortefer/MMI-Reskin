@@ -24,5 +24,5 @@ public class Bitmap extends Drawable {
     public int getFormat() { return format; }
     public void setModulateColor(int c) { mod = c; }
     public int getModulateColor() { return mod; }
-    float[] at(float px, float py) { int a = (int) Math.floor(px), b = (int) Math.floor(py); if (a < 0 || b < 0 || a >= w || b >= (mirror ? 2 * h : h)) return null; float seen = 1; if (b >= h) { seen = Math.max(0, first * (1 - (b - h) / (.45f * h))); b = 2 * h - 1 - b; } int k = (b * w + a) * 4; float[] c = { g[k], g[k + 1], g[k + 2], g[k + 3] }; c[3] *= seen; Composite.tint(c, mod); return c; }
+    boolean gone; float[] at(float px, float py) { if (gone) { Graphics.lost.add(from); return null; } int a = (int) Math.floor(px), b = (int) Math.floor(py); if (a < 0 || b < 0 || a >= w || b >= (mirror ? 2 * h : h)) return null; float seen = 1; if (b >= h) { seen = Math.max(0, first * (1 - (b - h) / (.45f * h))); b = 2 * h - 1 - b; } int k = (b * w + a) * 4; float[] c = { g[k], g[k + 1], g[k + 2], g[k + 3] }; c[3] *= seen; Composite.tint(c, mod); return c; }
 }

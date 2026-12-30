@@ -83,6 +83,11 @@ final class Skin {
                 throw new IllegalStateException("no picture ".concat(String.valueOf(i)));
             }
         }
+        for (int i = 10040; i <= 10043; i++) {
+            if (!ours.containsKey(new Integer(i))) {
+                throw new IllegalStateException("no picture ".concat(String.valueOf(i)));
+            }
+        }
         try {
             Logos.load();
         } catch (Exception e) {
@@ -143,6 +148,10 @@ final class Skin {
         return false;
     }
 
+    /* Audi's picture memory holds 4 million bytes. Full, it throws out the oldest first, also what the open screen still
+     * shows, and our cards, rings and buttons are larger than Audi's. */
+    private static final int ROOM = 4000000;
+
     private static void pictures(Object t) throws Exception {
         String[] all = new File(Menu.DIR).list();
         for (int i = 0; all != null && i < all.length; i++) {
@@ -160,7 +169,7 @@ final class Skin {
         String c = VIEW.concat("HMITerminalImpl");
         Field shared = Menu.field(c, "imageLoader");
         Object old = shared.get(null), manager = Menu.field(c, "hwgManager").get(t);
-        Pictures p = new Pictures(Menu.field(c, "imageCacheSizeStandard").getInt(t), Menu.field(c, "imageCacheSizePOI").getInt(t),
+        Pictures p = new Pictures(Menu.field(c, "imageCacheSizeStandard").getInt(t) + ROOM, Menu.field(c, "imageCacheSizePOI").getInt(t),
                 Menu.field(c, "imageCacheSizeRessourceIcons").getInt(t), (HMITerminalImpl) t,
                 (EventDispatcher) Menu.field(VIEW.concat("ImageLoader"), "dispatcher").get(old),
                 (BundleContext) Menu.field(c, "bundleContext").get(t));

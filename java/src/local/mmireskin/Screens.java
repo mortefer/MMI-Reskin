@@ -33,7 +33,9 @@ final class Screens extends WidgetRegistry {
     private static final int STATION = 10053, TOP = 100;     /* the screen, and where its texts begin */
     static final int LIST = 10024;
     /* Our own numbers, free in Audi's system pictures. */
-    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10017, SHADE = 10017;
+    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10017, SHADE = 10017, NOTHING = 8047;
+    /* What stays the interface's while our program draws the dark: the rings under the round menus, the station's "FM". */
+    private static final int[][] OVER = {{9997, 10040}, {9998, 10041}, {9999, 10042}, {SHADE, 10043}};
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -174,7 +176,26 @@ final class Screens extends WidgetRegistry {
             return;
         }
         scene[0].getClass().getMethod("setStaticContext", new Class[] {Integer.TYPE}).invoke(scene[0], new Object[] {new Integer(live ? Menu.CONTEXT : Menu.DARK)});
-        Menu.behind(live ? ((Integer) scene[2]).intValue() : 0);
+        int number = ((Integer) scene[2]).intValue();
+        shade(scene[1], live ? over(number) : number);
+        Menu.behind(live ? number : 0);
+    }
+
+    /** Our program draws the dark over its scene itself: a part of the screen is gone before the next screen is there, and
+     * such a picture fills a third of the interface's picture memory, which throws out what is in use when it is full.
+     * Without our program it is a picture as before. */
+    private static int over(int number) {
+        for (int i = 0; i < OVER.length; i++) {
+            if (OVER[i][0] == number) {
+                return OVER[i][1];
+            }
+        }
+        return NOTHING;
+    }
+
+    /** Not noted: what was there before us is noted already (Rings.scene, station), or the part is our own. */
+    private static void shade(Object part, int picture) throws Exception {
+        Menu.field(Skin.VIEW.concat("AbstractWidget"), "bitmapIndices").set(part, new int[] {picture, picture, picture, picture});
     }
 
     /** From now on this screen has one of the menu's scenes behind it. It must not have windows of its own. */
