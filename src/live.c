@@ -34,11 +34,11 @@ static void onsig(int s) { (void)s; stopping = 1; }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static void *guard(void *a) { unsigned last = turns; int still = 0; (void)a; for (;;) { sleep(1); still = turns == last ? still + 1 : 0; last = turns; if (still >= HANG) { fprintf(stderr, "HUNG: ended by the guard\n"); fflush(NULL); _exit(9); } } return NULL; }
 static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDONLY); if (f < 0) return 0; n = read(f, b, sizeof b); close(f); return n > 0 && menu_parse(b, n, m); }
-static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_kind(m->id[i]); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; }
+static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_kind(m->id[i]); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; anim_height(a, m->level, m->arrows, m->front == m->active); if (a->held) a->ride = a->height; }
 static int list_changed(const Menu *a, const Menu *b) { return a->n != b->n || memcmp(a->id, b->id, sizeof a->id); }
 
 int live(int w, int h, int smooth, const char *kzb, const Which *which) {
-    static Anim an, st; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, which->engine }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
+    static Anim an, st; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0 }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
     double last, t, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
@@ -87,6 +87,8 @@ int live(int w, int h, int smooth, const char *kzb, const Which *which) {
             usleep(car ? 25000 : 2000); last = now(); continue; }
         if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { if (!opened) { printf("first shown, unit on for %.1f s%s\n", t, car ? "" : ", empty stage"); fflush(stdout); } opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
+        for (tx.active = tx.off = i = 0; i < m.n; i++) { if (m.id[i] == m.active) tx.active = i + 1; if (!m.usable[i]) tx.off |= 1 << i; }
+        tx.arrows = m.arrows; anim_height(&an, m.level, m.arrows, m.front == m.active);
         if (frames > 1 && t - last > worst) worst = t - last;
         anim_step(&an, (float)(t - last)); last = t;
         i = anim_front(&an); tx.title = i < m.n ? m.name[i] : NULL;

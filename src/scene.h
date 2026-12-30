@@ -3,7 +3,12 @@
 #include "anim.h"
 #include "kzb.h"
 /* Draws the menu with OpenGL ES 2.0. Needs a current context. */
-typedef struct { const char *title, *line, *left, *right, *engine; } Words;     /* each may be NULL, but engine */
+typedef struct {
+    const char *title, *line, *left, *right, *engine;       /* each may be NULL, but engine */
+    int active;             /* the drive mode that is set, as entry + 1; 0: none is marked */
+    int off;                /* a bit for each entry that cannot be chosen */
+    int arrows;             /* the car's height: 1 it is up, 2 going down, 3 going up */
+} Words;
 /* The empty stage comes first and the car while one looks at it:
  *   scene_read     starts reading the car in a second thread; needs no context yet
  *   scene_stage    what the empty stage needs; from here on scene_draw works

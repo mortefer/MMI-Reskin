@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything that can be checked without the car, all at the same time (under two minutes):
+# Everything that can be checked without the car, as much as possible at the same time (some five minutes); logs of what failed: out/failed/:
 #   tests/all.sh [folder with the unit's software]
 # The folder (Audi's files, never in here) holds content.kzb, lib/libcgdrv.so and unit/, the unit's libraries.
 # What stays for the car: the graphics chip itself, so how fast it draws.
@@ -9,18 +9,20 @@ F=${1:-../Tooling/mmi-reskin/firmware}
 [ -f "$F/content.kzb" ] && [ -f "$F/lib/libcgdrv.so" ] && [ -d "$F/unit" ] || { echo "FAIL: no unit software in $F"; exit 1; }
 T=$(mktemp -d "${TMPDIR:-/tmp}/checks.XXXXXX"); trap 'rm -rf "${T:?}"' EXIT
 start() { n=$1; shift; ( "$@" > "$T/$n" 2>&1; echo $? > "$T/$n.rc" ) & }
-start "installs, runs, stops, removes" tests/package.sh
 start "every library is found in the unit" python3 tests/libs.py "$F/unit"
 start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
 start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
 start "the same picture as before" tests/same.sh "$F/content.kzb" "$T/same"
 start "every car in the 3D file" tests/cars.sh "$F/content.kzb"
 start "the radio behind a station" tests/station.sh "$F/content.kzb" "$T/station"
-start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
 start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"
 start "the inner screens" tests/skin.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}" "$F/hmi" "$T/screens" "$F/../pictures/stock-screens"
 start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
+wait
+# These two go by the clock: with all the others beside them they failed now and then.
+start "installs, runs, stops, removes" tests/package.sh
+start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 wait
 start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by itself: it times things and needs the computer
 wait
@@ -31,6 +33,6 @@ grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a
 BAD=0
 for r in "$T"/*.rc; do
     n=$(basename "$r" .rc)
-    if [ "$(cat "$r")" = 0 ]; then echo "ok    $n"; else BAD=$((BAD + 1)); echo "FAIL  $n"; { grep "^FAIL" "$T/$n" | head -20; echo ...; tail -8 "$T/$n"; } | sed 's/^/        /'; fi
+    if [ "$(cat "$r")" = 0 ]; then echo "ok    $n"; else BAD=$((BAD + 1)); echo "FAIL  $n"; mkdir -p out/failed; cp "$T/$n" "out/failed/$n"; { grep "^FAIL" "$T/$n" | head -20; echo ...; tail -8 "$T/$n"; } | sed 's/^/        /'; fi
 done
 echo "failures $BAD"; [ $BAD = 0 ]

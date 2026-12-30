@@ -34,8 +34,8 @@ public final class MenuCheck {
     static void onHmi(Callable<Object> c) throws Exception { hmi.submit(c).get(5, TimeUnit.SECONDS); }
     static String[] file() throws Exception { byte[] b = Files.readAllBytes(tmp.resolve("r.menu")); if (b.length != 2048) throw new IllegalStateException("size " + b.length); return new String(b, StandardCharsets.UTF_8).replace("\0", "").split("\n"); }
     static boolean until(Callable<Boolean> c, int ms) throws Exception { long end = System.nanoTime() + ms * 1000000L; do { if (c.call()) return true; Thread.sleep(10); } while (System.nanoTime() < end); return false; }
-    /** MR1 number shown front ... */
-    static int[] head() throws Exception { String[] l = file(); String[] w = l[0].split(" "); if (!l[l.length - 1].equals("END " + w[1])) throw new IllegalStateException("torn"); int[] r = new int[6]; for (int i = 0; i < 6; i++) r[i] = Integer.parseInt(w[i + 1]); return r; }
+    /** number shown front pressed night entries active arrows level */
+    static int[] head() throws Exception { String[] l = file(); String[] w = l[0].split(" "); if (!l[l.length - 1].equals("END " + w[1])) throw new IllegalStateException("torn"); if (!w[0].equals("MR2")) throw new IllegalStateException(w[0]); int[] r = new int[9]; for (int i = 0; i < 5; i++) r[i] = Integer.parseInt(w[i + 1]); r[5] = Integer.parseInt(w[9]); for (int i = 6; i < 9; i++) r[i] = Integer.parseInt(w[i]); return r; }
 
     static void engine(ServerSocket ss) {
         try (Socket s = ss.accept()) {
@@ -50,7 +50,7 @@ public final class MenuCheck {
     }
     static void send(DataOutputStream o, int id, int... v) throws IOException { o.writeInt(v.length * 4); o.writeInt(id); for (int i : v) o.writeInt(i); o.flush(); }
 
-    static volatile boolean beating; static int beat;
+    static volatile boolean beating, hasCar; static int beat;
     static void program(boolean on) throws Exception { beating = on; if (on) Thread.sleep(500); }
 
     /** What ScreenWidget3D.connected and the ring do when the main menu opens; the switch comes after it, as in HWGManager. */
@@ -72,7 +72,7 @@ public final class MenuCheck {
 
     public static void main(String[] a) {
         Thread end = new Thread(() -> { try { Thread.sleep(40000); } catch (InterruptedException e) { } System.out.println("FAIL  took too long"); System.exit(1); }); end.setDaemon(true); end.start();
-        try { if (a.length > 1 && (a[1].equals("real") || a[1].startsWith("first"))) real(a); else if (a.length > 1) early(a); else run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
+        try { if (a.length > 1 && a[1].equals("modes")) modes(a); else if (a.length > 1 && (a[1].equals("real") || a[1].startsWith("first"))) real(a); else if (a.length > 1) early(a); else run(a); } catch (Throwable t) { t.printStackTrace(System.out); System.out.println("FAILED"); System.exit(1); }
     }
 
     /** The car's start: the main menu is open before anybody listens. How the program behaves: a[1]. */
@@ -123,7 +123,7 @@ public final class MenuCheck {
 
     /** The main menu as Audi's own SystemScreenFactory builds it, not a copy of ours: is every part where our code looks for it? */
     static void real(String[] a) throws Exception {
-        System.setProperty("mmireskin.dark", "15000"); KanziApplication app = setup(a, "while [ ! -f " + a[0] + "/OFFED ]; do sleep 0.2; done; sleep 1");
+        System.setProperty("mmireskin.dark", "15000"); KanziApplication app = setup(a, "while [ ! -f " + a[0] + "/OFFED ]; do sleep 0.2; done");
         /* without its constructor, which only looks for the car's language */
         de.audi.tghu.system.hmi.mibhigh3d.SystemScreenFactory sf = blank(de.audi.tghu.system.hmi.mibhigh3d.SystemScreenFactory.class); sf.refWidgets = new AbstractWidget[7][33];
         Field fonts = f(Class.forName("de.audi.tghu.system.hmi.mibhigh3d.FontFactory"), "fontArrays"); for (int i = 0, z = Array.getLength(fonts.get(null)); i < z; i++) Array.set(fonts.get(null), i, Array.newInstance(fonts.getType().getComponentType().getComponentType(), 3));
@@ -151,7 +151,42 @@ public final class MenuCheck {
         onHmi(() -> { dc.switchToTargetContext(); return null; }); s = switched(); check("real: opened again, ours at once", s != null && s == 99 && head()[1] == 1);
         beating = false; s = switched(); check("real: the program dies, dark while it is started again", s != null && s == 0 && wizard.getTooltipMode() == 3);
         beating = true; s = switched(); check("real: it is back", s != null && s == 99);
-        beating = false; Files.writeString(tmp.resolve("OFFED"), "1"); s = switched(); check("real: dark again", s != null && s == 0); s = switched(); check("real: turned off, all as Audi had it", s != null && s == 24 && wizard.getTooltipMode() == mode && dc.getTargetContextID() == 24);
+        beating = false; s = switched(); check("real: dark again", s != null && s == 0); Files.writeString(tmp.resolve("OFFED"), "1");      /* only now: menu.sh ending first means stock at once */ s = switched(); check("real: turned off, all as Audi had it", s != null && s == 24 && wizard.getTooltipMode() == mode && dc.getTargetContextID() == 24);
+        System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
+    }
+
+    static volatile int red, white; static volatile boolean barsSeen = true;
+    static Object choice(java.util.function.IntSupplier v) throws Exception { return stand(de.audi.atip.hmi.modelaccess.ChoiceModelGUI.class, (p, m, x) -> m.getName().equals("getValue") ? (Object) v.getAsInt() : nothing(m)); }
+    static AbstractWidget named(Object in, String name) throws Exception { List<Object> todo = new ArrayList<>(List.of(in)); while (!todo.isEmpty()) { Object o = todo.remove(0); if (name.equals(f(AbstractWidget.class, "widgetName").get(o))) return (AbstractWidget) o; List<?> c = (List<?>) f(AbstractWidget.class, "children").get(o); if (c != null) todo.addAll(c); } throw new IllegalStateException(name); }
+
+    /** Audi drive select, as Audi's own CarScreenFactory builds it: ours only while the program is there with its car; the mode that is set and the car's height are told; and everything back. */
+    static void modes(String[] a) throws Exception {
+        System.setProperty("mmireskin.dark", "15000"); KanziApplication app = setup(a, "sleep 60");
+        de.audi.tghu.car.hmi.mibhigh3d.CarScreenFactory cf = blank(de.audi.tghu.car.hmi.mibhigh3d.CarScreenFactory.class); cf.refWidgets = new AbstractWidget[7][60];
+        Field fonts = f(Class.forName("de.audi.tghu.car.hmi.mibhigh3d.FontFactory"), "fontArrays"); for (int i = 0, z = Array.getLength(fonts.get(null)); i < z; i++) Array.set(fonts.get(null), i, Array.newInstance(fonts.getType().getComponentType().getComponentType(), 3));
+        f(cf.getClass(), "colorArrays").set(cf, new int[80][][]); for (Class<?> c = cf.getClass(); c != Object.class; c = c.getSuperclass()) for (Field x : c.getDeclaredFields()) if (x.getType() == de.audi.atip.base.IFrameworkAccess.class) { x.setAccessible(true); x.set(cf, AbstractWidget.framework); }
+        for (int i = 0; i < 60; i++) cf.refWidgets[0][i] = blank(LabelWidget.class);
+        screen = (ScreenWidget3D) de.audi.tghu.car.hmi.mibhigh3d.CarScreenBag9.charismaMain3D(cf, 0); DisplayControllerWidget dc = screen.getDisplayController(); wizard = (WizardWidget3D) named(screen, "wizard"); check("modes: Audi's page has the number we look for", screen.getID() == 60138 && dc.getTargetContextID() == 24);
+        for (Object o : new Object[] { screen, dc, wizard }) f(AbstractWidget.class, "terminal").set(o, terminal);
+        AbstractWidget lift = named(screen, "charismaLiftModeWidgetD4"), now = named(screen, "airsuspensionBarsRedFields"), goal = named(screen, "airsuspensionBarsWhiteFrames"); f(AbstractWidget.class, "model").set(now, choice(() -> red)); f(AbstractWidget.class, "model").set(goal, choice(() -> white)); lift.setVisible(false);
+        AbstractButtonWidget[] bs = (AbstractButtonWidget[]) f(WizardWidget3D.class, "buttons").get(wizard); int n = f(WizardWidget3D.class, "buttonCount").getInt(wizard); int[] ids = new int[n], st = new int[n]; String[] names = new String[n]; for (int i = 0; i < n; i++) { ids[i] = ((ButtonWidget3D) bs[i]).getFunctionID(); names[i] = "Mode " + ids[i]; st[i] = i == 2 ? 615 & ~4 : 615; f(bs[i].getClass(), "text").set(bs[i], names[i]); }
+        System.arraycopy(ids, 0, IDS, 0, 7); wizard.setTooltipMode(2); Field sel = f(WizardWidget3D.class, "selectedPosition"), pics = f(AbstractWidget.class, "bitmapIndices"); sel.setInt(wizard, 4); int[] before = ((int[]) pics.get(wizard)).clone(); red = 3; white = 0;
+        app.initializeEngine(41, false, blank(NullLogChannel.class)); Field wz = f(terminal.getClass(), "wizard3d"); wz.set(null, app); f(ScreenWidget3D.class, "engine3D").set(null, app); app.registerWizardListener((IEngine3DWizardListener) Engine3DWizardListener.class.getConstructor(int.class, EventDispatcher.class).newInstance(0, AbstractWidget.hmiService.getEventDispatcher()));
+        check("modes: we listen", until(() -> wz.get(null) != app && f(ScreenWidget3D.class, "engine3D").get(null) != app, 2000));
+        Callable<Object> open = () -> { current = null; IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.startViewInitialization(); e.enterView(60138); terminal.get3DWizard().initializeWizard(true, ids, st, names, ids[engineAt]); e.finishViewInitialization(-1); current = screen; return null; }, paint = () -> { dc.switchToTargetContext(); return null; };
+        java.util.function.Predicate<Integer> stock = s -> { try { return s != null && s == 24 && wizard.getTooltipMode() == 2 && Arrays.equals(before, (int[]) pics.get(wizard)) && f(AbstractWidget.class, "opacity").getFloat(lift) == 1f; } catch (Exception e) { throw new RuntimeException(e); } };
+        engineAt = 4; onHmi(open); onHmi(paint); check("modes: no program: Audi's own, never dark", stock.test(switched())); close(60138);
+        beating = true; Thread.sleep(700); onHmi(open); onHmi(paint); check("modes: a program without its car: Audi's own", stock.test(switched())); Thread.sleep(300); check("modes: and nothing else", switches.isEmpty());
+        hasCar = true; Integer s = switched(); check("modes: the car is there: ours, on the open page", s != null && s == 99 && wizard.getTooltipMode() == 3 && ((int[]) pics.get(wizard))[7] == 8047 && f(AbstractWidget.class, "opacity").getFloat(lift) == 0f);
+        int[] h = head(); String[] l = file(); check("modes: seven of them, the one that is set, the car's height", until(() -> head()[6] == 60138010 && head()[8] == 3, 1000) && h[1] == 1 && h[2] == 60138010 && h[5] == 7 && head()[7] == 0 && l[1].equals("60138002 1 Mode 60138002") && l[3].equals("60138006 0 Mode 60138006")); System.out.println("      " + String.join(", ", l));
+        onHmi(() -> { terminal.get3DWizard().keyTurned(1, 1, 1); return null; }); check("modes: the knob is followed, the mode that is set stays", until(() -> head()[2] == ids[5], 1000) && head()[6] == ids[4]);
+        onHmi(() -> { sel.setInt(wizard, 5); return null; }); check("modes: pressed and taken by the car: told", until(() -> head()[6] == ids[5], 1000));
+        red = 4; white = 5; check("modes: the car rises", until(() -> head()[7] == 3 && head()[8] == 4, 1000)); red = 5; white = 5; check("modes: the last step", until(() -> head()[7] == 3 && head()[8] == 5, 1000)); white = 0; check("modes: it is up", until(() -> head()[7] == 0 && head()[8] == 5, 1000)); red = 5; white = 2; check("modes: it goes down", until(() -> head()[7] == 2, 1000)); red = 2; white = 0;
+        onHmi(() -> { now.setVisible(false); goal.setVisible(false); lift.setVisible(true); ((de.audi.tghu.hmi.view.d4.CharismaLiftModeWidgetD4) lift).setLiftMode(3); return null; }); check("modes: a car without levels, only arrows", until(() -> head()[7] == 3 && head()[8] == 0, 1000));
+        close(60138); check("modes: closed", head()[1] == 0); switches.clear(); onHmi(open); onHmi(paint); s = switched(); check("modes: opened again: ours at once", s != null && s == 99); check("modes: Audi's was never on the screen", switches.isEmpty());
+        hasCar = false; beating = false; check("modes: the program dies: all as Audi had it, not dark", stock.test(switched())); Thread.sleep(500); check("modes: and it stays so", switches.isEmpty());
+        beating = hasCar = true; s = switched(); check("modes: it is back", s != null && s == 99 && ((int[]) pics.get(wizard))[7] == 8047); close(60138);
+        String log = Files.readString(tmp.resolve("r.java.log")); String said = log.substring(log.indexOf("listening to the menu")); check("modes: no complaint", !said.contains("Exception") && !said.contains("could not") && !said.contains("stopped"));      /* before that: this stand-in has no graphics and no coding */
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
 
@@ -171,7 +206,7 @@ public final class MenuCheck {
         System.setProperty("mmireskin.tmp", tmp + "/r"); System.setProperty("mmireskin.dir", tmp.toString()); 
         Files.writeString(tmp.resolve("ON"), "1\n"); Files.writeString(tmp.resolve("menu.sh"), "echo \"started $*\" > " + tmp + "/started\n" + script + "\n");
         Thread t = new Thread(() -> engine(ss)); t.setDaemon(true); t.start();
-        Thread b = new Thread(() -> { for (;;) try { if (beating) try (java.nio.channels.FileChannel c = java.nio.channels.FileChannel.open(tmp.resolve("r.alive"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) { c.write(java.nio.ByteBuffer.wrap((++beat + "\n").getBytes()), 0); } Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
+        Thread b = new Thread(() -> { for (;;) try { if (beating) try (java.nio.channels.FileChannel c = java.nio.channels.FileChannel.open(tmp.resolve("r.alive"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) { c.write(java.nio.ByteBuffer.wrap((++beat + (hasCar ? "c\n" : " \n")).getBytes()), 0); } Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
         LogChannel no = blank(NullLogChannel.class);
         IDisplayManager dm = stand(IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext") && onScreen != (Integer) v[0]) { onScreen = (Integer) v[0]; switches.add(onScreen); } return m.getName().equals("getCurrentContextID") ? (Object) onScreen : nothing(m); });
         IRootWindow root = stand(IRootWindow.class, (p, m, v) -> m.getName().equals("getCurrentScreen") ? current : nothing(m));

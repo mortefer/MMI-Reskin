@@ -31,6 +31,8 @@ final class Skin {
         {0xfff2cf8c, 0xffe6ebf2}, {0xffb8d5a2, 0xffe6ebf2}, {0xff98ccf3, 0xffe6ebf2}, {0xffd5b3a2, 0xffe6ebf2}};
     static final Hashtable ours = new Hashtable();      /* number of a picture: its file */
 
+    static boolean on;                                  /* the look is ours, not only the main menu */
+
     private Skin() {
     }
 
@@ -39,6 +41,7 @@ final class Skin {
             Menu.log("inner screens: Audi's look");
             return;
         }
+        on = true;
         Object t;
         try {
             Object loader = Menu.field(VIEW.concat("HMITerminalImpl"), "imageLoader").get(null);

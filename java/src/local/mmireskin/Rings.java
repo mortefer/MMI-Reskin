@@ -239,20 +239,22 @@ final class Rings {
         }
     }
 
-    /** Audi drive select: the 3D engine draws the car, the ring and its buttons, and all of that stays as it is, with
-     * nothing of ours over it. Only the names are written without a box: the chosen one clear, the others fainter. */
+    /** Audi drive select while it is Audi's (Menu puts our picture there once the program has the car): nothing of ours
+     * over its live car. Only the names are written without a box: the one the knob is at clear, the others fainter. The
+     * frame round the mode that is set (pictures 7 to 12) stays. */
     private void modes(Screen s, final Object ring) throws Exception {
-        int[] none = new int[((int[]) on.get(ring, "bitmapIndices")).length];
-        java.util.Arrays.fill(none, 8047);
-        on.set(ring, "bitmapIndices", none);
-        final Field words = field(ring, "labelTextElements"), front = field(ring, "focusedPosition"), card = field(ring, "infoboxState");
+        int[] was = (int[]) on.get(ring, "bitmapIndices"), few = new int[was.length];
+        java.util.Arrays.fill(few, 8047);
+        System.arraycopy(was, 7, few, 7, 6);
+        on.set(ring, "bitmapIndices", few);
+        final Field words = field(ring, "labelTextElements"), front = field(ring, "focusedPosition"), card = field(ring, "infoboxState"), how = field(ring, "tooltipMode");
         final List all = (List) on.get(ring, "children");
         List with = new ArrayList((List) on.get(s, "children"));
         with.add(new Watch() {
             void look() throws Exception {
                 Object[] t = (Object[]) words.get(ring);
                 int n = all.size(), now = front.getInt(ring);
-                for (int i = 0; t != null && card.getInt(ring) == 0 && i < t.length; i++) {
+                for (int i = 0; t != null && card.getInt(ring) == 0 && how.getInt(ring) != Menu.LABELS_OFF && i < t.length; i++) {
                     if (t[i] != null && ((AbstractWidget) all.get(i % n)).isVisible()) {
                         t[i].getClass().getMethod("setOpacity", new Class[] {Float.TYPE}).invoke(t[i], new Object[] {new Float(i % n == now ? 1 : .6f)});
                     }

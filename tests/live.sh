@@ -12,7 +12,7 @@ gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
 N=0
 # say <shown> <front>: a menu of nine, Garsas last
-say() { N=$((N + 1)); { printf "MR1 %d %d %d 0 0 9\n" $N $1 $2; printf "%s\n" "1003 1 Automobilis" "1004 1 Telefonas" "1005 1 Audi connect" "1014 1 Android Auto" "1007 1 Navigacija" "1008 1 Medija" "1009 1 Radijas" "1010 1 Garsas ąčę" "1006 1 Informacija"; printf "END %d\n" $N; } > $T.menu; }
+say() { N=$((N + 1)); { printf "MR2 %d %d %d 0 0 -1 0 0 9\n" $N $1 $2; printf "%s\n" "1003 1 Automobilis" "1004 1 Telefonas" "1005 1 Audi connect" "1014 1 Android Auto" "1007 1 Navigacija" "1008 1 Medija" "1009 1 Radijas" "1010 1 Garsas ąčę" "1006 1 Informacija"; printf "END %d\n" $N; } > $T.menu; }
 beat() { cat $T.alive 2>/dev/null; }
 pics() { ls /out | grep -c "ppm$"; }
 rm -f /out/*.ppm
@@ -23,13 +23,17 @@ ok "ready" yes "$([ -f $T.ready ] && echo yes)"; sleep .4; ok "says nothing befo
 ok "nothing is drawn while no menu is on" 1 "$(pics)"
 say 1 1007; sleep 1.2; C=$(pics); ok "drawn while it is on" yes "$([ $C -gt 5 ] && echo yes)"
 for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep .05; done; sleep 1.2
-printf "MR1 99 0 1003 0 0 1\n1003 1 Half" > $T.menu; sleep .3; C=$(pics); sleep .4; ok "a half-written file is not followed" yes "$([ $(pics) -gt $C ] && echo yes)"
+printf "MR2 99 0 1003 0 0 -1 0 0 1\n1003 1 Half" > $T.menu; sleep .3; C=$(pics); sleep .4; ok "a half-written file is not followed" yes "$([ $(pics) -gt $C ] && echo yes)"
 say 0 1008; sleep .4; C=$(pics); sleep .5; ok "stops drawing when the menu closes" "$C" "$(pics)"; A=$(beat); sleep .4; ok "but goes on counting" yes "$([ "$A" != "$(beat)" ] && echo yes)"
 say 1 1010; sleep 1; ok "opens again" yes "$([ $(pics) -gt $C ] && echo yes)"
-station() { N=$((N + 1)); printf "MR1 %d 2 1009 0 0 0\nEND %d\n" $N $N > $T.menu; }
+# drive <front> <set> <arrows> <level>: Audi drive select
+drive() { N=$((N + 1)); { printf "MR2 %d 1 %d 0 0 %d %d %d 7\n" $N $1 $2 $3 $4; printf "%s\n" "60138002 1 Offroad" "60138004 1 Allroad" "60138006 0 Efficiency" "60138008 1 Comfort" "60138010 1 Auto" "60138012 1 Dynamic" "60138014 1 Individual"; printf "END %d\n" $N; } > $T.menu; }
+station() { N=$((N + 1)); printf "MR2 %d 2 1009 0 0 -1 0 0 0\nEND %d\n" $N $N > $T.menu; }
 ok "it says that the car is there" yes "$(beat | grep -q c && echo yes)"
 say 0 1009; sleep .4; C=$(pics); station; sleep 4; ok "a playing station is drawn" yes "$([ $(pics) -gt $((C + 5)) ] && echo yes)"
 say 1 1009; sleep .4; station; sleep 1; say 1 1008; sleep .4; station; sleep .4; say 0 1009; sleep .5; C=$(pics); sleep .5; ok "and no more when it is left" "$C" "$(pics)"
+drive 60138010 60138010 0 3; sleep 1; C=$(pics); drive 60138012 60138010 0 3; sleep .3; drive 60138002 60138010 0 3; sleep .3; drive 60138002 60138002 3 4; sleep .6; drive 60138002 60138002 0 5; sleep .4; drive 60138006 60138002 2 2; sleep .5; ok "drive select is drawn" yes "$([ $(pics) -gt $((C + 10)) ] && echo yes)"
+say 1 1003; sleep .5; say 0 1003; sleep .4
 kill -TERM $P; wait $P; ok "ends when asked" 0 $?; ok "and stops counting" "" "$(beat)"
 ok "how it ended" STOPPED "$(tail -1 /tmp/log)"; ok "no errors, no leaks" 0 "$(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"; grep -E "ERROR|Sanitizer|runtime|shown for" /tmp/log | head
 # opened while the car is still being read: the empty stage at once, then the car

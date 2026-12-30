@@ -16,6 +16,11 @@ void anim_turn(Anim *a, int clicks) {
 void anim_to(Anim *a, int entry) { int d = wrap(entry - a->target, a->n); if (2 * d > a->n) d -= a->n; anim_turn(a, d); }
 static void spring(float *x, float *v, float goal, float w, float h) { *v += (w * w * (goal - *x) - 2 * w * *v) * h; *x += *v * h; }
 static float unit(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+/* The drive modes: how high the body stands (more than in life, to be seen) and how fast the wheels turn. */
+static const struct { float high, roll; } MODE[] = { { .10f, 3 }, { .055f, 8 }, { -.015f, 8 }, { 0, 6 }, { 0, 8 }, { -.06f, 24 }, { 0, 0 } };
+void anim_height(Anim *a, int level, int arrows, int set) {
+    a->held = arrows || (level && set);         /* while another mode is only looked at, the body shows that one's */
+    a->height = level ? (level - 2) * .055f : arrows == 2 ? 0 : .13f; }
 void anim_step(Anim *a, float s) {
     const float H = 1 / 240.f; int i, now = a->kind[anim_entry(a)]; if (!(s > 0)) return; if (s > .25f) s = .25f;    /* a long pause is no reason to jump */
     while (s > 0) {
@@ -31,6 +36,10 @@ void anim_step(Anim *a, float s) {
         for (i = 0; i < NKIND; i++) { int on = i == now;
             spring(&a->E[i], &a->Ev[i], on, on ? 17 : 11, h); spring(&a->Z[i], &a->Zv[i], on, on ? (i == K_PHONE ? 3.6f : 4.6f) : (i == K_PHONE ? 11 : 8), h);
             a->E[i] = unit(a->E[i]); a->Z[i] = unit(a->Z[i]); }
-        a->wheel += h * 13 * a->E[K_NAV]; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f;
+        {   float turn = 13 * a->E[K_NAV], high = 0;
+            for (i = K_OFFROAD; i < K_PLAIN; i++) { turn += MODE[i - K_OFFROAD].roll * a->E[i]; if (i == now) high = MODE[i - K_OFFROAD].high; }
+            spring(&a->ride, &a->ridev, a->held ? a->height : high, a->held ? 1.8f : 5, h);      /* the real one takes its time */
+            a->way += h * turn * .5f; if (a->way > 1000) a->way -= 1000;
+            a->wheel += h * turn; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; }
     }
 }

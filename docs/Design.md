@@ -167,6 +167,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.21 | pictures behind navigation, online, traffic, settings, bluetooth and the radio's settings; all knobs; car pages in our style with the live car untouched | not tried |
 | 0.22 | pictures behind the smartphone, system and picture navigation screens; icons before the rows of menus; messages on a card; grey genre; chevrons; the live car behind the playing station | not tried |
 | 0.23 | all nine cars of the 3D file, chosen by the unit's coding; the flight to the screen goes through a side window | not tried |
+| 0.24 | Audi drive select with our car and ring: a scene for each mode, the car rises and sinks as the real one does | not tried |
 
 ## Pictures (outside this repo)
 
@@ -473,10 +474,10 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **The live 3D car stays, with all it does** (the user's rule, 2026-12-30). A screen that shows something alive names a layer
   (`ScreenWidget.displayController`: map, video, 3D car); it is seen through what the screen does not paint. `Rings.behind` puts
   nothing there. A screen without one has those layers switched off by the interface itself (`HWGManager.handleContextSwitch`).
-  Car pages never get a picture. `tests/java/EveryCheck.java` opens every screen there is and checks this.
+  Car pages never get a picture. One exception, by the user's wish: Audi drive select has our car since 0.24 (below). `tests/java/EveryCheck.java` opens every screen there is and checks this.
 - This unit's car menu is a list beside the car (60207); its only ring is Audi drive select (60138), drawn by the 3D engine
-  together with the car. A ring of ours over it would hide the car, so only the names are ours there.
-- To change that ring: its pictures (`CharismaRing.png`, `CharismaSelector.png`, the buttons') are in `content.kzb`. The user would
+  together with the car. Nothing is painted over it; since 0.24 our program's picture takes the place of the whole 3D picture.
+- Changing Audi's own ring (not done, no longer needed): its pictures (`CharismaRing.png`, `CharismaSelector.png`, the buttons') are in `content.kzb`. The user would
   like our look "only if this is not too hard". It means changing a system file, and Audi's 3D program cannot run on the Mac.
   Found so far: both are small PNGs (16x256, 128x32) that could be exchanged in place; but the file's header holds 16 bytes at 0x1c
   that look like a checksum (not a plain MD5 of the file or of what follows). Whether the engine checks them is not known.
@@ -519,6 +520,23 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **The flight to the screen** (Android Auto): over a point outside a front door's window, on the side the camera is on or goes to.
   Not through a rear door: the pillar is in the way. `tests/cars.sh` measures it on all nine.
 - Lengths in the file are 1.5 times life size.
+
+### Audi drive select (0.24, not tried in the car yet)
+- Screen 60138 is built like the main menu (`ScreenWidget3D`, `WizardWidget3D`, 3D context 24), so `Menu` treats it alike: context
+  99, Audi's names off, entries to the file. Only when the program is there *and* has its car (`c` in the alive file), and never
+  dark: otherwise it is Audi's page, and it is again at once when the program stops. `NOLOOK` (green menu 6) turns it off too.
+- **Audi's software keeps the work**: turning moves the pointer, pressing sets the mode, 8 s without turning goes back to the one
+  that is set. `Menu.modes()` reads every 150 ms what nobody tells us: the mode that is set (`selectedPosition`), the height, the
+  arrows. The file's head has them (`MR2 number shown front pressed night active arrows level entries`).
+- **What stays Audi's on it**: small height bars, messages, corner buttons, title. Hidden while ours is on: the frame round the
+  set mode (bitmaps 7 to 12 of the ring; ours is a tick) and the lift arrows, which stand where Audi's car has its wheels.
+- **0.21 to 0.23 had a fault here**: `Rings.modes()` blanked that frame too, so the set mode was not marked. Put right.
+- **Height**: the bars' numbers are the car's own level (60508) and its goal (60509, 0 once reached), 1 to 5. The body follows the
+  level slowly, `(level - 2) * .055`, more than life size so it is seen; the wheels stay on the ground. While another mode is only
+  looked at, the body shows that mode's height. A C7 allroad has no arrows of its own; ours come from level and goal. That
+  level 2 is the normal height is a guess: look at it in the car.
+- Each mode has its camera angle, and the camera wanders slowly while the page is open (the user: "not that static").
+- "Individual" (60139) is a list beside Audi's live car and stays Audi's; so does the hybrids' page (60134).
 
 ### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
 - **P3634** (Europe): 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.

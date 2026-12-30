@@ -29,10 +29,14 @@ import java.util.List;
  * nothing behind it (DARK) instead of the stock 3D, for about WAIT ms at the most and
  * only while menu.sh runs. After that it is the stock menu.
  *
+ * Audi drive select is the same kind of screen and gets the same, but never the dark: without mmi3d and its car it is
+ * Audi's own. There mmi3d is also told which mode is set, and how high the car stands.
+ *
  * Off: no file ON, or a card in with a file MmiReskin/OFF.
  */
 public final class Menu implements Runnable {
-    static final int MAIN_MENU = 1, STOCK_CONTEXT = 24, CONTEXT = 99, DARK = 0, LABELS_OFF = 3;
+    static final int MAIN_MENU = 1, MODES = 60138;      /* the screens we stand in for; MODES: Audi drive select */
+    static final int STOCK_CONTEXT = 24, CONTEXT = 99, DARK = 0, LABELS_OFF = 3;
     static final int VISIBLE = 1, ENABLED = 4, SIZE = 2048, MOST = 16;
     static final String TMP = System.getProperty("mmireskin.tmp", "/tmp/mmi-reskin");
     static final String DIR = System.getProperty("mmireskin.dir", "/mnt/app/mmi-reskin");
@@ -44,7 +48,7 @@ public final class Menu implements Runnable {
     private static final Object LOCK = new Object();
 
     /* what the menu shows; guarded by LOCK */
-    private static int seq, front = -1, shown, pressed, night;
+    private static int seq, front = -1, shown, pressed, night, active = -1, arrows, level;
     private static int[] ids = new int[0], states = new int[0];
     private static String[] labels = new String[0];
     private static RandomAccessFile out;
@@ -119,7 +123,7 @@ public final class Menu implements Runnable {
                 Screens.live(car);
             } else if (this.job >= 4) {
                 takeOver(this.job == 4);                /* 5: the menu is about to be drawn anyway */
-            } else if ((alive || coming) && view == MAIN_MENU) {
+            } else if (wanted(view)) {
                 ours();
                 if (this.job == 3) {
                     repaint();                          /* switches only if it is not on the screen already */
@@ -227,6 +231,16 @@ public final class Menu implements Runnable {
             if (there != car) {
                 car = there;
                 onHmi(new Menu(6));
+                if (view == MODES) {
+                    onHmi(new Menu(there ? 4 : 1));
+                }
+            }
+            if (view == MODES) {
+                try {
+                    modes();
+                } catch (Throwable t) {
+                    log("drive select", t);
+                }
             }
             if (ok != alive) {
                 alive = ok;
@@ -313,15 +327,23 @@ public final class Menu implements Runnable {
 
     /* ---------- called by Engine and Wizard, on the menu's thread ---------- */
 
+    /** Is the picture on this screen to be ours? */
+    private static boolean wanted(int id) {
+        return id == MAIN_MENU ? alive || coming : id == MODES && alive && car && Skin.on;
+    }
+
     static void enter(int id) {
         view = id;
-        if (id != MAIN_MENU) {
+        if (id != MAIN_MENU && id != MODES) {
             return;
         }
         synchronized (LOCK) {
             pressed = 0;
+            active = -1;
+            arrows = 0;
+            level = 0;
         }
-        if (alive || coming) {
+        if (wanted(id)) {
             /* The ring may still talk past us, the first time: read it as soon as the menu is there, before it is drawn. */
             try {
                 onHmi(new Menu(5));
@@ -332,7 +354,7 @@ public final class Menu implements Runnable {
     }
 
     static void exit(int id) {
-        if (id != MAIN_MENU) {
+        if (id != MAIN_MENU && id != MODES) {
             return;
         }
         view = -1;
@@ -346,7 +368,7 @@ public final class Menu implements Runnable {
 
     /** The menu is being set up: its picture has not changed yet. */
     static void entries(int[] id, int[] state, String[] label, int focused) {
-        if (view != MAIN_MENU) {
+        if (view != MAIN_MENU && view != MODES) {
             return;
         }
         synchronized (LOCK) {
@@ -359,7 +381,7 @@ public final class Menu implements Runnable {
             write();
         }
         try {
-            if (alive || coming) {
+            if (wanted(view)) {
                 /* The interface makes the menu its current screen only after this call, and draws it after that:
                  * our turn is in between. watch() looks once more, should it have drawn first. */
                 onHmi(new Menu(2));
@@ -446,9 +468,11 @@ public final class Menu implements Runnable {
         return Class.forName("de.audi.atip.hmi.IRootWindow").getMethod("getCurrentScreen", NO).invoke(root, new Object[0]);
     }
 
-    private static boolean isMainMenu(Object s) throws Exception {
+    /** MAIN_MENU, MODES or 0. */
+    private static int which(Object s) throws Exception {
         Class kind = Class.forName(VIEW3D.concat("ScreenWidget3D"));
-        return kind.isInstance(s) && field(kind.getName(), "id").getInt(s) == MAIN_MENU;
+        int id = kind.isInstance(s) ? field(kind.getName(), "id").getInt(s) : 0;
+        return id == MAIN_MENU || id == MODES ? id : 0;
     }
 
     /** The ring of entries: in the main menu it is not on the screen itself but in a frame on it. */
@@ -467,10 +491,11 @@ public final class Menu implements Runnable {
     /** A menu that opened before we listened, or before the program was there. */
     private static void takeOver(boolean draw) throws Exception {
         Object s = screen();
-        if (!isMainMenu(s)) {
+        int which = which(s);
+        if (which == 0) {
             return;
         }
-        if (view != MAIN_MENU || shown != 1) {
+        if (view != which || shown != 1) {
             Object w = ring(s);
             if (w == null) {
                 throw new IllegalStateException("no ring in the menu");
@@ -489,7 +514,7 @@ public final class Menu implements Runnable {
                 String t = (String) call(b[i], "getText", NO, new Object[0]);
                 label[n++] = t == null ? "" : t.trim();
             }
-            view = MAIN_MENU;
+            view = which;
             synchronized (LOCK) {
                 ids = new int[n];
                 states = new int[n];
@@ -503,7 +528,7 @@ public final class Menu implements Runnable {
             }
             log("read the menu's entries");
         }
-        if (alive || coming) {
+        if (wanted(view)) {
             ours();
             if (draw) {
                 repaint();
@@ -537,13 +562,17 @@ public final class Menu implements Runnable {
 
     private static void ours() throws Exception {
         Object s = screen();
-        if (!isMainMenu(s)) {
-            throw new IllegalStateException("not the main menu");
+        int id = which(s);
+        if (id == 0 || id != view) {
+            throw new IllegalStateException("not a menu of ours");
         }
         Object w = ring(s);
         Object c = call(s, "getDisplayController", NO, new Object[0]);
         if (w == null || c == null) {
             throw new IllegalStateException(w == null ? "no ring in the menu" : "no screen setup in the menu");
+        }
+        if (ourController != null && ourController != c) {
+            stock();                                    /* the other one of the two */
         }
         if (ourController == null) {
             stockLabels = ((Integer) call(w, "getTooltipMode", NO, new Object[0])).intValue();
@@ -553,14 +582,25 @@ public final class Menu implements Runnable {
         }
         ourController = c;
         ourWizard = w;
+        if (id == MODES && ourLift == null) {
+            dressed(s, w);
+        }
         labels(w, LABELS_OFF);
         set(c, "setStaticContext", alive ? CONTEXT : DARK);
+        if (id == MODES) {
+            modes();
+        }
     }
 
     private static void stock() {
         Object c = ourController, w = ourWizard;
         ourController = null;
         ourWizard = null;
+        try {
+            undressed(w);
+        } catch (Throwable t) {
+            log("could not put drive select back", t);
+        }
         try {
             if (c != null) {
                 set(c, "setStaticContext", STOCK_CONTEXT);
@@ -575,7 +615,7 @@ public final class Menu implements Runnable {
 
     /** The program went away while the menu is on: the stock picture at once. */
     private static void repaint() throws Exception {
-        if (view != MAIN_MENU) {
+        if (view != MAIN_MENU && view != MODES) {
             return;
         }
         Object s = screen();
@@ -590,6 +630,93 @@ public final class Menu implements Runnable {
                 .invoke(field(WIDGET, "hmiService").get(null), new Object[0]);
         log("screen setup ".concat(String.valueOf(Class.forName("de.audi.atip.hmi.view.IDisplayManager")
                 .getMethod("getCurrentContextID", INT).invoke(d, new Object[] {new Integer(0)}))));
+    }
+
+    /* ---------- Audi drive select ---------- */
+
+    private static Object ourLift, bars, frames;        /* Audi's arrows at the wheels, and its small bars: the car's height */
+    private static Object marks;                        /* the pictures of the frame round the mode that is set */
+
+    private static Object part(Object parent, String name) throws Exception {
+        List all = (List) field(WIDGET, "children").get(parent);
+        for (int i = 0; all != null && i < all.size(); i++) {
+            Object o = all.get(i), in = name.equals(field(WIDGET, "widgetName").get(o)) ? o : part(o, name);
+            if (in != null) {
+                return in;
+            }
+        }
+        return null;
+    }
+
+    /** Audi's frame round the mode that is set, and its arrows, stand where its own car and names are: not to be seen
+     * while ours are. The small bars and all buttons and messages stay. */
+    private static void dressed(Object s, Object w) throws Exception {
+        Object lift = part(s, "charismaLiftModeWidgetD4"), now = part(s, "airsuspensionBarsRedFields"), goal = part(s, "airsuspensionBarsWhiteFrames");
+        if (lift == null || now == null || goal == null) {
+            throw new IllegalStateException("another drive select");
+        }
+        Field p = field(WIDGET, "bitmapIndices");
+        int[] none = new int[((int[]) p.get(w)).length];
+        java.util.Arrays.fill(none, 8047);
+        marks = p.get(w);
+        ourLift = lift;
+        bars = now;
+        frames = goal;
+        p.set(w, none);
+        faint(lift, 0);
+    }
+
+    private static void undressed(Object w) throws Exception {
+        Object lift = ourLift;
+        ourLift = null;
+        bars = null;
+        frames = null;
+        if (lift != null) {
+            field(WIDGET, "bitmapIndices").set(w, marks);
+            faint(lift, 1);
+        }
+    }
+
+    private static void faint(Object w, float o) throws Exception {
+        field(WIDGET, "opacity").setFloat(w, o);
+        Object[] c = (Object[]) field(WIDGET, "composites").get(w);
+        for (int i = 0; c != null && i < c.length; i++) {
+            if (c[i] != null) {
+                call(c[i], "setOpacity", new Class[] {Float.TYPE}, new Object[] {new Float(o)});
+            }
+        }
+    }
+
+    private static int value(Object w) throws Exception {
+        Object m = ((de.audi.tghu.hmi.view.AbstractWidget) w).isVisible() ? field(WIDGET, "model").get(w) : null;
+        return m == null ? 0 : ((Integer) method(m, "getValue", NO).invoke(m, new Object[0])).intValue();
+    }
+
+    /** Which mode is set, and how high the car stands: read again and again, nobody tells us. */
+    private static void modes() throws Exception {
+        Object w = ourWizard, lift = ourLift, now = bars, goal = frames;
+        if (w == null || lift == null || now == null || goal == null) {
+            return;
+        }
+        int at = field(w.getClass().getName(), "selectedPosition").getInt(w), on = -1, l = value(now), g = value(goal), a = 0;
+        Object[] b = (Object[]) field(w.getClass().getName(), "buttons").get(w);
+        if (at >= 0 && at < b.length) {
+            on = ((Integer) call(b[at], "getFunctionID", NO, new Object[0])).intValue();
+        }
+        l = l < 0 || l > 5 ? 0 : l;
+        if (l > 0 && g > 0) {                           /* Audi shows the next step already while the car rises */
+            a = g >= l ? 3 : 2;
+        } else if (((de.audi.tghu.hmi.view.AbstractWidget) lift).isVisible()) {
+            a = field(lift.getClass().getName(), "currentMode").getInt(lift) & 3;
+        }
+        synchronized (LOCK) {
+            if (active != on || arrows != a || level != l) {
+                active = on;
+                arrows = a;
+                level = l;
+                write();
+            }
+        }
     }
 
     private static void onHmi(Runnable r) throws Exception {
@@ -607,7 +734,7 @@ public final class Menu implements Runnable {
     /**
      * One record of a fixed size, written in one go, its number first and last,
      * so that a half-written one is seen:
-     *   MR1 number shown front pressed night entries, then "id usable name"
+     *   MR2 number shown front pressed night active arrows level entries, then "id usable name"
      * per visible entry, then END number.
      */
     private static void write() {
@@ -630,8 +757,8 @@ public final class Menu implements Runnable {
             }
             seq++;
             StringBuffer h = new StringBuffer(64);
-            h.append("MR1 ").append(seq).append(' ').append(shown).append(' ').append(front).append(' ')
-                    .append(pressed).append(' ').append(night).append(' ').append(n).append('\n');
+            h.append("MR2 ").append(seq).append(' ').append(shown).append(' ').append(front).append(' ')
+                    .append(pressed).append(' ').append(night).append(' ').append(active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
             byte[] text = h.append(b.toString()).append("END ").append(seq).append('\n').toString().getBytes("UTF-8");
             byte[] all = new byte[SIZE];
             System.arraycopy(text, 0, all, 0, Math.min(text.length, SIZE));

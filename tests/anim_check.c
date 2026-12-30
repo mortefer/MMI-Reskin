@@ -18,5 +18,11 @@ int main(void) {
     anim_turn(&a, 1); i = 1; for (n = 0; n < 60; n++) { float c = a.car; anim_step(&a, d[0]); if (a.Z[K_PHONE] > .36f && fabsf(a.car - c) > .001f) i = 0; } ok("the car stays while the camera leaves it", i);
     anim_init(&a, odd, 3, 9); ok("unknown entries are plain ones", a.kind[0] == K_PLAIN && a.kind[1] == K_PLAIN && a.kind[2] == K_CAR && a.target == 0);
     i = a.target; anim_step(&a, -1); anim_step(&a, NAN); ok("no time, no movement", sane(&a) && a.t == 0);
+    { static const int m[] = { K_OFFROAD, K_ALLROAD, K_ECO, K_COMFORT, K_AUTO, K_DYNAMIC, K_OWN }; float up, down, was;
+      anim_init(&a, m, 7, 0); run(&a, 3, d[0]); up = a.ride; anim_to(&a, 5); run(&a, 3, d[0]); down = a.ride; ok("offroad stands high, dynamic low", up > .09f && down < -.05f);
+      anim_to(&a, 3); anim_height(&a, 5, 3, 1); was = a.ride; good = 1; for (i = 0; i < 300; i++) { anim_step(&a, d[0]); good &= a.ride >= was - 1e-5f && a.ride < .17f; was = a.ride; } ok("the car is raised: the body goes up with it, never down on the way", good && fabsf(a.ride - .165f) < .01f);
+      anim_height(&a, 1, 2, 1); run(&a, 6, d[0]); ok("and lowered: down to its lowest", fabsf(a.ride + .055f) < .01f);
+      anim_height(&a, 4, 0, 0); run(&a, 3, d[0]); ok("another mode in front: the body shows that one's height", fabsf(a.ride) < .01f); anim_height(&a, 4, 0, 1); run(&a, 6, d[0]); ok("the one that is set: the car's own height", fabsf(a.ride - .11f) < .01f);
+      good = 1; for (i = 0; i < 20000; i++) { if (i % 7 == 0) { anim_turn(&a, i % 5 - 2); anim_height(&a, i % 6, i % 4, i % 3 == 0); } anim_step(&a, d[i % 4]); good &= sane(&a) && a.ride > -.2f && a.ride < .3f && a.way >= 0 && a.way <= 1000; } ok("anything at any time: sane", good); }
     printf("failures %d\n", bad); return bad;
 }

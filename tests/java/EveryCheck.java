@@ -16,6 +16,8 @@ public final class EveryCheck {
     static final Set<Integer> DARK = new HashSet<>(Arrays.asList(1, 2, 3, 4, 27, 36, 61));
     static int part(AbstractWidget w, String name) { int n = w.getClass().getName().equals("local.mmireskin." + name) ? 1 : 0; if (w.getChildren() != null) for (Object x : w.getChildren()) n += part((AbstractWidget) x, name); return n; }
 
+    static int[] frame(AbstractWidget w) throws Exception { if (w.getClass().getName().endsWith(".WizardWidget3D")) return (int[]) SkinCheck.f(AbstractWidget.class, "bitmapIndices").get(w); if (w.getChildren() != null) for (Object x : w.getChildren()) { int[] p = frame((AbstractWidget) x); if (p != null) return p; } return null; }
+
     static boolean scene(AbstractWidget w) {
         if (w.getClass().getName().equals("local.mmireskin.Scene")) return true;
         if (w.getChildren() != null) for (Object x : w.getChildren()) if (scene((AbstractWidget) x)) return true;
@@ -28,7 +30,7 @@ public final class EveryCheck {
             for (int i = 1; i < 40; i++) { Class<?> bag; try { bag = Class.forName(at + "Bag" + i); } catch (ClassNotFoundException e) { continue; }
                 for (Method m : bag.getDeclaredMethods()) { if (m.getParameterCount() != 2 || m.getParameterTypes()[0] != k || !de.audi.atip.hmi.view.Screen.class.isAssignableFrom(m.getReturnType())) continue;
                     m.setAccessible(true); Object o = SkinCheck.made(k); SkinCheck.f(k, "hmiService").set(null, AbstractWidget.hmiService); ScreenWidget s; try { s = (ScreenWidget) m.invoke(null, o, 0); } catch (InvocationTargetException e) { not.add(m.getName()); continue; } n++;
-                    boolean before = scene(s), own = s.getDisplayController() != null; SkinCheck.terminal.getWidgetRegistry().newScreenConnected(s); if (own) live++; if (own && area.equals("Car")) car++;
+                    boolean before = scene(s), own = s.getDisplayController() != null; SkinCheck.terminal.getWidgetRegistry().newScreenConnected(s); if (s.getID() == 60138) { int[] p = frame(s); SkinCheck.check("drive select: Audi's frame round the mode that is set is still there", p != null && p[7] == 8236 && p[12] == 8241 && p[0] == 8047); } if (own) live++; if (own && area.equals("Car")) car++;
                     int r = part(s, "Marks"), t = part(s, "Note"); marks += r; notes += t; if (area.equals("Car") && r + t > 0) SkinCheck.check(m.getName() + ": the car's own menus have no room for icons", false); if (own && t > 0) SkinCheck.check(m.getName() + ": a card over what is alive", false);
                     if (s.getID() < 100 && DARK.contains(s.getID()) && scene(s)) SkinCheck.check(m.getName() + " has to stay dark", false);
                     if (scene(s)) { b++; if (own || area.equals("Car") || before) SkinCheck.check(m.getName() + " " + s.getID() + ": what is alive below it is covered", false); } } }
