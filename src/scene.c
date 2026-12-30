@@ -1,5 +1,6 @@
 #include "scene.h"
 #include "font.h"
+#include "qr.h"
 #include <GLES2/gl2.h>
 #include <GLES2/gl2ext.h>
 #include <math.h>
@@ -210,7 +211,7 @@ static V3 hub[8]; static int nhub;          /* the middle of each wheel */
 enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, NSHAPE };
 static Item seat;                       /* the inside, simpler, for when it is only seen through the windows */
 static Item low[16]; static int nlow;       /* the car in the floor: fade is 2 for the bonnet */
-static GLuint tCar, tFont, tWhite, tFloor, tLamps, tHall, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE];
+static GLuint tCar, tFont, tWhite, tFloor, tLamps, tHall, tQr, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE];
 /* The stage's own shapes go to the chip at once. The car's are made by a second thread, which must not talk to the chip:
  * they get their number and wait here for scene_more(). */
 /* What one thread has finished before TELL, the other sees after ASK. */
@@ -429,6 +430,13 @@ static void program(void) {
 /* ---------- loading: the stage first, the car while one looks at it ---------- */
 static Car load_car; static const Which *load_which; static int loaded_, load_rc, threaded; static int load_done, stage_up, quit_; static pthread_t load_th; static char load_err[256]; static double load_t0, load_t1, load_t2; static time_t load_from;
 static double clock_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+/* where the free original is, as a square code for a phone, with the white edge it needs */
+#define QRS 36
+static void qr_picture(void) {
+    static unsigned char d[QRS * QRS]; int x, y, e = (QRS - QR) / 2; memset(d, 255, sizeof d);
+    for (y = 0; y < QR; y++) for (x = 0; x < QR; x++) if (QR_ROW[y][x] == '#') d[(y + e) * QRS + x + e] = 0;
+    glGenTextures(1, &tQr); glBindTexture(GL_TEXTURE_2D, tQr); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, QRS, QRS, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, d); scene_gpu_bytes += sizeof d;
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE); }
 int scene_stage(char *err, int errlen) {
     int i; List s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
     memset(s, 0, sizeof s); oom = 0; nit = nlow = nbuf = nhub = nblock = nprog = goodprogs = later = nparcel = nsent = loaded_ = 0; aerial = AERIAL; scene_gpu_bytes = 0; scene_corners = 0;
@@ -441,6 +449,7 @@ int scene_stage(char *err, int errlen) {
     while (glGetError()) ;
     glGenTextures(1, &tFont); glBindTexture(GL_TEXTURE_2D, tFont); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, FONT_W, FONT_H, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, font_px); scene_gpu_bytes += FONT_W * FONT_H;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    qr_picture();
     if ((i = glGetError())) { snprintf(err, errlen, "the graphics chip is out of memory (0x%x)", i); return 0; }
     stage_buf = nbuf; stage_block = nblock; stage_bytes = scene_gpu_bytes; stage_corners = scene_corners;
     later = 1; TELL(stage_up, 1); return 1;
@@ -587,12 +596,13 @@ void scene_free(void) {
     if (buf[0]) { glDeleteBuffers(sizeof buf / sizeof *buf, buf); memset(buf, 0, sizeof buf); }
     if (tCar) glDeleteTextures(1, &tCar);
     if (tFont) glDeleteTextures(1, &tFont);
+    if (tQr) glDeleteTextures(1, &tQr);
     if (tWhite) glDeleteTextures(1, &tWhite);
     if (tFloor) glDeleteTextures(1, &tFloor);
     if (tLamps) glDeleteTextures(1, &tLamps);
     if (tHall) glDeleteTextures(1, &tHall);
     station_free(); DROP(pCar); DROP(pFast); DROP(pDay); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap); DROP(pStill); DROP(pHall);
-    nbuf = nit = nlow = nparcel = nsent = later = loaded_ = stage_up = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = tHall = 0;
+    nbuf = nit = nlow = nparcel = nsent = later = loaded_ = stage_up = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = tHall = tQr = 0;
 }
 
 /* ---------- a frame ---------- */
@@ -1057,6 +1067,8 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     ring(px, 0, C, 1 - .55f * e);
     for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float s = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < 0 || (d < .7f) != k) continue; button(px, a, txt, i, k ? 1 : back + (1 - back) * ease(s, 0, .25f), C); }
     e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
+    if (there < 1) {        /* whoever was made to pay for this reads it at every start; gone when the car is there */
+        float o = 1 - ease(there, 0, .2f); text(px, "Free software. If you paid for it, you were cheated.", 0, 400, 96, 1, .93f, .94f, .97f, o); text(px, "github.com/mortefer/MMI-Reskin", 0, 400, 122, 1, .55f, .68f, 1, o); }
     if (txt->title) text(px, txt->title, 1, 400, RINGY + 157, 1, 1, 1, 1, e);
     if (txt->line) text(px, txt->line, 0, 400, RINGY + 184, 1, .68f, .71f, .76f, e);
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
@@ -1177,5 +1189,7 @@ void scene_page(int w, int h, const Anim *car, const Anim *a, const Button *b, c
     if (p->line) text(px, p->line, 0, 400, 422, 1, .71f, .73f, .78f, e);
     s = 24 / 34.f; if (p->head) text(mul(px, mul(move(400, 34, 0), scale(s, s, 1))), p->head, 1, 0, 0, 1, 1, 1, 1, 1);
     if (p->back) corner(px, p->back, 0);
+    if (pStill.p) { flat(&pStill, rect(730, 70, 54, 54), 1, 1, 1, .72f); glUniform1i(pStill.tex, 0); glBindTexture(GL_TEXTURE_2D, tQr); unit(); }
+    text(px, "Free software", 0, 784, 150, 2, .93f, .94f, .97f, 1); text(px, "Never pay for it", 0, 784, 173, 2, .71f, .73f, .78f, 1);
     glDepthMask(1); glColorMask(1, 1, 1, 1);
 }

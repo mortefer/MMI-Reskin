@@ -1,6 +1,9 @@
 MMI-Reskin @VERSION@ - a new 3D main menu and new lists for the Audi A6 / A7 C7.5
 TEST BUILD. At your own risk.
 
+THIS IS FREE. If you paid for it or for its installation, you were cheated:
+ask for your money back. https://github.com/mortefer/MMI-Reskin
+
 FOR WHICH CARS
   A6 / A7 C7.5 (also S and RS) with one of these software versions:
 @TRAINS@
@@ -50,6 +53,7 @@ REMOVE IT
   Both leave the unit as it was before.
 
 LICENCE
-  GPL-3.0, see MmiReskin/license.txt. No warranty.
+  PolyForm Noncommercial 1.0.0, see MmiReskin/license.txt: use it and pass it on
+  for free, never sell it or its installation. No warranty.
   Source: https://github.com/mortefer/MMI-Reskin (not open yet; ask for it
   where you got this zip).

@@ -20,7 +20,11 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **0.28 (2026-12-30): the lists are new and the car is behind all of those the user looked at**; the cockpit map with a list open "seems fine".
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
-## To look at with 0.29 or 0.30 (the same but for the testers' installer)
+## To look at with 0.29 to 0.31
+
+0.30: the testers' card starts the update by itself. 0.31: is the line "Free software..." on the loading screen readable, does a phone
+read the code on "My car" off the car's screen? Otherwise they are as 0.29.
+
 
 **First: what moves behind the lists: slow enough now, and not jerky?** Also (a to c below) in a list that is already open when the car comes, soon after a start.
 **Second: "Smooth edges" on our page**: the line says "after the next restart of the MMI"; no black screen; after the restart it is as

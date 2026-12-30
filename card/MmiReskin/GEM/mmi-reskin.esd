@@ -3,6 +3,16 @@ screen MmiReskin Main
 
 keyValue
     value   String sys 0x00000000 0
+    label   "Free software. Paid for it? You were cheated."
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
+    label   "github.com/mortefer/MMI-Reskin"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
     label   "3D speed test. Park the car first."
     poll    0
 

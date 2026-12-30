@@ -185,6 +185,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.28 | pop-ups are left alone; a fault in the background no longer turns the lists' look off; smooth edges change with the next restart, no longer while running | **works: lists new, the car behind all lists looked at**, cockpit map fine; smooth edges not tried |
 | 0.29 | what moves behind the lists moves three times slower; a package for other C7 cars; logs on the card | not tried |
 | 0.30 | as 0.29; the testers' card starts the update by itself, once (`setup.sh` renames the file first of all); licence in the package | not tried |
+| 0.31 | says that it is free: loading screen (gone before the car comes), a code to scan on "My car", green menu page, instructions; licence PolyForm Noncommercial | not tried |
 
 ## Pictures (outside this repo)
 
