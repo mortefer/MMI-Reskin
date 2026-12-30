@@ -105,7 +105,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
                 /* It stands there already; only the station's comes near, unless one was looking at it in the menu. */
                 if (m.behind != SCENE_STATION || (t - closed < 2 && menu_kind(left) == K_RADIO)) st.E[i] = st.Z[i] = 1;
                 if (!behinds++ || m.behind == SCENE_STATION) { printf("behind a screen: %d, unit on for %.1f s\n", m.behind, t); fflush(stdout); } }
-            anim_step(&st, (float)(t - last)); last = t;
+            anim_behind(&st, (float)(t - last)); last = t;
             i = scene_behind(w, h, m.behind, &st);
             if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
             while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);

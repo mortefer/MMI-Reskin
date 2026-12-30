@@ -17,9 +17,12 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **0.27 (2026-12-30): Radio and Tone were Audi's again**, the car fine: a pop-up made our code give up all lists until the
   next restart; its log shows it 6 s after the start, so the new lists were never there. Mended in 0.28. Changing Smooth edges made the screen black for a while, then it had changed: since 0.28 only with a restart.
 
-## To look at with 0.28
+- **0.28 (2026-12-30): the lists are new and the car is behind all of those the user looked at**; the cockpit map with a list open "seems fine".
+  Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
-**First: the car behind the lists** (a to c below), also in a list that is already open when the car comes, soon after a start.
+## To look at with 0.29
+
+**First: what moves behind the lists: slow enough now, and not jerky?** Also (a to c below) in a list that is already open when the car comes, soon after a start.
 **Second: "Smooth edges" on our page**: the line says "after the next restart of the MMI"; no black screen; after the restart it is as
 chosen. Is the menu quicker without?
 
@@ -71,6 +74,7 @@ From before:
 | 7, 8 | `next_car.sh`, `next_colour.sh` | the next car, the next colour; the script says which |
 | 9 | `shine.sh` | reflections and flares off or on |
 | 10 | `smooth.sh` | smooth edges off or on |
+| 12 | `logs.sh` | our logs on the card (0.29) |
 | 11 | `uninstall.sh` | removed, the unit as before |
 | | `set.sh MMIRESKIN_CAR rs7` | any choice by name (Design.md, "The user's choices") |
 

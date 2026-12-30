@@ -821,11 +821,13 @@ static void wave(M4 px, float x, const float *C, float al) {
     glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, px, al); flat(&pCol, rect(x, 235, 1.2f, 150), W[0], W[1], W[2], .75f * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE); unit();
 }
 /* what comes out of the aerial */
+/* The light the waves come from. Behind a list (calm) it only swells, once in six seconds: a pulse there draws the eye. */
+static float pulse(float t, float mid, float by, float f) { return calm ? mid + by / 3 * sinf(t * 3) : mid + by * sinf(t * f); }
 static void waves(M4 body, M4 vp, float t, float e) {
     const float *c = KIND[K_RADIO].c; float W[3]; int i; V3 p = at(&body, aerial); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     for (i = 0; i < 5; i++) { float u = frac(t * .6f + i / 5.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.06f + u * 1.7f) * (.5f + .5f * e))), c, e * powf(1 - u, 1.3f)); }
-    glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * (.7f + .3f * sinf(t * 9)));
+    glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * pulse(t, .7f, .3f, 9));
 }
 /* ---------- Audi drive select: a scene for each mode, in the car's own measures ---------- */
 #define TURN (2 * PI)
@@ -934,7 +936,7 @@ static void tel_lights(M4 body, M4 vp, float t, float e) {
     int i;
     const float *c = KIND[K_TEL].c; V3 p = at(&body, v3(.32f, 1.66f, .26f)); glDisable(GL_DEPTH_TEST); glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     for (i = 0; i < 4; i++) { float u = frac(t * .7f + i / 4.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.14f + u) * (.55f + .45f * e))), c, e * (1 - u) * .9f); }
-    glBlendFunc(GL_ONE, GL_ONE); glow(p, .4f, c, 1); dyndraw(&pGlow, vp, e * (.6f + .3f * sinf(t * 6))); glEnable(GL_DEPTH_TEST);
+    glBlendFunc(GL_ONE, GL_ONE); glow(p, .4f, c, 1); dyndraw(&pGlow, vp, e * pulse(t, .6f, .3f, 6)); glEnable(GL_DEPTH_TEST);
 }
 static void connect_lights(M4 body, M4 vp, V3 eye, float t, float e) {
     int i, k;

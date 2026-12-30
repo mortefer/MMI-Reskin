@@ -33,7 +33,10 @@ the card.
 
 ## The 3D test in the car
 
-For MHI2_ER_AU57x_K3663 only; the installer refuses any other train.
+`build.sh` makes two packages. `MMI-Reskin-3D-test-<version>-K3663.zip` is for the
+user's car only: it holds station logos that belong to others.
+`MMI-Reskin-<version>-C7-test.zip` is the one to give away: no logos, for K3663,
+P3634 and K3341, with `READ-ME-FIRST.txt`. Each refuses any other train.
 
 **Install**: unzip `out/MMI-Reskin-3D-test-<version>-K3663.zip` onto the card.
 Its `metainfo2.txt` takes the place of another package's (ClusterMap's):
@@ -90,7 +93,7 @@ the next restart of the MMI, the others at once.
 By hand, our line stays in the interface's start file if the menu was on. It does
 nothing without the folder.
 
-or green menu, MmiReskin, 10; or put an empty file named `UNINSTALL` in the
+or green menu, MmiReskin, 11; or put an empty file named `UNINSTALL` in the
 `MmiReskin` folder on the card and run the software update again.
 
 What it puts on the unit: the folder `/mnt/app/mmi-reskin`, the choices in

@@ -182,7 +182,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.25 | the car's own model, moving, behind all lists instead of pictures; car, colour, reflections and flares to choose, on the "Add-on settings" page or in the green menu | not tried |
 | 0.26 | our own page "My car" in the main menu for car, colour, reflections, lists and 3D menu, tried on the car itself; another car without a restart; chrome rings in every colour | runs; My car works; **no car behind the lists** |
 | 0.27 | the car behind the lists shows: the ground was solid black before it, and a car that came later was never asked for; smooth edges can be turned off | **every list was Audi's from the first pop-up on** |
-| 0.28 | pop-ups are left alone; a fault in the background no longer turns the lists' look off; smooth edges change with the next restart, no longer while running | not tried |
+| 0.28 | pop-ups are left alone; a fault in the background no longer turns the lists' look off; smooth edges change with the next restart, no longer while running | **works: lists new, the car behind all lists looked at**, cockpit map fine; smooth edges not tried |
+| 0.29 | what moves behind the lists moves three times slower; a package for other C7 cars; logs on the card | not tried |
 
 ## Pictures (outside this repo)
 
@@ -521,6 +522,9 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
     times a second (`scene_station()`). No room for the copies: the whole scene each time. `tests/station.sh` compares both.
   - The screen for storing a station shares its parts with this one: everything goes back whenever any other screen comes,
     pop-ups included.
+- **Three times slower since 0.29** (`anim_behind`): the user, in the car, "it draws attention away from the content and road".
+  The light at the aerial pulsed 1.4 times a second ("pulsates really fast"), the phone's once: both swell once in 6 s now, a third as strong.
+  Only the lights behind the lists; the way of the camera, the menu, drive select and our page keep their speed.
 - To look at in the car: is the waves' movement smooth, does the cockpit map lose pictures while a station is on, does the
   still picture ever flash when the station opens.
 
@@ -613,4 +617,6 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   letters, and it has no Info area. Not without a font.
 - Of the others only the names and signatures of the Java are known: K3324 (US) as K3341. K2570, K2589: a few small
   differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
-- The installer still takes K3663 only (`trains.txt`).
+- **Since 0.29 a package for testers** (the user, 2026-12-30: "first people in the ClusterMap chat"): K3663, P3634, K3341, no logos,
+  `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
+- Green menu 12, `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.

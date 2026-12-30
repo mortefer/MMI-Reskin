@@ -23,6 +23,7 @@ void anim_turn(Anim *a, int clicks);
 void anim_to(Anim *a, int entry);       /* the short way round */
 void anim_height(Anim *a, int level, int arrows, int set);      /* as the car says: see Menu in live.h; set: the mode in front is the one that is on */
 void anim_step(Anim *a, float seconds);
+void anim_behind(Anim *a, float seconds);        /* the same behind the unit's own screens: the lights take three times as long */
 int  anim_entry(const Anim *a);         /* the entry chosen */
 int  anim_front(const Anim *a);         /* the entry whose button is in front just now */
 #endif

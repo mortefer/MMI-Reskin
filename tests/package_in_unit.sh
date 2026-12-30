@@ -82,9 +82,10 @@ setpgrp(0, 0); exec {"/bin/sh"} "mmi3d", "/t/fake3d", @ARGV;
 FAKE
 
 # ---- helpers ----
-train() { echo "Current train = 'MHI2_ER_AU57x_${1}_1'" > /net/rcc/dev/shmem/version.txt; }
+train() { echo "Current train = 'MHI2_${2:-ER}_AU57x_${1}_1'" > /net/rcc/dev/shmem/version.txt; }
 tree() { for f in `find /mnt/app`; do if [ -f $f ]; then echo "$f `/simtools/md5sum < $f`"; else echo $f; fi; done | /simtools/sort; }
-card() { rm -rf /fs/sda0; cp -R /t/card /fs/sda0; }
+CARD=/t/card
+card() { rm -rf /fs/sda0; cp -R $CARD /fs/sda0; }
 # As the unit does it: the green menu page first, then the final script.
 upd() { cp $K/GEM/mmi-reskin.esd /eso/hmi/engdefs/; : > /tmp/mounts; /bin/ksh $K/final/finalScript.sh FM2 /net/mmx.mibhigh.net/fs/sda0 > /tmp/fin 2>&1; tail -1 $K/result.txt; }
 inst() { train K3663; card; upd > /dev/null; cp /tmp/start3d $D/mmi3d; chmod 755 $D/mmi3d; echo 76 > /tmp/ctx; echo ok > /tmp/how; rm -f /tmp/dmdt_how; }
@@ -161,6 +162,17 @@ menu)
     echo dies > /tmp/how; rm -f $T.menu.log; sh $D/menu.sh & N=0; while [ "`grep -c 'the menu is ready' $T.menu.log 2>/dev/null`" != 2 ] && [ $N -lt 40 ]; do sleep 0.5; N=`expr $N + 1`; done
     sleep 2; ok "it dies while shown: started again" "1 1 1" "`grep -c 'program returned 11' $T.menu.log` `programs` `ls $T.alive | wc -l | awk '{ print $1 }'`"
     sh $D/menu_off.sh > /dev/null; wait; ok "and turned off after that: nothing left" "0 0" "`programs` `ls /tmp | grep -c '^mmi-reskin.*\(alive\|pid\|keep\)'`"; echo ok > /tmp/how; sh $D/menu_on.sh > /dev/null
+    ;;
+others)
+    CARD=/t/others
+    ok "no logos in it" 0 "`find $CARD | grep -c logos`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
+    for t in "K3663 ER" "P3634 ER" "K3341 US"; do
+        train $t; card; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
+        : > $K/UNINSTALL; ok "$t: off again" MMIRESKIN_REMOVED "`upd`"; same "$t"; done
+    for t in "K1006 CN" "K2589 ER" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; same "$t"; done
+    train P3634 ER; card; upd > /dev/null; echo 76 > /tmp/ctx; echo "a line of the menu" > $T.menu.log; ok "logs" "Saved on the card: MmiReskin/results/logs1.txt" "`sh $D/logs.sh`"; ok "logs again" "Saved on the card: MmiReskin/results/logs2.txt" "`sh $D/logs.sh`"
+    ok "what is in them" "1 1 1 1" "`for w in 'P3634' 'a line of the menu' 'does not run' 'screen setup 76'; do grep -c "$w" $K/results/logs2.txt; done | xargs echo`"; rm -f $T.menu.log; ok "nothing left in /tmp" 0 "`left`"
+    rm -rf /fs/sda0; ok "logs without the card: it says so" "Not saved. The card with the MmiReskin folder must be in the slot. 1" "`sh $D/logs.sh` `sh $D/logs.sh > /dev/null; echo $?`"
     ;;
 settings)
     P=/mnt/app/eso/hmi/lsd/mibsettings/apps; CF=/mnt/app/mmi-reskin.conf

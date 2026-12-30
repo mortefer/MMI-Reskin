@@ -1,4 +1,4 @@
-# Shared by run.sh, stop.sh and uninstall.sh. Unit shell: pdksh 5.2.14, few commands, no folders in /tmp.
+# Shared by the other scripts. Unit shell: pdksh 5.2.14, few commands, no folders in /tmp.
 PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 DIR=/mnt/app/mmi-reskin
@@ -88,3 +88,23 @@ remember() {
 tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx; }
 # /mnt/app read-only again
 read_only() { sync; mount -ur /mnt/app 2>/dev/null; }
+
+# to_card <file> <name>: a copy as MmiReskin/results/<name><number>.txt on the card; says where, or fails without a card
+to_card() {
+    for C in /fs/sda0 /fs/sdb0; do
+        if [ -d $C/MmiReskin ]; then
+            # Only a card that is read-only is changed, and put back: ClusterMap may be writing to it.
+            RO=0
+            if ! mkdir -p $C/MmiReskin/results 2>/dev/null || ! : > $C/MmiReskin/results/last 2>/dev/null; then RO=1; mount -uw $C 2>/dev/null; mkdir -p $C/MmiReskin/results; fi
+            rm -f $C/MmiReskin/results/last
+            N=1
+            while [ -f $C/MmiReskin/results/$2$N.txt ]; do N=`expr $N + 1`; done
+            cp "$1" $C/MmiReskin/results/$2$N.txt && sync
+            SAVED=$?
+            if [ $RO = 1 ]; then mount -ur $C 2>/dev/null; fi
+            if [ $SAVED = 0 ]; then echo "MmiReskin/results/$2$N.txt"; fi
+            return $SAVED
+        fi
+    done
+    return 1
+}

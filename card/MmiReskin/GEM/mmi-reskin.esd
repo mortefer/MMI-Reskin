@@ -54,3 +54,7 @@ script
 script
     value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
     label   "11. Remove MMI-Reskin (then restart)"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/logs.sh"
+    label   "12. Save the logs on the card"

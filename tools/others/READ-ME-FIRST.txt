@@ -1,0 +1,45 @@
+MMI-Reskin @VERSION@ - a new 3D main menu and new lists for the Audi A6 / A7 C7.5
+TEST BUILD. At your own risk.
+
+FOR WHICH CARS
+  A6 / A7 C7.5 (also S and RS) with one of these software versions:
+@TRAINS@
+  Any other version is refused and nothing is changed.
+  It has run in ONE car so far: an A6 allroad with K3663. P3634 and K3341 were
+  checked on a computer only. You would be the first.
+
+BEFORE YOU START
+  - Park. Do not install, test or change settings while driving.
+  - Best use a second, empty SD card (FAT32). If you use your ClusterMap card,
+    first rename its metainfo2.txt and rename it back afterwards.
+  - You need the green engineering menu, as for ClusterMap.
+
+INSTALL
+  1. Unzip everything onto the card, so that metainfo2.txt lies at the top.
+  2. Put it in the car and run the software update from the SD card, the same
+     way as for ClusterMap. MmiReskin/result.txt on the card then ends in
+     MMIRESKIN_INSTALLED.
+  3. Green menu, Main, MmiReskin: "4. Turn the 3D menu on (then restart)".
+  4. Restart the MMI: hold MENU, press the knob and the upper right key.
+  5. Leave it on for two minutes. The first start is a trial: restarted sooner,
+     Audi's own menu comes back by itself.
+
+WHAT TO LOOK AT
+  - Is the 3D menu there after a start, and is it the right car model?
+  - Main menu, lower right key: "My car" (model, colour, reflections...).
+  - Radio, Media, Tone, Phone: the new look, with the car behind the lists?
+  - Change the volume while a list is open. Reversing camera, a phone call.
+  - Is the map in the cockpit as smooth as before?
+
+IF SOMETHING IS WRONG
+  - First, BEFORE any restart: green menu, "12. Save the logs on the card".
+    Send the newest file from MmiReskin/results, a photo and your software
+    version. The file holds no VIN, no phone data and no places.
+  - Audi's menu back: green menu, 5. On the very first start: restart the MMI
+    within the first minute, and Audi's menu is back by itself.
+
+REMOVE IT
+  - Green menu, "11. Remove MMI-Reskin (then restart)".
+  - Or put an empty file named UNINSTALL into the MmiReskin folder on the card
+    and run the software update again.
+  Both leave the unit as it was before.

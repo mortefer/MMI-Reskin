@@ -1,4 +1,5 @@
 /* The menu's movement without graphics: gcc -Isrc tests/anim_check.c src/anim.c -lm */
+#include <string.h>
 #include "../src/anim.h"
 #include <math.h>
 #include <stdio.h>
@@ -18,6 +19,8 @@ int main(void) {
     anim_turn(&a, 1); i = 1; for (n = 0; n < 60; n++) { float c = a.car; anim_step(&a, d[0]); if (a.Z[K_PHONE] > .36f && fabsf(a.car - c) > .001f) i = 0; } ok("the car stays while the camera leaves it", i);
     anim_init(&a, odd, 3, 9); ok("unknown entries are plain ones", a.kind[0] == K_PLAIN && a.kind[1] == K_PLAIN && a.kind[2] == K_CAR && a.target == 0);
     i = a.target; anim_step(&a, -1); anim_step(&a, NAN); ok("no time, no movement", sane(&a) && a.t == 0);
+    { Anim b; anim_init(&a, r, 8, 0); anim_to(&a, 3); b = a; for (i = 0; i < 180; i++) { anim_step(&a, 1 / 60.f); anim_behind(&b, 1 / 60.f); }
+      ok("behind a list: the lights three times slower", fabsf(a.t - 3 * b.t) < .01f && a.t > 2.9f); b.t = a.t; ok("and the camera as quick as ever", !memcmp(&a, &b, sizeof a)); }
     { static const int m[] = { K_OFFROAD, K_ALLROAD, K_ECO, K_COMFORT, K_AUTO, K_DYNAMIC, K_OWN }; float up, down, was;
       anim_init(&a, m, 7, 0); run(&a, 3, d[0]); up = a.ride; anim_to(&a, 5); run(&a, 3, d[0]); down = a.ride; ok("offroad stands high, dynamic low", up > .09f && down < -.05f);
       anim_to(&a, 3); anim_height(&a, 5, 3, 1); was = a.ride; good = 1; for (i = 0; i < 300; i++) { anim_step(&a, d[0]); good &= a.ride >= was - 1e-5f && a.ride < .17f; was = a.ride; } ok("the car is raised: the body goes up with it, never down on the way", good && fabsf(a.ride - .165f) < .01f);

@@ -43,3 +43,5 @@ void anim_step(Anim *a, float s) {
             a->wheel += h * turn; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; }
     }
 }
+/* What moves behind a list must not draw the eye from it, nor from the road (the user, 2026-12-30, after a look in the car). */
+void anim_behind(Anim *a, float s) { float t = a->t; anim_step(a, s); a->t = t + (a->t - t) / 3; }

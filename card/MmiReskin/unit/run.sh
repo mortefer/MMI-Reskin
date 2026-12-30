@@ -68,17 +68,5 @@ run_test() {
 
 run_test
 rm -f $T.pid $T.go $T.ready $T.before $T.out $OUT
-for C in /fs/sda0 /fs/sdb0; do
-    if [ -d $C/MmiReskin ]; then
-        # Only a card that is read-only is changed, and put back: ClusterMap may be writing to it.
-        RO=0
-        if ! mkdir -p $C/MmiReskin/results 2>/dev/null || ! : > $C/MmiReskin/results/last 2>/dev/null; then RO=1; mount -uw $C 2>/dev/null; mkdir -p $C/MmiReskin/results; fi
-        rm -f $C/MmiReskin/results/last
-        N=1
-        while [ -f $C/MmiReskin/results/test$N.txt ]; do N=`expr $N + 1`; done
-        cp $T.log $C/MmiReskin/results/test$N.txt && sync
-        if [ $RO = 1 ]; then mount -ur $C 2>/dev/null; fi
-        break
-    fi
-done
+to_card $T.log test > /dev/null
 rm -f $T.busy
