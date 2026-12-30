@@ -10,15 +10,18 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   "good job". Radio lists, station screen and logos liked; the font was still Audi's.
 - 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
 - On the drive with 0.26 (2026-12-30): the cockpit map "looks ok", the car menu "looks cool", Android Auto on the main screen is fine.
-  **No car behind the lists**: found in Audi's code and made to happen in the tests, mended in 0.27 (Design.md, "The live car behind the playing station").
+  **No car behind the lists**: found in Audi's code and made to happen in the tests, mended in 0.27 and 0.28 (Design.md, "The live car behind the playing station").
   The cockpit map with a list open is to be looked at again: until now nothing of ours was seen there.
 - **Of 0.20 to 0.26 nothing else is confirmed yet**: the list below is still open. Logs: the private app's "Get logs", before a restart.
 
-## To look at with 0.27
+- **0.27 (2026-12-30): Radio and Tone were Audi's again**, the car fine: a pop-up made our code give up all lists until the
+  next restart; its log shows it 6 s after the start, so the new lists were never there. Mended in 0.28. Changing Smooth edges made the screen black for a while, then it had changed: since 0.28 only with a restart.
+
+## To look at with 0.28
 
 **First: the car behind the lists** (a to c below), also in a list that is already open when the car comes, soon after a start.
-**Second: "Smooth edges" on our page**: does it change at once, or is Audi's menu there for some seconds (then the chip did not take
-the quick way; the log says "smooth edges off: done", "refused" or "the window is lost")? Is the menu quicker without?
+**Second: "Smooth edges" on our page**: the line says "after the next restart of the MMI"; no black screen; after the restart it is as
+chosen. Is the menu quicker without?
 
 New in 0.26, our own page:
 - A. Main menu, lower right: "My car", once the car is there. Does the lower right key open it? (Audi's own menu does nothing with that key

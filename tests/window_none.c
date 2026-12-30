@@ -5,7 +5,6 @@
 #include <string.h>
 #include <unistd.h>
 int window_open(int w, int h, int id, int smooth, int *got, char *err, int n) { (void)w; (void)h; (void)id; (void)smooth; (void)err; (void)n; *got = 0; return !getenv("NOWINDOW"); }
-int window_smooth(int smooth, int *got) { (void)smooth; *got = 0; return 1; }
 void window_interval(int n) { (void)n; }
 int window_swap(void) { usleep(getenv("SLOW") ? atoi(getenv("SLOW")) * 1000 : 4000); return 1; }
 void window_close(void) { }

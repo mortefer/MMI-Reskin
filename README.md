@@ -78,7 +78,8 @@ on the card in the slot keeps the stock menu too.
 
 **Car, colour, reflections, smooth edges** (since 0.26 and 0.27): in the main menu
 press the lower right key, "My car". Or green menu 7 to 10, or
-`sh /mnt/app/mmi-reskin/set.sh MMIRESKIN_COLOUR blue`.
+`sh /mnt/app/mmi-reskin/set.sh MMIRESKIN_COLOUR blue`. Smooth edges change with
+the next restart of the MMI, the others at once.
 
 **Remove**, any of these:
 

@@ -60,9 +60,7 @@ final class Screens extends WidgetRegistry {
 
     public void newScreenConnected(Screen s) {
         if (!off) {
-            int was = 0;
             try {
-                was = ground(s);
                 boolean now = s.getID() == STATION;
                 if (!now) {
                     back(station);                      /* the screen for storing a station shares its parts */
@@ -87,10 +85,9 @@ final class Screens extends WidgetRegistry {
                     notes = station;
                     station(s);
                 }
-                scene = now ? ofStation : (Object[]) scenes.get(s);
-                behind(Menu.hasCar());
-                if (ground(s) != was) {
-                    solid(s);
+                if (whole(s)) {
+                    scene = now ? ofStation : (Object[]) scenes.get(s);
+                    background(s);
                 }
             } catch (Throwable e) {
                 off = true;
@@ -100,7 +97,9 @@ final class Screens extends WidgetRegistry {
                 back(station);
                 back(all);
                 try {
-                    solid(s);
+                    if (whole(s)) {
+                        solid(s);
+                    }
                 } catch (Throwable worse) {
                     Menu.log("inner screens: the ground", worse);
                 }
@@ -120,6 +119,26 @@ final class Screens extends WidgetRegistry {
             back(station);
         }
         super.screenDisconnected(s);
+    }
+
+    /** A screen, not a pop-up: those (volume, messages) come here too, are no ScreenWidget and have no ground. The screen
+     * below stays on, and what is behind it. 0.27 asked them all the same, and every list was Audi's from the first one on. */
+    private static boolean whole(Screen s) throws Exception {
+        return Menu.field(Skin.VIEW.concat("ScreenWidget"), "clearColor").getDeclaringClass().isInstance(s);
+    }
+
+    /** What is behind the screen. Should it fail, only that is missing: the look of the lists has nothing to do with it. */
+    private void background(Screen s) {
+        try {
+            behind(Menu.hasCar());
+            if (scene != null) {
+                solid(s);
+            }
+        } catch (Throwable e) {
+            scene = null;
+            Menu.behind(0);
+            Menu.log("inner screens: nothing behind screen ".concat(String.valueOf(s.getID())), e);
+        }
     }
 
     private static int ground(Screen s) throws Exception {

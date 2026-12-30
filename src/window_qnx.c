@@ -32,19 +32,6 @@ static int format(int smooth, EGLConfig *c, int *got) {
     eglGetError(); *got = s; return 1;
 }
 static const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
-int window_smooth(int smooth, int *got) {
-    EGLConfig c; EGLContext x; int s;
-    if (!format(smooth, &c, &s)) return 0;
-    if ((x = eglCreateContext(dpy, c, ctx, ca)) == EGL_NO_CONTEXT) { printf("smooth edges: no context (0x%x)\n", eglGetError()); return 0; }
-    /* A window can have one surface only: the old one has to go first. */
-    eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); eglDestroySurface(dpy, sur);
-    sur = eglCreateWindowSurface(dpy, c, win, NULL);
-    if (sur != EGL_NO_SURFACE && eglMakeCurrent(dpy, sur, sur, x)) { eglDestroyContext(dpy, ctx); ctx = x; cfg = c; *got = s; return 1; }
-    printf("smooth edges: no surface (0x%x)\n", eglGetError());
-    if (sur != EGL_NO_SURFACE) eglDestroySurface(dpy, sur);
-    eglDestroyContext(dpy, x); sur = eglCreateWindowSurface(dpy, cfg, win, NULL);
-    return sur != EGL_NO_SURFACE && eglMakeCurrent(dpy, sur, sur, ctx) ? 0 : -1;
-}
 int window_open(int w, int h, int id, int smooth, int *got, char *err, int errlen) {
     void (*init)(int, int); void (*create)(EGLDisplay, EGLConfig, int, int, int, EGLNativeWindowType *, int *);
     lib = dlopen("libdisplayinit.so", RTLD_LAZY);

@@ -38,7 +38,6 @@ void scene_behind_new(void);
 typedef struct { const char *icon, *text, *paint; } Button;      /* one of them: a letter of the icons, a short text or a paint's name */
 typedef struct { const char *head, *title, *line, *back; int active; } Page;     /* active: the choice that is set, as entry + 1; 0: none */
 void scene_page(int w, int h, const Anim *car, const Anim *ring, const Button *b, const Page *p);
-void scene_context(void);                               /* a new context that shares what the old one had: what is set only once */
 void scene_free(void);
 /* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */
 enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64, PART_LIGHTS = 256 /* set: the lights of the scene are left out */, PART_EMPTY = 512 /* set: a cleared picture and no more */, PART_WHOLE = 128 /* also what is off the screen */ };

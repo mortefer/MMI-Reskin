@@ -160,8 +160,6 @@ menu)
     done
     echo dies > /tmp/how; rm -f $T.menu.log; sh $D/menu.sh & N=0; while [ "`grep -c 'the menu is ready' $T.menu.log 2>/dev/null`" != 2 ] && [ $N -lt 40 ]; do sleep 0.5; N=`expr $N + 1`; done
     sleep 2; ok "it dies while shown: started again" "1 1 1" "`grep -c 'program returned 11' $T.menu.log` `programs` `ls $T.alive | wc -l | awk '{ print $1 }'`"
-    N=0; while [ $N -lt 5 ]; do rm -f $T.alive; : > /tmp/again; M=0; while [ -f /tmp/again ] || [ ! -f $T.alive ] && [ $M -lt 200 ]; do sleep 1; M=`expr $M + 1`; done; N=`expr $N + 1`; done
-    ok "it asks to be started again, five times: it is, and none of them counts" "5 1" "`grep -c 'program returned 20' $T.menu.log` `programs`"
     sh $D/menu_off.sh > /dev/null; wait; ok "and turned off after that: nothing left" "0 0" "`programs` `ls /tmp | grep -c '^mmi-reskin.*\(alive\|pid\|keep\)'`"; echo ok > /tmp/how; sh $D/menu_on.sh > /dev/null
     ;;
 settings)
@@ -181,7 +179,7 @@ settings)
     sh $D/menu.sh 572 4 & up
     for q in "COLOUR blue" "CAR rs7" "SHINE 0" "SMOOTH 0"; do set -- $q; ok "$1 changed" "$1 is $2" "`sh $D/set.sh MMIRESKIN_$1 $2`"; done; ok "all of it is written" "1 1 rs7 blue 0 0" "`has`"
     ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"; ok "the program goes on" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"
-    ok "green menu: next car, and round" "CAR is auto CAR is a6" "`sh $D/next_car.sh` `sh $D/next_car.sh`"; ok "next colour" "COLOUR is red COLOUR is brown COLOUR is green COLOUR is silver" "`sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh`"; ok "shine on and off" "SHINE is 1 SHINE is 0" "`sh $D/shine.sh` `sh $D/shine.sh`"; ok "smooth edges on and off" "SMOOTH is 1 SMOOTH is 0" "`sh $D/smooth.sh` `sh $D/smooth.sh`"; grep -v SMOOTH $CF > /tmp/c; cp /tmp/c $CF; sh $D/set.sh MMIRESKIN_SHINE 0 > /dev/null; ok "a file from before 0.27: smooth, the rest stays" "1 1 a6 silver 0 1" "`has`"
+    ok "green menu: next car, and round" "CAR is auto CAR is a6" "`sh $D/next_car.sh` `sh $D/next_car.sh`"; ok "next colour" "COLOUR is red COLOUR is brown COLOUR is green COLOUR is silver" "`sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh`"; ok "shine on and off" "SHINE is 1 SHINE is 0" "`sh $D/shine.sh` `sh $D/shine.sh`"; ok "smooth edges on and off" "SMOOTH is 1 SMOOTH is 0" "`sh $D/smooth.sh | tail -1` `sh $D/smooth.sh | tail -1`"; grep -v SMOOTH $CF > /tmp/c; cp /tmp/c $CF; sh $D/set.sh MMIRESKIN_SHINE 0 > /dev/null; ok "a file from before 0.27: smooth, the rest stays" "1 1 a6 silver 0 1" "`has`"
     # The phone app: a new folder in the place of the old one.
     sh $D/set.sh MMIRESKIN_LOOK 0 > /dev/null; ok "good by now" good "`good`"; sh $D/stop.sh > /dev/null; cp -R $D /tmp/new; rm -rf $D /tmp/new/ON /tmp/new/GOOD /tmp/new/TRY /tmp/new/NOLOOK /tmp/new/fonts; mv /tmp/new $D
     ok "installed by the app: on again by itself, as a trial" "ours stock stock" "`start` `start` `start`"; ok "the choices are as before" "a6 silver 0 1 yes" "`has | sed 's/^[^ ]* [^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"

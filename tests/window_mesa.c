@@ -20,12 +20,6 @@ int window_open(int w, int h, int id, int smooth, int *got, char *err, int l) {
     if (!eglInitialize(d, 0, 0) || !eglBindAPI(EGL_OPENGL_ES_API) || (s = made(smooth, EGL_NO_CONTEXT, &c, got)) == EGL_NO_SURFACE) { snprintf(err, l, "egl 0x%x", eglGetError()); return 0; }
     return eglMakeCurrent(d, s, s, c);
 }
-/* The file /tmp/smooth_fails: 0 refused, -1 nothing to draw on any more, as the unit's chip might answer. */
-int window_smooth(int smooth, int *got) {
-    EGLContext x; EGLSurface t; int r; FILE *f = fopen("/tmp/smooth_fails", "r"); if (f) { if (fscanf(f, "%d", &r) != 1) r = 0; fclose(f); return r; }
-    if ((t = made(smooth, c, &x, got)) == EGL_NO_SURFACE) return 0;
-    eglMakeCurrent(d, 0, 0, 0); eglDestroySurface(d, s); eglDestroyContext(d, c); s = t; c = x; return eglMakeCurrent(d, s, s, c) ? 1 : -1;
-}
 void window_interval(int i) { (void)i; }
 int window_swap(void) {
     if (every && n++ % every == 0) { char p[64]; unsigned char *b = malloc(W * H * 4); FILE *f; int y, x; glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, b); snprintf(p, sizeof p, "/out/f%04d.ppm", k++); f = fopen(p, "wb"); fprintf(f, "P6 %d %d 255\n", W, H); for (y = H - 1; y >= 0; y--) for (x = 0; x < W; x++) fwrite(b + (y * W + x) * 4, 3, 1, f); fclose(f); free(b); }

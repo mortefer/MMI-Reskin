@@ -28,7 +28,6 @@
 #define WINDOW_ID 5
 #define NEED_KB (60 * 1024)
 #define STOP_KB (25 * 1024)
-#define AGAIN 20                    /* ended to be started again at once: menu.sh does not count it as a failure */
 #define HANG 10                     /* seconds without a turn of the loop */
 static volatile sig_atomic_t stopping; static volatile unsigned turns;
 static void onsig(int s) { (void)s; stopping = 1; }
@@ -82,17 +81,13 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
         turns++; t = now();
         if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u%c\n", ++count, car ? 'c' : ' '); if (pwrite(beat, b, 12, 0) != 12) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; }
-            settings_read(&now_set); }  /* looked at once a second: chosen in the green menu meanwhile */
+            settings_read(&now_set); }  /* looked at once a second: chosen in the green menu meanwhile. Smooth edges only at the start: see window.h */
         if (!car) {                     /* a menu opened this early sees the empty stage first */
             if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
             if (car) { an.coming = pg.coming = 1; if (!m.shown) an.there = 1; if (!m.page) pg.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
         was = m; look(&m);
         if (m.number != was.number) { if (m.page) settings_read(&now_set); if (m.front != was.front || m.page != was.page) turned_ = t; }     /* the page says "kept" only once it is written */
         if (memcmp(&now_set, &set, sizeof set)) { if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); }
-            if (smooth && now_set.smooth != set.smooth) {
-                i = window_smooth(now_set.smooth, &got); printf("smooth edges %s: %s\n", now_set.smooth ? "on" : "off", i > 0 ? "done" : i ? "the window is lost, starting again" : "refused, as before"); fflush(stdout);
-                if (i < 0) { rc = AGAIN; break; }
-                scene_covers = COVERS(got); scene_context(); window_interval(1); last = now(); }
             set = now_set; printf("now %s, %s, %s\n", set.car, set.colour, set.shine ? "with lamps" : "without lamps"); fflush(stdout); }
         looks = looked_at(&m, look_, sizeof look_);
         if (strcmp(paint, looks == 1 ? look_ : set.colour)) { strcpy(paint, looks == 1 ? look_ : set.colour); scene_paint(paint); scene_behind_new(); }

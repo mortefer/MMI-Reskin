@@ -429,12 +429,11 @@ static void program(void) {
 /* ---------- loading: the stage first, the car while one looks at it ---------- */
 static Car load_car; static const Which *load_which; static int loaded_, load_rc, threaded; static int load_done, stage_up, quit_; static pthread_t load_th; static char load_err[256]; static double load_t0, load_t1, load_t2; static time_t load_from;
 static double clock_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
-void scene_context(void) { glPixelStorei(GL_UNPACK_ALIGNMENT, 1); scene_behind_new(); }
 int scene_stage(char *err, int errlen) {
     int i; List s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
     memset(s, 0, sizeof s); oom = 0; nit = nlow = nbuf = nhub = nblock = nprog = goodprogs = later = nparcel = nsent = loaded_ = 0; aerial = AERIAL; scene_gpu_bytes = 0; scene_corners = 0;
     while (nprog < STAGE) program();
-    glGenBuffers(sizeof buf / sizeof *buf, buf); scene_context();
+    glGenBuffers(sizeof buf / sizeof *buf, buf); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); scene_behind_new();
     shapes(s); if (!pictures()) oom = 1;
     if (oom) { for (i = 0; i < NSHAPE; i++) free(s[i].v); snprintf(err, errlen, "out of memory (shapes)"); return 0; }
     for (i = 0; i < NSHAPE; i++) vS[i] = list(&s[i], &cS[i]);

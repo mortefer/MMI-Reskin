@@ -39,6 +39,7 @@ final class Page extends AbstractWidget {
     /* Audi's, on the main menu: their names would stand over our page. */
     private static final String[] THEIRS = {"title", "sKNW", "skNWLabel", "skNWLabelRSE", "sKNE", "skNELabel", "skNELabelRSE", "sKSW", "skSWLabelInfo"};
 
+    private static String smooth;                       /* as mmi3d started with it: it cannot change while it runs */
     private static Page open;                           /* null: closed */
     private final Object menu;
     private final String[] value = new String[KEY.length];
@@ -51,6 +52,10 @@ final class Page extends AbstractWidget {
 
     private Page(Object menu) {
         this.menu = menu;
+        read();
+        if (smooth == null) {
+            smooth = value[SMOOTH];
+        }
     }
 
     /** Puts this part into the main menu; false: that key is Audi's here. */
@@ -294,7 +299,7 @@ final class Page extends AbstractWidget {
             return of(i)[index(of(i), value[i])][1];
         }
         boolean on = !value[i].equals("0");
-        if (i == LOOK && on != Skin.on) {
+        if (i == LOOK && on != Skin.on || i == SMOOTH && on == smooth.equals("0")) {
             return on ? "On, after the next restart of the MMI" : "Off, after the next restart of the MMI";
         }
         return on ? "On" : "Off";
