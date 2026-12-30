@@ -20,7 +20,7 @@ int menu_kind(int id);                                  /* its scene, K_... */
 enum { PAGE_TOP = 9001, PAGE_CARS = 9100, PAGE_COLOURS = 9200, PAGE_END = 9300 };
 const char *menu_part(const char *name, int part, char *to, int size);
 /* The user's choices, a file KEY=VALUE that set.sh writes. They may change at any time. */
-typedef struct { char car[16], colour[16]; int shine; } Settings;
+typedef struct { char car[16], colour[16]; int shine, smooth; } Settings;
 void settings_read(Settings *s);                        /* what is missing: auto, silver, 1 */
 int live(int w, int h, int smooth, const char *kzb, int type, int line);       /* the car as the unit is coded */
 #endif

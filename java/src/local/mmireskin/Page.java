@@ -27,9 +27,9 @@ final class Page extends AbstractWidget {
     static final int OK = 17, BACK = 15, UPPER_LEFT = 9, LOWER_LEFT = 10, UPPER_RIGHT = 11, LOWER_RIGHT = 12;
     /* The numbers mmi3d knows them by (src/live.h). */
     private static final int TOP = 9001, CARS = 9100, COLOURS = 9200;
-    private static final int CAR = 0, COLOUR = 1, SHINE = 2, LOOK = 3, MENU = 4;
-    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "LOOK", "MENU"}, STANDARD = {"auto", "silver", "1", "1", "1"};
-    private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "New look of the lists", "3D menu"};
+    private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5;
+    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU"}, STANDARD = {"auto", "silver", "1", "1", "1", "1"};
+    private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu"};
     /* As in common.sh, in the same order: value, name, and for a car what its button says. */
     static final String[][] CAR_LIST = {
         {"auto", "As the car is coded", "Auto"}, {"a6", "A6", "A6"}, {"s6", "S6", "S6"}, {"a6avant", "A6 Avant", "A6 Av"}, {"s6avant", "S6 Avant", "S6 Av"},

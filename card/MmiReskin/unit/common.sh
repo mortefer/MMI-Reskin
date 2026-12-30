@@ -79,10 +79,10 @@ value() {
 }
 # remember [<key> <value>]: writes all of them; /mnt/app must be writable
 remember() {
-    for K in MENU LOOK CAR COLOUR SHINE; do
+    for K in MENU LOOK CAR COLOUR SHINE SMOOTH; do
         if [ "$K" = "$1" ]; then echo "MMIRESKIN_$K=$2"; else echo "MMIRESKIN_$K=`value $K`"; fi
     done > $CONF.new
-    if [ `wc -l < $CONF.new` = 5 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
+    if [ `wc -l < $CONF.new` = 6 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
 }
 # 0.25 put two files of ours among the pages of another package, "Add-on settings": away with them; /mnt/app must be writable.
 tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx; }

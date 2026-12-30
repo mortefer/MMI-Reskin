@@ -48,5 +48,9 @@ script
     label   "9. Reflections and flares on or off"
 
 script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/smooth.sh"
+    label   "10. Smooth edges on or off"
+
+script
     value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
-    label   "10. Remove MMI-Reskin (then restart)"
+    label   "11. Remove MMI-Reskin (then restart)"

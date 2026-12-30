@@ -1,6 +1,9 @@
 package fi.hybrid.hwg;
 import java.util.*;
 public class Graphics {
+    /** What is under everything that is drawn, until the next word: the unit clears with it before every picture. */
+    public static int ground = -1;
+    public void clear(int c) { ground = c; }
     public static final Map<String, java.awt.Font> FONTS = new HashMap<>(); public static final List<String> read = new ArrayList<>(); public static int fail = -1;
     /** The folders the unit was told of. As the unit's library does it: a font is known by the name in it and by its kind, 1 ITALIC and 2 BOLD, read from the word for it. */
     public static void folder(String d) throws Exception { for (java.io.File f : new java.io.File(d).listFiles()) if (f.getName().endsWith(".ttf")) FONTS.put(word(f, 1) + "/" + kind(word(f, 2)), java.awt.Font.createFont(java.awt.Font.TRUETYPE_FONT, f)); }

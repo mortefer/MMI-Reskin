@@ -26,7 +26,8 @@ the card.
    phone and media (0.20), all the others (0.21), and the row icons, message
    cards and live car behind the radio station (0.22), the other eight cars (0.23), Audi drive
    select with our car and ring (0.24) and the moving car behind every list
-   (0.25) and our own page "My car" (0.26) not tried there yet. All other car pages
+   (0.25; black there until 0.27) not tried there yet. Our own page "My car" (0.26)
+   works. All other car pages
    keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
    look alone off and on, from the next restart.
 
@@ -75,8 +76,8 @@ next start is the stock one by itself (`boot.sh`). After that minute the choice
 stays over restarts, on and off. An empty file `MmiReskin/OFF`
 on the card in the slot keeps the stock menu too.
 
-**Car, colour, reflections** (since 0.26): in the main menu press the lower right
-key, "My car". Or green menu 7, 8 and 9, or
+**Car, colour, reflections, smooth edges** (since 0.26 and 0.27): in the main menu
+press the lower right key, "My car". Or green menu 7 to 10, or
 `sh /mnt/app/mmi-reskin/set.sh MMIRESKIN_COLOUR blue`.
 
 **Remove**, any of these:

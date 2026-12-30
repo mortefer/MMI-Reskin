@@ -9,9 +9,16 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - 0.19 (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
   "good job". Radio lists, station screen and logos liked; the font was still Audi's.
 - 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
+- On the drive with 0.26 (2026-12-30): the cockpit map "looks ok", the car menu "looks cool", Android Auto on the main screen is fine.
+  **No car behind the lists**: found in Audi's code and made to happen in the tests, mended in 0.27 (Design.md, "The live car behind the playing station").
+  The cockpit map with a list open is to be looked at again: until now nothing of ours was seen there.
 - **Of 0.20 to 0.26 nothing else is confirmed yet**: the list below is still open. Logs: the private app's "Get logs", before a restart.
 
-## To look at with 0.26
+## To look at with 0.27
+
+**First: the car behind the lists** (a to c below), also in a list that is already open when the car comes, soon after a start.
+**Second: "Smooth edges" on our page**: does it change at once, or is Audi's menu there for some seconds (then the chip did not take
+the quick way; the log says "smooth edges off: done", "refused" or "the window is lost")? Is the menu quicker without?
 
 New in 0.26, our own page:
 - A. Main menu, lower right: "My car", once the car is there. Does the lower right key open it? (Audi's own menu does nothing with that key
@@ -60,7 +67,8 @@ From before:
 | 6 | `look.sh` | only the inner look, off or on, from the next restart; drive select goes with it |
 | 7, 8 | `next_car.sh`, `next_colour.sh` | the next car, the next colour; the script says which |
 | 9 | `shine.sh` | reflections and flares off or on |
-| 10 | `uninstall.sh` | removed, the unit as before |
+| 10 | `smooth.sh` | smooth edges off or on |
+| 11 | `uninstall.sh` | removed, the unit as before |
 | | `set.sh MMIRESKIN_CAR rs7` | any choice by name (Design.md, "The user's choices") |
 
 - Our own page has all five choices too: main menu, lower right key, "My car". Only while the 3D menu is on.

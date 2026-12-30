@@ -14,7 +14,7 @@ case "$KEY" in
             *) no "MENU is 0 or 1" ;;
         esac
         echo "MENU is $VALUE"; exit 0 ;;
-    LOOK|SHINE) one_of 0 1 || no "$KEY is 0 or 1" ;;
+    LOOK|SHINE|SMOOTH) one_of 0 1 || no "$KEY is 0 or 1" ;;
     CAR) one_of $CARS || no "No such car" ;;
     COLOUR) one_of $COLOURS || no "No such colour" ;;
     *) no "No such setting" ;;

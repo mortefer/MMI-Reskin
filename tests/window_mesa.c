@@ -8,13 +8,23 @@
 #include <stdio.h>
 #include <stdlib.h>
 static EGLDisplay d; static EGLSurface s; static EGLContext c; static int W, H, n, every, k;
-int window_open(int w, int h, int id, int smooth, int *got, char *err, int l) {
+static EGLSurface made(int smooth, EGLContext with, EGLContext *x, int *got) {
     EGLint a[] = { EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 16, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_SAMPLES, smooth ? 4 : 0, EGL_NONE };
-    EGLint pb[] = { EGL_WIDTH, w, EGL_HEIGHT, h, EGL_NONE }, ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE }, cnt = 0, sm = 0; EGLConfig f; (void)id;
+    EGLint pb[] = { EGL_WIDTH, W, EGL_HEIGHT, H, EGL_NONE }, ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE }, cnt = 0, sm = 0; EGLConfig f;
+    if (!eglChooseConfig(d, a, &f, 1, &cnt) || !cnt || (*x = eglCreateContext(d, f, with, ca)) == EGL_NO_CONTEXT) return EGL_NO_SURFACE;
+    eglGetConfigAttrib(d, f, EGL_SAMPLES, &sm); *got = sm; return eglCreatePbufferSurface(d, f, pb);
+}
+int window_open(int w, int h, int id, int smooth, int *got, char *err, int l) {
+    (void)id; W = w; H = h; if (getenv("FRAMES")) every = atoi(getenv("FRAMES"));
     d = eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
-    if (!eglInitialize(d, 0, 0) || !eglChooseConfig(d, a, &f, 1, &cnt) || !cnt) { snprintf(err, l, "egl 0x%x", eglGetError()); return 0; }
-    eglBindAPI(EGL_OPENGL_ES_API); s = eglCreatePbufferSurface(d, f, pb); c = eglCreateContext(d, f, EGL_NO_CONTEXT, ca); eglGetConfigAttrib(d, f, EGL_SAMPLES, &sm); *got = sm;
-    W = w; H = h; if (getenv("FRAMES")) every = atoi(getenv("FRAMES")); return eglMakeCurrent(d, s, s, c);
+    if (!eglInitialize(d, 0, 0) || !eglBindAPI(EGL_OPENGL_ES_API) || (s = made(smooth, EGL_NO_CONTEXT, &c, got)) == EGL_NO_SURFACE) { snprintf(err, l, "egl 0x%x", eglGetError()); return 0; }
+    return eglMakeCurrent(d, s, s, c);
+}
+/* The file /tmp/smooth_fails: 0 refused, -1 nothing to draw on any more, as the unit's chip might answer. */
+int window_smooth(int smooth, int *got) {
+    EGLContext x; EGLSurface t; int r; FILE *f = fopen("/tmp/smooth_fails", "r"); if (f) { if (fscanf(f, "%d", &r) != 1) r = 0; fclose(f); return r; }
+    if ((t = made(smooth, c, &x, got)) == EGL_NO_SURFACE) return 0;
+    eglMakeCurrent(d, 0, 0, 0); eglDestroySurface(d, s); eglDestroyContext(d, c); s = t; c = x; return eglMakeCurrent(d, s, s, c) ? 1 : -1;
 }
 void window_interval(int i) { (void)i; }
 int window_swap(void) {

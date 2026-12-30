@@ -19,6 +19,7 @@ Never:
 Always:
 - Picture or film first, build once it is liked.
 - `tests/all.sh` with `failures 0` before a build is committed or sent. A failure is explained before it is run away.
+  If the test itself was at fault and the zip is unchanged, repeat only that part (the user's yes, 2026-12-30); a changed build: all of it.
 - Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
 - Push this repo after each version that passed; look first that it is still private.
 - Say plainly what has not been tried in the car.

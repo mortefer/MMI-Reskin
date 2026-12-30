@@ -22,6 +22,9 @@ public final class EveryCheck {
     static final Set<Integer> SCENES = new HashSet<>(Arrays.asList(9997, 9998, 9999, 10000, 10001, 10002, 10003, 10007, 10008, 10009, 10010, 10016));
     static int shade(AbstractWidget w) throws Exception { int[] p = (int[]) SkinCheck.f(AbstractWidget.class, "bitmapIndices").get(w); if (p != null && p.length > 0 && SCENES.contains(p[0]) && w.getWidth() == 796) return p[0]; int n = 0; if (w.getChildren() != null) for (Object x : w.getChildren()) if ((n = shade((AbstractWidget) x)) > 0) return n; return 0; }
 
+    /* A solid ground hides the car, as in the user's car with 0.26: Audi sets it before we hear of the screen. */
+    static int black, type; static void black(ScreenWidget s) throws Exception { int own = SkinCheck.f(ScreenWidget.class, "clearColor").getInt(s); if (fi.hybrid.hwg.Graphics.ground != own || shade(s) > 0 && own != 0) black++; if (shade(s) > 0 && (s.getScreenType() == 4 || s.getScreenType() == 8)) type++; }
+
     static boolean scene(AbstractWidget w) {
         if (w.getClass().getName().equals("local.mmireskin.Scene")) return true;
         if (w.getChildren() != null) for (Object x : w.getChildren()) if (scene((AbstractWidget) x)) return true;
@@ -34,15 +37,16 @@ public final class EveryCheck {
             for (int i = 1; i < 40; i++) { Class<?> bag; try { bag = Class.forName(at + "Bag" + i); } catch (ClassNotFoundException e) { continue; }
                 for (Method m : bag.getDeclaredMethods()) { if (m.getParameterCount() != 2 || m.getParameterTypes()[0] != k || !de.audi.atip.hmi.view.Screen.class.isAssignableFrom(m.getReturnType())) continue;
                     m.setAccessible(true); Object o = SkinCheck.made(k); SkinCheck.f(k, "hmiService").set(null, AbstractWidget.hmiService); ScreenWidget s; try { s = (ScreenWidget) m.invoke(null, o, 0); } catch (InvocationTargetException e) { not.add(m.getName()); continue; } n++;
-                    boolean before = scene(s), own = s.getDisplayController() != null; SkinCheck.terminal.getWidgetRegistry().newScreenConnected(s); if (s.getID() == 60138) { int[] p = frame(s); SkinCheck.check("drive select: Audi's frame round the mode that is set is still there", p != null && p[7] == 8236 && p[12] == 8241 && p[0] == 8047); } if (own) live++; if (own && area.equals("Car")) car++;
+                    boolean before = scene(s), own = s.getDisplayController() != null; SkinCheck.connect(s); black(s); if (s.getID() == 60138) { int[] p = frame(s); SkinCheck.check("drive select: Audi's frame round the mode that is set is still there", p != null && p[7] == 8236 && p[12] == 8241 && p[0] == 8047); } if (own) live++; if (own && area.equals("Car")) car++;
                     int r = part(s, "Marks"), t = part(s, "Note"); marks += r; notes += t; if (area.equals("Car") && r + t > 0) SkinCheck.check(m.getName() + ": the car's own menus have no room for icons", false); if (own && t > 0) SkinCheck.check(m.getName() + ": a card over what is alive", false);
                     if (s.getID() < 100 && DARK.contains(s.getID()) && scene(s)) SkinCheck.check(m.getName() + " has to stay dark", false);
-                    int number = shade(s); there.setBoolean(null, true); SkinCheck.terminal.getWidgetRegistry().newScreenConnected(s); String told = SkinCheck.shows(); boolean ours = number > 0;
+                    int number = shade(s); there.setBoolean(null, true); SkinCheck.connect(s); black(s); String told = SkinCheck.shows(); boolean ours = number > 0;
                     if (ours ? !told.equals("2 " + number) || s.getDisplayController() == null || s.getDisplayController().getTargetContextID() != 99 || !SCENES.contains(number) : told.startsWith("2") && s.getID() != 10053) { wrong++; System.out.println("      " + m.getName() + " " + number + ": " + told); }
                     if (last != null) { SkinCheck.terminal.getWidgetRegistry().screenDisconnected(last); if (!SkinCheck.shows().equals(told)) { wrong++; System.out.println("      " + last.getID() + " closed after " + m.getName() + " opened: " + SkinCheck.shows()); } } last = s;
                     if (scene(s)) { b++; if (own || area.equals("Car") || before) SkinCheck.check(m.getName() + " " + s.getID() + ": what is alive below it is covered", false); } } }
             System.out.printf("      %-13s %4d screens, %4d with a picture of ours%n", area, n, b); all += n; behind += b; }
         SkinCheck.check("every screen with a shade has our window behind it and the program is told which scene, all others not", wrong == 0);
+        SkinCheck.check("nothing solid before the car, from the first time a screen opens (" + black + " wrong)", black == 0); SkinCheck.check("none of them is of a kind whose window list needs a model (" + type + ")", type == 0);
         SkinCheck.check("opened: " + all + " screens, " + live + " with something alive below them, " + car + " of those the car's", all > 1000 && live > 200 && car > 100 && behind > 300);
         SkinCheck.check("icons before the rows of " + marks + " menus, " + notes + " messages on a card", marks > 500 && notes > 200);
         System.out.println("      could not be opened here (" + not.size() + "): " + not); SkinCheck.check("few of those", not.size() < all / 20);

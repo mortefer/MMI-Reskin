@@ -14,7 +14,7 @@ if [ "$1" = live ] && [ $HOW != crash ]; then
     trap 'rm -f /tmp/mmi-reskin.alive; echo STOPPED; exit 0' 15
     : > /tmp/mmi-reskin.ready
     while [ ! -f /tmp/mmi-reskin.go ]; do sleep 0.2; done
-    N=0; while :; do N=`expr $N + 1`; echo $N > /tmp/mmi-reskin.alive; sleep 1; if [ $HOW = dies ] && [ $N = 2 ]; then exit 11; fi; done
+    N=0; while :; do N=`expr $N + 1`; echo $N > /tmp/mmi-reskin.alive; sleep 1; if [ -f /tmp/again ]; then rm -f /tmp/again; exit 20; fi; if [ $HOW = dies ] && [ $N = 2 ]; then exit 11; fi; done
 fi
 if [ $HOW = crash ]; then echo "ERROR: no graphics"; exit 6; fi
 if [ $HOW = hang ]; then trap '' 15; else trap 'echo STOPPED; exit 0' 15; fi

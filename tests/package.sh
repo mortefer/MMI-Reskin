@@ -13,7 +13,13 @@ cp "$R/tests/package_in_unit.sh" "$T/run.sh"
 PIDS=
 BROKEN="ssh-a ssh-b card-a card-b hand-a hand-b"          # a, b: which half of the damages
 for part in install run trouble ssh menu moments settings $BROKEN; do
-    docker run --rm --platform linux/amd64 -v "$T":/t:ro mib-unit-sim:3 sh /t/run.sh $part > "$T/$part.txt" 2>&1 &
+    # A part that ends without its result says how it ended: a stand-in can die without a word.
+    (   B=$(date +%s); C=0; N=$(basename "$T")-$part
+        docker run --name "$N" --platform linux/amd64 -v "$T":/t:ro mib-unit-sim:3 sh /t/run.sh $part > "$T/$part.txt" 2>&1 || C=$?
+        if ! grep -q "^$part: failures" "$T/$part.txt"; then
+            echo "FAIL  $part: no result, exit $C after $(($(date +%s) - B)) s; $(docker inspect -f 'out of memory {{.State.OOMKilled}}, {{.State.Error}}' "$N" 2>&1)" >> "$T/$part.txt"; C=1; fi
+        docker rm -f "$N" > /dev/null 2>&1 || true
+        exit $C ) &
     PIDS="$PIDS $!"
 done
 RC=0

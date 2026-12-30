@@ -56,6 +56,8 @@ while :; do
         wait $PROG
         CODE=$?
         echo "program returned $CODE"
+        # 20: it wants to be started again, for smooth edges on or off. That is no failure.
+        if [ $CODE = 20 ] && [ -f $DIR/ON ] && [ -f $T.keep ]; then TRIES=0; rm -f $T.alive; sleep 1; continue; fi
         # It ends by itself only when something went wrong: again then, three times in all.
         if [ $CODE = 0 ] || [ $TRIES -ge 3 ]; then break; fi
         rm -f $T.alive

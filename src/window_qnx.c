@@ -9,7 +9,7 @@
 #include <time.h>
 
 static EGLDisplay dpy = EGL_NO_DISPLAY; static EGLSurface sur = EGL_NO_SURFACE; static EGLContext ctx = EGL_NO_CONTEXT;
-static int kd; static void *lib;
+static int kd; static void *lib; static EGLNativeWindowType win; static EGLConfig cfg;
 #define FAIL(...) do { snprintf(err, errlen, __VA_ARGS__); return 0; } while (0)
 
 #ifndef EGL_COVERAGE_BUFFERS_NV
@@ -24,9 +24,29 @@ static EGLint pick(EGLConfig *c, int samples) {
     if (!eglChooseConfig(dpy, a, c, 1, &n)) n = 0;
     return n;
 }
+/* The format for it; got: how many samples. */
+static int format(int smooth, EGLConfig *c, int *got) {
+    EGLint s = 0;
+    if (!(smooth && (pick(c, 5) || pick(c, 2))) && !pick(c, 0)) return 0;
+    if (!smooth || !eglGetConfigAttrib(dpy, *c, EGL_COVERAGE_SAMPLES_NV, &s)) s = 0;
+    eglGetError(); *got = s; return 1;
+}
+static const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
+int window_smooth(int smooth, int *got) {
+    EGLConfig c; EGLContext x; int s;
+    if (!format(smooth, &c, &s)) return 0;
+    if ((x = eglCreateContext(dpy, c, ctx, ca)) == EGL_NO_CONTEXT) { printf("smooth edges: no context (0x%x)\n", eglGetError()); return 0; }
+    /* A window can have one surface only: the old one has to go first. */
+    eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT); eglDestroySurface(dpy, sur);
+    sur = eglCreateWindowSurface(dpy, c, win, NULL);
+    if (sur != EGL_NO_SURFACE && eglMakeCurrent(dpy, sur, sur, x)) { eglDestroyContext(dpy, ctx); ctx = x; cfg = c; *got = s; return 1; }
+    printf("smooth edges: no surface (0x%x)\n", eglGetError());
+    if (sur != EGL_NO_SURFACE) eglDestroySurface(dpy, sur);
+    eglDestroyContext(dpy, x); sur = eglCreateWindowSurface(dpy, cfg, win, NULL);
+    return sur != EGL_NO_SURFACE && eglMakeCurrent(dpy, sur, sur, ctx) ? 0 : -1;
+}
 int window_open(int w, int h, int id, int smooth, int *got, char *err, int errlen) {
     void (*init)(int, int); void (*create)(EGLDisplay, EGLConfig, int, int, int, EGLNativeWindowType *, int *);
-    EGLConfig c; EGLNativeWindowType win = 0; EGLint s = 0; const EGLint ca[] = { EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE };
     lib = dlopen("libdisplayinit.so", RTLD_LAZY);
     if (!lib) FAIL("libdisplayinit.so: %s", dlerror());
     init = (void (*)(int, int))dlsym(lib, "display_init");
@@ -35,16 +55,13 @@ int window_open(int w, int h, int id, int smooth, int *got, char *err, int errle
     init(0, 0);
     dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (dpy == EGL_NO_DISPLAY || !eglInitialize(dpy, NULL, NULL)) FAIL("no graphics (0x%x)", eglGetError());
-    if (!(smooth && (pick(&c, 5) || pick(&c, 2))) && !pick(&c, 0)) FAIL("no fitting picture format");
-    if (!smooth || !eglGetConfigAttrib(dpy, c, EGL_COVERAGE_SAMPLES_NV, &s)) s = 0;
-    eglGetError();
-    *got = s;
-    create(dpy, c, w, h, id, &win, &kd);
+    if (!format(smooth, &cfg, got)) FAIL("no fitting picture format");
+    create(dpy, cfg, w, h, id, &win, &kd);
     if (!win) FAIL("the window was not made");
-    sur = eglCreateWindowSurface(dpy, c, win, NULL);
+    sur = eglCreateWindowSurface(dpy, cfg, win, NULL);
     if (sur == EGL_NO_SURFACE) FAIL("no window surface (0x%x)", eglGetError());
     eglBindAPI(EGL_OPENGL_ES_API);
-    ctx = eglCreateContext(dpy, c, EGL_NO_CONTEXT, ca);
+    ctx = eglCreateContext(dpy, cfg, EGL_NO_CONTEXT, ca);
     if (ctx == EGL_NO_CONTEXT || !eglMakeCurrent(dpy, sur, sur, ctx)) FAIL("no graphics context (0x%x)", eglGetError());
     eglSwapInterval(dpy, 0);
     /* The driver loads its shader compiler by name at the first shader and says nothing when it is not there. */

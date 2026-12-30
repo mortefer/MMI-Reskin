@@ -20,8 +20,9 @@ start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K366
 start "the inner screens" tests/skin.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}" "$F/hmi" "$T/screens" "$F/../pictures/stock-screens"
 start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
 wait
-# These two go by the clock: with all the others beside them they failed now and then.
+# These go by the clock, each by itself: beside the thirteen stand-ins of the first the menu draws at half its speed.
 start "installs, runs, stops, removes" tests/package.sh
+wait
 start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 wait
 start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by itself: it times things and needs the computer

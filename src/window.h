@@ -8,6 +8,9 @@ int  window_open(int w, int h, int id, int smooth, int *gotSmooth, char *err, in
 #else
 #define COVERS(got) ((got) < 0)
 #endif
+/* Smooth edges on or off while it runs. The new context shares all that was handed to the chip; what is set in a context is lost.
+ * 1 done, 0 refused: as before; -1: the window has nothing to draw on any more. */
+int  window_smooth(int smooth, int *got);
 void window_interval(int n);
 int  window_swap(void);          /* 0: failed */
 void window_close(void);

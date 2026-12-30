@@ -60,7 +60,9 @@ final class Screens extends WidgetRegistry {
 
     public void newScreenConnected(Screen s) {
         if (!off) {
+            int was = 0;
             try {
+                was = ground(s);
                 boolean now = s.getID() == STATION;
                 if (!now) {
                     back(station);                      /* the screen for storing a station shares its parts */
@@ -87,6 +89,9 @@ final class Screens extends WidgetRegistry {
                 }
                 scene = now ? ofStation : (Object[]) scenes.get(s);
                 behind(Menu.hasCar());
+                if (ground(s) != was) {
+                    solid(s);
+                }
             } catch (Throwable e) {
                 off = true;
                 scenes.clear();
@@ -94,6 +99,11 @@ final class Screens extends WidgetRegistry {
                 Menu.behind(0);
                 back(station);
                 back(all);
+                try {
+                    solid(s);
+                } catch (Throwable worse) {
+                    Menu.log("inner screens: the ground", worse);
+                }
                 Menu.log("inner screens: Audi's places again, screen ".concat(String.valueOf(s.getID())), e);
             }
         }
@@ -112,19 +122,33 @@ final class Screens extends WidgetRegistry {
         super.screenDisconnected(s);
     }
 
+    private static int ground(Screen s) throws Exception {
+        return Menu.field(Skin.VIEW.concat("ScreenWidget"), "clearColor").getInt(s);
+    }
+
+    /** What the unit clears the screen with: it asked the screen before we heard of it, so what we changed is said again.
+     * Without this the car is there and a black ground before it (0.22 to 0.26 in the car). */
+    private static void solid(Screen s) throws Exception {
+        Object terminal = Menu.field(Skin.VIEW.concat("AbstractWidget"), "terminal").get(s);
+        Object graphics = terminal.getClass().getMethod("getHWGManager", new Class[0]).invoke(terminal, new Object[0]);
+        graphics.getClass().getMethod("setClearColor", new Class[] {Integer.TYPE}).invoke(graphics, new Object[] {new Integer(ground(s))});
+    }
+
     /** The program with the car has come or gone while the interface runs; on the interface's thread. */
     static void live(boolean on) throws Exception {
         Screens s = one;
         if (s != null && s.scene != null) {
             s.behind(on);
+            /* The unit looks which windows a screen wants at its first picture only. */
+            s.scene[0].getClass().getMethod("switchToTargetContext", new Class[0]).invoke(s.scene[0], new Object[0]);
             Object shade = s.scene[1];
             shade.getClass().getMethod("setCompositesDirty", new Class[] {Boolean.TYPE}).invoke(shade, new Object[] {Boolean.TRUE});
             ((de.audi.tghu.hmi.view.AbstractWidget) shade).triggerRepaint();
         }
     }
 
-    /** What is behind the screen: our program's window, or nothing. The interface looks at every paint which windows the
-     * screen wants, so the number is enough. */
+    /** What is behind the screen: our program's window, or nothing. The interface looks which windows the screen wants
+     * at the screen's first picture; later it has to be told (live). */
     private void behind(boolean live) throws Exception {
         if (scene == null) {
             Menu.behind(0);

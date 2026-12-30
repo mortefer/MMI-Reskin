@@ -83,3 +83,9 @@ What none of them shows: speed on the real chip, how Audi's window and ours meet
   that is set. Before blanking a list of pictures, look up what each is for.
 - "We cannot touch Audi's ring" was the wrong question. The user asked why we do not draw the whole picture ourselves, and that
   was simple. When a part resists, look at replacing the whole that holds it.
+
+## A trap in the stand-in unit (found with 0.27)
+
+The unit's old shell, asked to stop (15) before a script has set its trap, passes the signal on to its whole process group. The fake 3D
+program is a script, so now and then it ended the test itself: part "moments" with exit 143 and no line at all. The real program is no
+script and is not touched by it. The fake has a group of its own now, and `package.sh` says how a silent part ended.

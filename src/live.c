@@ -28,6 +28,7 @@
 #define WINDOW_ID 5
 #define NEED_KB (60 * 1024)
 #define STOP_KB (25 * 1024)
+#define AGAIN 20                    /* ended to be started again at once: menu.sh does not count it as a failure */
 #define HANG 10                     /* seconds without a turn of the loop */
 static volatile sig_atomic_t stopping; static volatile unsigned turns;
 static void onsig(int s) { (void)s; stopping = 1; }
@@ -42,10 +43,10 @@ static const Which *named(const char *car, int type, int line) { const Which *w 
 static int looked_at(const Menu *m, char *name, int size) { int k = !m->page ? 0 : m->front >= PAGE_COLOURS && m->front < PAGE_END ? 1 : m->front >= PAGE_CARS && m->front < PAGE_COLOURS ? 2 : 0; if (k) menu_part(m->name[menu_entry(m)], 2, name, size); return k; }
 /* Our page, over the car as it would be. */
 static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring, int there) {
-    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", "v", "w", "x" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
+    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", "v", "y", "w", "x" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
     memset(b, 0, sizeof b); memset(&p, 0, sizeof p);
     for (i = 0; i < m->n; i++) { int id = m->id[i];
-        if (id >= PAGE_TOP && id < PAGE_TOP + 5) b[i].icon = ICON[id - PAGE_TOP];
+        if (id >= PAGE_TOP && id < PAGE_TOP + (int)(sizeof ICON / sizeof *ICON)) b[i].icon = ICON[id - PAGE_TOP];
         else if (id >= PAGE_COLOURS) b[i].paint = menu_part(m->name[i], 2, text[i][0], sizeof text[i][0]);
         else b[i].text = menu_part(m->name[i], 3, text[i][1], sizeof text[i][1]);
         if (id == m->active) p.active = i + 1; }
@@ -62,10 +63,10 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
 #endif
     unlink(TMP ".ready"); unlink(TMP ".alive"); now_set = set;
-    f = window_free_kb(); printf("the car: %d %d, %s, %s\n", which->type, which->line, set.colour, set.shine ? "with lamps" : "without lamps"); scene_paint(set.colour); strcpy(paint, set.colour); scene_shine(set.shine); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
+    f = window_free_kb(); printf("the car: %d %d, %s, %s\n", which->type, which->line, set.colour, set.shine ? "with lamps" : "without lamps"); scene_paint(set.colour); strcpy(paint, set.colour); scene_shine(set.shine); printf("smooth edges %s\n", smooth && set.smooth ? "on" : "off"); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
     if (!scene_read(kzb, which)) { printf("ERROR: no thread to read the car\n"); return 1; }
-    if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
+    if (!window_open(w, h, WINDOW_ID, smooth && set.smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
     scene_covers = COVERS(got);
     if (!scene_stage(err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }
     { static const int first[] = { K_CAR }; anim_init(&an, first, 1, 0); an.there = 0; }
@@ -87,7 +88,12 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
             if (car) { an.coming = pg.coming = 1; if (!m.shown) an.there = 1; if (!m.page) pg.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
         was = m; look(&m);
         if (m.number != was.number) { if (m.page) settings_read(&now_set); if (m.front != was.front || m.page != was.page) turned_ = t; }     /* the page says "kept" only once it is written */
-        if (memcmp(&now_set, &set, sizeof set)) { if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); } set = now_set; printf("now %s, %s, %s\n", set.car, set.colour, set.shine ? "with lamps" : "without lamps"); fflush(stdout); }
+        if (memcmp(&now_set, &set, sizeof set)) { if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); }
+            if (smooth && now_set.smooth != set.smooth) {
+                i = window_smooth(now_set.smooth, &got); printf("smooth edges %s: %s\n", now_set.smooth ? "on" : "off", i > 0 ? "done" : i ? "the window is lost, starting again" : "refused, as before"); fflush(stdout);
+                if (i < 0) { rc = AGAIN; break; }
+                scene_covers = COVERS(got); scene_context(); window_interval(1); last = now(); }
+            set = now_set; printf("now %s, %s, %s\n", set.car, set.colour, set.shine ? "with lamps" : "without lamps"); fflush(stdout); }
         looks = looked_at(&m, look_, sizeof look_);
         if (strcmp(paint, looks == 1 ? look_ : set.colour)) { strcpy(paint, looks == 1 ? look_ : set.colour); scene_paint(paint); scene_behind_new(); }
         /* Another car takes its time: not while one turns past it, and not before the last one is there. The window stays, with an empty stage. */

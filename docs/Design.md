@@ -180,7 +180,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.23 | all nine cars of the 3D file, chosen by the unit's coding; the flight to the screen goes through a side window | not tried |
 | 0.24 | Audi drive select with our car and ring: a scene for each mode, the car rises and sinks as the real one does | not tried |
 | 0.25 | the car's own model, moving, behind all lists instead of pictures; car, colour, reflections and flares to choose, on the "Add-on settings" page or in the green menu | not tried |
-| 0.26 | our own page "My car" in the main menu for car, colour, reflections, lists and 3D menu, tried on the car itself; another car without a restart; chrome rings in every colour | not tried |
+| 0.26 | our own page "My car" in the main menu for car, colour, reflections, lists and 3D menu, tried on the car itself; another car without a restart; chrome rings in every colour | runs; My car works; **no car behind the lists** |
+| 0.27 | the car behind the lists shows: the ground was solid black before it, and a car that came later was never asked for; smooth edges can be turned off | not tried |
 
 ## Pictures (outside this repo)
 
@@ -504,7 +505,11 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **Genre** (`Genre`): grey, at the right, white in the chosen row (`Cursor` knows which that is).
 - **The live car behind the playing station** (screen 10053). The screen gets a window list of its own
   (`DisplayControllerWidget`) with our context 99, a clear background, and picture 10017, which is the shade alone.
-  The interface compares contexts at every paint, so changing the number is enough to go to the program's window or away.
+  The interface compares contexts at a screen's **first** picture only (`HWGManager.swapBuffers`, `screenPainted`); after that
+  `switchToTargetContext()` has to be called (`Screens.live`, since 0.27).
+- **The clear ground comes too late by itself** (black behind the lists in the car, 0.22 to 0.26): `ScreenWidget.connected` gives the
+  screen's `clearColor` to `HWGManager` first and only then calls our registry. Since 0.27 `Screens.solid()` says it again.
+  The tests opened screens without that first step; `SkinCheck.connect()` does it in Audi's order now.
   - Which of the two: the program puts a `c` behind its count in the alive file once the car is loaded. No `c`, or the
     count stands still: the still picture 9992 and context 0, about a second later at the most.
   - `Menu.station()` writes 2 for "shown". The program then plays the radio's scene, 215 to the right and 36 up, no swaying.
@@ -582,12 +587,16 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 
 ### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
-  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_LOOK`, `_MENU` (1 or 0).
+  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU` (1 or 0).
 - **One way in**: `set.sh KEY VALUE`, for our page, the green menu's scripts and the phone.
 - The program looks at the file once a second and follows, the car included. `_LOOK` and `_MENU` need a restart of the unit.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.
 - **Reflections and flares**: a small picture of a hall with lamps is mirrored in paint and windows (`FS_HALL`), head and rear lights
   dazzle when they point at the camera (`flares`). Both need more of the chip; how much is not known, so they can be turned off.
+- **Smooth edges** (0.27, the user's wish): fixed in the window's format, so `window_smooth` makes a new surface and a context that
+  shares everything loaded; what is set only once in a context is set again (`scene_context`). `tests/edges.c`: the same picture as
+  after a fresh start. **Never tried on the unit's chip.** If it refuses, all stays as it was; if the window is lost, the program ends
+  with 20 and `menu.sh` starts it again with the new choice, without counting it as a failed try.
 - **The rings at nose and tail are chrome in every colour** (0.26). In the 3D file they are part of the paint; `rings()` finds them:
   loose pieces, wide, 240 triangles or more. The block that holds them on A6, A7 and S7 is black.
 
