@@ -17,9 +17,6 @@ lists, corner buttons, windows, colours and font, with the car moving behind the
 **A test version, at your own risk.** It is not made or approved by Audi. So far
 it has run in one car, an A6 allroad.
 
-A project of its own: it shares nothing with MIB Cluster Map, in the car or on
-the card, and both can be installed.
-
 ## Which cars
 
 A6 / A7 C7.5, also S and RS, with one of these software versions:
@@ -48,7 +45,7 @@ Park first. You need an SD card (FAT32) and the green engineering menu.
 
 1. Unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
    `metainfo2.txt` lies at the top. If another package's `metainfo2.txt` is
-   there (ClusterMap's), rename that one first and put it back afterwards.
+   there, rename that one first and put it back afterwards.
 2. In the car, start the software update from the SD card.
    `MmiReskin/result.txt` on the card then ends in `MMIRESKIN_INSTALLED`.
 3. Green menu, MmiReskin, 4: the 3D menu on.
@@ -99,7 +96,7 @@ the car it is tried in.
   decompiled code. The program reads the car from the unit's own
   `/eso/content.kzb`, in the car.
 - Everything can be removed, also when it is broken: in the green menu, with
-  the card, with one SSH command and from the phone app. After it the unit is
+  the card and with one SSH command. After it the unit is
   byte for byte as before; `tests/package.sh` checks that for whole and for
   broken copies, and every new version has to pass it.
 - One thing of the unit's own is changed, and only by turning the menu on: one
@@ -130,5 +127,5 @@ car only, never to be shared.
     tests/package.sh                            # installs and removes the package in a stand-in unit
 
 `tests/` needs the images `mmi-reskin-mesa:1` (tests/Dockerfile) and
-`mib-unit-sim:3` (from clusterMapPrj's tests/unit_sim). The unit's program
+`mib-unit-sim:3` (a stand-in for the unit, not in this repo). The unit's program
 itself cannot run on a computer: how fast it is shows only in the car.
