@@ -7,9 +7,15 @@ if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
 exec < /dev/null > $T.menu.log 2>&1
 echo "MMI-Reskin menu `cat $DIR/version.txt`"
-# The log of the run before: for the phone and the card. Then once a minute this one's.
-if [ -f $DIR/now.txt ]; then mount -uw /mnt/app; mv $DIR/now.txt $DIR/last.txt; read_only; fi
-if [ -f $DIR/last.txt ]; then cp $DIR/last.txt $T.last.txt; fi
+# The logs of the three runs before, last.txt is the newest: for the phone and the card. Then once a minute this one's.
+if [ -f $DIR/now.txt ]; then
+    mount -uw /mnt/app
+    if [ -f $DIR/last2.txt ]; then mv $DIR/last2.txt $DIR/last3.txt; fi
+    if [ -f $DIR/last.txt ]; then mv $DIR/last.txt $DIR/last2.txt; fi
+    mv $DIR/now.txt $DIR/last.txt
+    read_only
+fi
+for F in last last2 last3; do if [ -f $DIR/$F.txt ]; then cp $DIR/$F.txt $T.$F.txt; fi; done
 KEEP=$T.run$$
 : > $KEEP
 (

@@ -89,7 +89,8 @@ tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso
 # /mnt/app read-only again
 read_only() { sync; mount -ur /mnt/app 2>/dev/null; }
 
-# What our programs wrote, where it outlasts a restart: /tmp does not. now.txt is this run, last.txt the one before.
+# What our programs wrote, where it outlasts a restart: /tmp does not. now.txt is this run, last.txt the one before,
+# last2.txt and last3.txt those before that (menu.sh).
 # Written only when there is something new.
 keep_logs() {
     [ -f $DIR/ON ] || return 0

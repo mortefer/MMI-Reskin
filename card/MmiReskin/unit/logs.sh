@@ -12,7 +12,7 @@ ALL=$T.all
     echo "screen setup `context`"
     df -k /mnt/app | awk '$NF ~ /^\/mnt\/app\/?$/'
     for F in menu.log java.log log; do echo "---- $F"; if [ -f $T.$F ]; then cat $T.$F; else echo none; fi; done
-    if [ -f $DIR/last.txt ]; then echo "======== the run before the last restart"; cat $DIR/last.txt; fi
+    for F in last last2 last3; do if [ -f $DIR/$F.txt ]; then echo "======== an earlier run, $F (last is the newest)"; cat $DIR/$F.txt; fi; done
 } > $ALL 2>&1
 rm -f $OUT
 if W=`to_card $ALL logs`; then echo "Saved on the card: $W"; R=0; else echo "Not saved. The card with the MmiReskin folder must be in the slot."; R=1; fi

@@ -191,6 +191,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.34 | logs outlast a restart (the user's wish after the hang of 2026-12-30: only that) | never sent, part of 0.35 |
 | 0.35 | the same look with less work, after the hang: car and dark in one go, no depth where none is needed, the radio's list searched only when something changed; the main menu draws 15 pictures/s once the knob rests for 2.5 s; closes also when Audi's engine fails while it does; the log's last lines are kept, and how long each background took | **one drive of 16 minutes with radio and cockpit map: no freeze** (smooth edges off); calmer menu not noticed, dark stays when the radio is left; the logs were NOT kept |
 | 0.36 | the logs are kept in the car as well: `: >` on a read-only folder ends the function in the unit's shell, the stand-in was always writable | not tried |
+| 0.37 | the logs of the last three runs are kept, not only of one (the user's yes) | not tried |
 
 ## Pictures (outside this repo)
 
@@ -587,7 +588,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   0.12 of 255 on average, more only at single points on edges. Coming near the station still draws the whole car for 2.2 s, then 13
   pictures/s. The log says for each background how long, how many pictures and the slowest one.
 - **Logs over a restart (0.34)**: `menu.sh` writes both programs' logs to `now.txt` in our folder once a minute, if there is something new;
-  the next start makes it `last.txt`, which goes with the phone app's and the card's logs. The last minute before a hang may be missing.
+  the next start makes it `last.txt` (0.37: that one `last2.txt`, then `last3.txt`; the unit's clock starts at 1970, so how long it was off is not known), which goes with the phone app's and the card's logs. The last minute before a hang may be missing.
   Installing again takes both away.
 - **The interface's picture memory** is 4 million bytes (`ImageCacheMain`), one shade was 1.3 million. Full, it throws out the oldest
   pictures even when the open screen shows them. That fits "Please connect a mobile phone" without shade and row icon (0.31, a photo),

@@ -163,6 +163,11 @@ menu)
     sh $D/stop.sh > /dev/null; wait; rm -f $T.*; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
     ok "after the restart the log before it is there" "1 1" "`grep -c 'what came later' $D/last.txt` `grep -c 'what came later' $T.last.txt`"; ok "and in the logs for the card" 1 "`card > /dev/null; sh $D/logs.sh > /dev/null; grep -c 'what came later' $K/results/logs1.txt`"
     sh $D/menu_off.sh > /dev/null; wait; rm -f /tmp/readonly $D/now.new; ok "still there when turned off" 1 "`grep -c 'what came later' $D/last.txt`"; rm -f $D/now.txt $D/last.txt $T.last.txt
+    # Four restarts: the three runs before are there, newest first, the oldest is gone. No card, no phone in between.
+    sh $D/menu_on.sh > /dev/null; for R in 1 2 3 4; do echo "run $R" > $D/now.txt; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; sh $D/stop.sh > /dev/null; wait; rm -f $D/now.txt $T.*; done
+    ok "the last three runs are kept" "run 4 run 3 run 2" "`echo \`cat $D/last.txt $D/last2.txt $D/last3.txt\``"
+    echo "run 5" > $D/now.txt; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; ok "for the phone" "run 5 run 4 run 3" "`echo \`cat $T.last.txt $T.last2.txt $T.last3.txt\``"
+    ok "for the card" "run 5 run 4 run 3" "`rm -f $K/results/*; sh $D/logs.sh > /dev/null; echo \`grep '^run ' $K/results/logs1.txt\``"; sh $D/menu_off.sh > /dev/null; wait; rm -f $D/now.txt $D/last*.txt $T.last*.txt
     tree > /tmp/now; ok "as before it was turned on" "`cat /tmp/in`" "`cat /tmp/now`"; ok "off twice" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "off stays off" "stock stock stock" "`start` `start` `start`"
     echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; cp $T.menu.log /tmp/crash.log; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; ok "its last words are kept" 3 "`grep -c 'program returned 6' $D/now.txt`"; ok "it was tried three times" 3 "`grep -c 'program returned 6' /tmp/crash.log`"
     for h in once stuck; do

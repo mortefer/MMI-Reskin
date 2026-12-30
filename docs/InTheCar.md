@@ -36,7 +36,7 @@ before a telephone screen (10002) came over the radio for 3 s: most likely the p
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
 ## To look at with 0.36
-- After a restart: is `last.txt` there (app, "Get logs")?
+- After a restart: is `last.txt` there (app, "Get logs")? With 0.37 after more of them: `last2.txt`, `last3.txt`?
 
 ## To look at with 0.35
 - Main menu: leave the knob alone for 3 s. Is the calmer movement (15 pictures/s) noticed? Does the first click answer at once?
