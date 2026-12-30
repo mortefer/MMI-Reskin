@@ -10,15 +10,19 @@ FOR WHICH CARS
 
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
-  - Best use a second, empty SD card (FAT32). If you use your ClusterMap card,
-    first rename its metainfo2.txt and rename it back afterwards.
-  - You need the green engineering menu, as for ClusterMap.
+  - You need an empty SD card (FAT32) and the green engineering menu.
 
 INSTALL
   1. Unzip everything onto the card, so that metainfo2.txt lies at the top.
-  2. Put it in the car and run the software update from the SD card, the same
-     way as for ClusterMap. MmiReskin/result.txt on the card then ends in
-     MMIRESKIN_INSTALLED.
+  2. Put it in SD slot 1, the other slot empty. The update starts by itself
+     within about two minutes. Let it finish, do not switch anything off. If it
+     asks about versions or a tester, press Cancel.
+     MmiReskin/result.txt on the card then ends in MMIRESKIN_INSTALLED.
+     It starts by itself only once: Swdlautorun.txt on the card is renamed to
+     _Swdlautorun.txt right at the beginning.
+     Nothing happens? Hold BACK and the upper left key at the knob together
+     until the service menu appears (developer mode must be on in the unit),
+     then: Software updates/versions, Update, the SD card, MMI-Reskin.
   3. Green menu, Main, MmiReskin: "4. Turn the 3D menu on (then restart)".
   4. Restart the MMI: hold MENU, press the knob and the upper right key.
   5. Leave it on for two minutes. The first start is a trial: restarted sooner,
@@ -41,5 +45,11 @@ IF SOMETHING IS WRONG
 REMOVE IT
   - Green menu, "11. Remove MMI-Reskin (then restart)".
   - Or put an empty file named UNINSTALL into the MmiReskin folder on the card
-    and run the software update again.
+    and rename _Swdlautorun.txt on it back to Swdlautorun.txt: in the car it
+    then removes everything by itself.
   Both leave the unit as it was before.
+
+LICENCE
+  GPL-3.0, see MmiReskin/license.txt. No warranty.
+  Source: https://github.com/mortefer/MMI-Reskin (not open yet; ask for it
+  where you got this zip).

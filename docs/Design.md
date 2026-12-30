@@ -55,7 +55,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
    phone app, also when it is broken.
 5. Run every check, memory too, before a build goes to the car.
 6. A picture or video first; build once it is liked.
-7. The zip chosen in MIB2 Companion decides which software the app is about, so
+7. The zip chosen in the phone app decides which software the app is about, so
    it can go into the public app later. Nothing of that is pushed before then.
 8. **The stock menu is to be replaced, not shown first.** It is only the way back when ours fails.
 9. A loading screen: the empty stage while the car is loaded. Smooth edges stay on. Icons 1.25 times the first size
@@ -118,7 +118,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Entries: 1002 charge, 1003 car, 1004 telephone, 1005 connect, 1006 info,
   1007 navigation, 1008 media, 1009 radio, 1010 sound, 1011 breakdown,
   1012 smartphone, 1013 CarPlay, 1014 Android Auto.
-- Our Java there must get along with ClusterMap's starter, be class version 46 and
+- Our Java there must get along with other add-ons' starters, be class version 46 and
   hold no StackMapTable.
 - **How the stock menu is built** (`SystemScreenBag1`): the screen (id 1) holds a `BorderWidgetD4`, that holds the ring
   (`WizardWidget3D`, 13 buttons, label mode 1: all names; 3: none). The screen setup is a fixed number, 24 = {16, 41}.
@@ -184,6 +184,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.27 | the car behind the lists shows: the ground was solid black before it, and a car that came later was never asked for; smooth edges can be turned off | **every list was Audi's from the first pop-up on** |
 | 0.28 | pop-ups are left alone; a fault in the background no longer turns the lists' look off; smooth edges change with the next restart, no longer while running | **works: lists new, the car behind all lists looked at**, cockpit map fine; smooth edges not tried |
 | 0.29 | what moves behind the lists moves three times slower; a package for other C7 cars; logs on the card | not tried |
+| 0.30 | as 0.29; the testers' card starts the update by itself, once (`setup.sh` renames the file first of all); licence in the package | not tried |
 
 ## Pictures (outside this repo)
 
@@ -293,7 +294,7 @@ To watch in the car: the stock 3D goes on drawing beneath ours, so the chip has 
   their names in the car's language and the one in front in `/tmp/mmi-reskin.menu`. No Audi class is patched.
 - `src/live.c` (`mmi3d live ...`) reads that file, draws only while the menu is on, and counts in `/tmp/mmi-reskin.alive`.
 - For the main menu only, the screen setup becomes 99 = {16 the menu's window, 5 ours, 41 the stock 3D} and the stock
-  labels go off. 99, not 70: ClusterMap uses 70. When the count stops, the stock menu is back in about a second.
+  labels go off. 99, not 70: 70 is taken by others. When the count stops, the stock menu is back in about a second.
 - `tests/menu.sh` also builds the main menu with Audi's own `SystemScreenFactory` and runs our code in it.
 - It runs it inside Audi's own classes with a stand-in engine. Found so: a screen's `id` is in ScreenWidget,
   not AbstractWidget. With the computer busy the count was once seen as stopped: it now gets a second (7 looks).
@@ -517,7 +518,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   - Which of the two: the program puts a `c` behind its count in the alive file once the car is loaded. No `c`, or the
     count stands still: the still picture 9992 and context 0, about a second later at the most.
   - `Menu.station()` writes 2 for "shown". The program then plays the radio's scene, 215 to the right and 36 up, no swaying.
-  - **It must stay cheap**, ClusterMap's map runs on the same chip. When the camera has arrived (2 s) the car is copied into a
+  - **It must stay cheap**, a cockpit map may run on the same chip. When the camera has arrived (2 s) the car is copied into a
     texture once, a second copy says where the car hides the waves, and from then on only the waves are drawn, about 15
     times a second (`scene_station()`). No room for the copies: the whole scene each time. `tests/station.sh` compares both.
   - The screen for storing a station shares its parts with this one: everything goes back whenever any other screen comes,
@@ -617,6 +618,6 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   letters, and it has no Info area. Not without a font.
 - Of the others only the names and signatures of the Java are known: K3324 (US) as K3341. K2570, K2589: a few small
   differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
-- **Since 0.29 a package for testers** (the user, 2026-12-30: "first people in the ClusterMap chat"): K3663, P3634, K3341, no logos,
+- **Since 0.29 a package for testers** (the user, 2026-12-30): K3663, P3634, K3341, no logos,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 12, `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.

@@ -93,7 +93,7 @@ read_only() { sync; mount -ur /mnt/app 2>/dev/null; }
 to_card() {
     for C in /fs/sda0 /fs/sdb0; do
         if [ -d $C/MmiReskin ]; then
-            # Only a card that is read-only is changed, and put back: ClusterMap may be writing to it.
+            # Only a card that is read-only is changed, and put back: others may be writing to it.
             RO=0
             if ! mkdir -p $C/MmiReskin/results 2>/dev/null || ! : > $C/MmiReskin/results/last 2>/dev/null; then RO=1; mount -uw $C 2>/dev/null; mkdir -p $C/MmiReskin/results; fi
             rm -f $C/MmiReskin/results/last

@@ -41,13 +41,18 @@ The installer refuses every other version and changes nothing there.
 
 ## Install
 
-Park first. You need an SD card (FAT32) and the green engineering menu.
+Park first. You need an empty SD card (FAT32) and the green engineering menu.
 
 1. Unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
-   `metainfo2.txt` lies at the top. If another package's `metainfo2.txt` is
-   there, rename that one first and put it back afterwards.
-2. In the car, start the software update from the SD card.
-   `MmiReskin/result.txt` on the card then ends in `MMIRESKIN_INSTALLED`.
+   `metainfo2.txt` lies at the top.
+2. Put it in SD slot 1, the other slot empty. The update starts by itself
+   within about two minutes, once: `Swdlautorun.txt` on the card is renamed to
+   `_Swdlautorun.txt` right at the beginning. Let it finish; if it asks about
+   versions or a tester, press Cancel. `MmiReskin/result.txt` on the card then
+   ends in `MMIRESKIN_INSTALLED`.
+   Nothing happens? Hold BACK and the upper left key at the knob together until
+   the service menu appears (developer mode must be on in the unit), then
+   `Software updates/versions`, `Update`, the SD card, `MMI-Reskin`.
 3. Green menu, MmiReskin, 4: the 3D menu on.
 4. Restart the MMI: hold MENU, press the knob and the upper right key.
 5. Leave it on for two minutes. The first start is a trial: restarted within
@@ -67,8 +72,8 @@ The same steps are in `READ-ME-FIRST.txt` in the zip.
 Any of these:
 
 - green menu, MmiReskin, 11
-- an empty file `UNINSTALL` in the `MmiReskin` folder on the card, then the
-  software update again
+- an empty file `UNINSTALL` in the `MmiReskin` folder on the card, and
+  `_Swdlautorun.txt` renamed back to `Swdlautorun.txt`: the card then removes it by itself
 - over SSH: `sh /mnt/app/mmi-reskin/uninstall.sh`
 
 Should the script be missing, over SSH by hand (our one line then stays in the

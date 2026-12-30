@@ -20,7 +20,7 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **0.28 (2026-12-30): the lists are new and the car is behind all of those the user looked at**; the cockpit map with a list open "seems fine".
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
-## To look at with 0.29
+## To look at with 0.29 or 0.30 (the same but for the testers' installer)
 
 **First: what moves behind the lists: slow enough now, and not jerky?** Also (a to c below) in a list that is already open when the car comes, soon after a start.
 **Second: "Smooth edges" on our page**: the line says "after the next restart of the MMI"; no black screen; after the restart it is as
@@ -38,7 +38,7 @@ New in 0.26, our own page:
 
 New in 0.25, the car's own 3D model behind the lists:
 - a. Lists, sound, phone, media, navigation, settings: is the car behind them, does its light move, is all text easy to read?
-- b. **The cockpit map (ClusterMap) while such a list is open: as smooth as without?** The program now draws on many more screens.
+- b. **The cockpit map while such a list is open: as smooth as without?** The program now draws on many more screens.
 - c. Opening a list: does the scene come at once, or does one see the one before for a moment? After a message has closed: is it
   still moving? (If not, the interface did not tell us the list is back.)
 - d. Before the car has loaded, and with the 3D menu off: dark behind the lists, no car. That is meant to be so.

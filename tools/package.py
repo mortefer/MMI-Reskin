@@ -5,7 +5,8 @@ for the trains in tools/others/trains.txt.
 
 metainfo2.txt: the MIB2 Toolbox's signed header (MIT, thirdparty/), then a
 second [common] section that names the final script, as in the "Add SSH key"
-package. No Swdlautorun.txt: the update starts from the menu only.
+package. Only the testers' package has Swdlautorun.txt: the update starts by
+itself, and setup.sh renames it first of all.
 """
 import hashlib, pathlib, shutil, sys, zipfile
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -19,7 +20,7 @@ shutil.copy(R / "out/MmiReskin.jar", PKG / "unit/MmiReskin.jar")
 look = sorted((R / "out/skin").iterdir())
 if len(look) != 824: sys.exit(f"out/skin: 820 pictures, 2 fonts, the logos and the rows' icons expected, {len(look)} files found")
 for p in look: shutil.copy(p, PKG / "unit" / p.name)
-shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt")
+shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt"); shutil.copy(R / "LICENSE", PKG / "license.txt")
 for p in CARD.rglob("*"):
     if p.suffix in (".sh", ".esd", ".txt"):
         d = p.read_bytes()
@@ -89,4 +90,5 @@ trains = (R / "tools/others/trains.txt").read_text(); (U / "trains.txt").write_t
 (U / "files.lst").write_text("".join(f"{p.name} {p.stat().st_size}\n" for p in sorted(U.iterdir())))
 text = (R / "tools/others/READ-ME-FIRST.txt").read_text().replace("@VERSION@", ver).replace("@TRAINS@\n", "".join(f"    {t}\n" for t in trains.split()))
 (OTHERS / "READ-ME-FIRST.txt").write_bytes(text.replace("\n", "\r\n").encode("ascii"))
+(OTHERS / "Swdlautorun.txt").write_bytes(b"")
 pack(OTHERS, f"MMI-Reskin-{ver}-C7-test.zip")

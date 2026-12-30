@@ -12,6 +12,19 @@ DIR=/mnt/app/mmi-reskin
 ESD=/mnt/app/eso/hmi/engdefs/mmi-reskin.esd
 NEED_KB=40000
 
+# The testers' card starts the update by itself (Swdlautorun.txt). Off with that before anything else, or whatever goes
+# wrong further on would start it again each time the unit sees the card. Not possible: do nothing.
+if [ -f "$CARD/Swdlautorun.txt" ]; then
+    mv -f "$CARD/Swdlautorun.txt" "$CARD/_Swdlautorun.txt" 2>/dev/null
+    sync
+    if [ -f "$CARD/Swdlautorun.txt" ]; then
+        # The update has copied our green menu page already: away with it, unless an older version of ours is there.
+        if [ ! -d $DIR ] && [ -f $ESD ]; then mount -uw /mnt/app; rm -f $ESD; sync; mount -ur /mnt/app; fi
+        { echo "The automatic start could not be switched off (is the card write-protected?). Nothing was changed."; echo MMIRESKIN_FAILED; } > "$PKG/result.txt"
+        exit 1
+    fi
+fi
+
 bytes() { wc -c < "$1" | sed 's/ //g'; }
 
 # Everything off again, by the files of this card, whatever is on the unit.

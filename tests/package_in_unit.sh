@@ -164,12 +164,15 @@ menu)
     sh $D/menu_off.sh > /dev/null; wait; ok "and turned off after that: nothing left" "0 0" "`programs` `ls /tmp | grep -c '^mmi-reskin.*\(alive\|pid\|keep\)'`"; echo ok > /tmp/how; sh $D/menu_on.sh > /dev/null
     ;;
 others)
-    CARD=/t/others
+    CARD=/t/others; autorun() { ls /fs/sda0 | grep -i autorun; }
     ok "no logos in it" 0 "`find $CARD | grep -c logos`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
     for t in "K3663 ER" "P3634 ER" "K3341 US"; do
-        train $t; card; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
+        train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
         : > $K/UNINSTALL; ok "$t: off again" MMIRESKIN_REMOVED "`upd`"; same "$t"; done
-    for t in "K1006 CN" "K2589 ER" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; same "$t"; done
+    for t in "K1006 CN" "K2589 ER" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; same "$t"; done
+    # It is renamed before anything else is done, and when that cannot be, nothing is done.
+    train P3634 ER; card; mv $K/unit/files.lst /tmp/lst; : > $K/unit/files.lst; echo "ls /fs/sda0 | grep autorun > /tmp/seen; exit 0" > $K/unit/uninstall.sh; rm $K/unit/trains.txt; upd > /dev/null; ok "renamed before anything else" _Swdlautorun.txt "`cat /tmp/seen`"; rm -f /tmp/seen /tmp/lst
+    card; mkdir -p /tmp/nomv; echo 'exit 1' > /tmp/nomv/mv; chmod 755 /tmp/nomv/mv; sed "s,^PATH=,PATH=/tmp/nomv:," $K/final/setup.sh > /tmp/setup; cat /tmp/setup > $K/final/setup.sh; ok "cannot be renamed: nothing is done" "MMIRESKIN_FAILED Swdlautorun.txt" "`upd` `autorun`"; same "cannot be renamed"; A=$K/final/setup.sh; cp $A /tmp/setup; card; upd > /dev/null; tree > /tmp/was; card; cat /tmp/setup > $A; ok "the same with ours installed" "MMIRESKIN_FAILED Swdlautorun.txt" "`upd` `autorun`"; tree > /tmp/now; ok "and it stays as it was" "`cat /tmp/was`" "`cat /tmp/now`"; rm -rf /tmp/nomv /tmp/setup
     train P3634 ER; card; upd > /dev/null; echo 76 > /tmp/ctx; echo "a line of the menu" > $T.menu.log; ok "logs" "Saved on the card: MmiReskin/results/logs1.txt" "`sh $D/logs.sh`"; ok "logs again" "Saved on the card: MmiReskin/results/logs2.txt" "`sh $D/logs.sh`"
     ok "what is in them" "1 1 1 1" "`for w in 'P3634' 'a line of the menu' 'does not run' 'screen setup 76'; do grep -c "$w" $K/results/logs2.txt; done | xargs echo`"; rm -f $T.menu.log; ok "nothing left in /tmp" 0 "`left`"
     rm -rf /fs/sda0; ok "logs without the card: it says so" "Not saved. The card with the MmiReskin folder must be in the slot. 1" "`sh $D/logs.sh` `sh $D/logs.sh > /dev/null; echo $?`"
