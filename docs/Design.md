@@ -189,7 +189,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.32 | the dark over the car is drawn by our program: it went missing on leaving a screen, and once on "Please connect a mobile phone"; more room for the interface's pictures | not tried |
 | 0.33 | a pop-up over the playing station no longer gives its texts back to Audi (seen in the car after a restart: title and artist in Audi's look, name and logo gone, our car behind) | not tried |
 | 0.34 | logs outlast a restart (the user's wish after the hang of 2026-12-30: only that) | never sent, part of 0.35 |
-| 0.35 | the same look with less work, after the hang: car and dark in one go, no depth where none is needed, the radio's list searched only when something changed; the main menu draws 15 pictures/s once the knob rests for 2.5 s; closes also when Audi's engine fails while it does; the log's last lines are kept, and how long each background took | not tried |
+| 0.35 | the same look with less work, after the hang: car and dark in one go, no depth where none is needed, the radio's list searched only when something changed; the main menu draws 15 pictures/s once the knob rests for 2.5 s; closes also when Audi's engine fails while it does; the log's last lines are kept, and how long each background took | **one drive of 16 minutes with radio and cockpit map: no freeze** (smooth edges off); calmer menu not noticed, dark stays when the radio is left; the logs were NOT kept |
+| 0.36 | the logs are kept in the car as well: `: >` on a read-only folder ends the function in the unit's shell, the stand-in was always writable | not tried |
 
 ## Pictures (outside this repo)
 

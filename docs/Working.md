@@ -67,6 +67,9 @@ What none of them shows: speed on the real chip, how Audi's window and ours meet
 
 ## Traps we fell into
 
+- `: > file` where nothing can be written: the unit's shell does not fail there, it leaves the function (or the subshell) without
+  a word, `if !` and `2>/dev/null` or not. Try with `echo > file`. 0.35 kept no log in the car for that; /mnt/app is read-only there,
+  in the stand-in unit it never is (`/tmp/readonly` in tests/package_in_unit.sh imitates it for one file).
 - **The second thread owns the car's data until `loaded_`.** `scene_draw()` runs before that, for the loading screen. 0.24 read the
   wheels there while they were being written; `wheels()` asks first. Everything `prepare()` fills needs the same care. Only
   `tests/threads.sh` finds this.

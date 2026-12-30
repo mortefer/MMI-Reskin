@@ -30,6 +30,14 @@ Second suspect: a pop-up over the station left its screen half ours, half Audi's
 Should it happen again: start the unit, get the logs **before** a second restart; "the run before" is what counts.
 Offered and not wanted for now (the user: "just make the logs survive the reboot"): still pictures behind the lists, no smooth edges, off by itself after a hang.
 
+## 0.35 in the car, 2026-12-30 19:50
+16 minutes, radio open, cockpit map on, smooth edges off: no freeze. Station background 14 pictures/s; slowest picture 309 ms, right
+before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
+picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
+
+## To look at with 0.36
+- After a restart: is `last.txt` there (app, "Get logs")?
+
 ## To look at with 0.35
 - Main menu: leave the knob alone for 3 s. Is the calmer movement (15 pictures/s) noticed? Does the first click answer at once?
 - Backgrounds: all as before? After some time on the radio: the lines `behind 10017: ...` in the log, above all the slowest picture.

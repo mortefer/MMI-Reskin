@@ -97,7 +97,8 @@ keep_logs() {
     if [ -f $DIR/now.txt ] && [ "`cat $T.save`" = "`cat $DIR/now.txt`" ]; then rm -f $T.save; return 0; fi
     # Writable already: somebody is installing. Then it is not ours to make read-only.
     KW=0
-    if ! { : > $DIR/now.new; } 2>/dev/null; then KW=1; mount -uw /mnt/app; fi
+    # Not with ":": where that cannot write, the unit's shell leaves the function without a word (0.35 in the car).
+    if ! { echo > $DIR/now.new; } 2>/dev/null; then KW=1; mount -uw /mnt/app; fi
     if cp $T.save $DIR/now.new 2>/dev/null; then mv $DIR/now.new $DIR/now.txt; fi
     if [ $KW = 1 ]; then read_only; else sync; fi
     rm -f $T.save
@@ -109,7 +110,7 @@ to_card() {
         if [ -d $C/MmiReskin ]; then
             # Only a card that is read-only is changed, and put back: others may be writing to it.
             RO=0
-            if ! mkdir -p $C/MmiReskin/results 2>/dev/null || ! : > $C/MmiReskin/results/last 2>/dev/null; then RO=1; mount -uw $C 2>/dev/null; mkdir -p $C/MmiReskin/results; fi
+            if ! mkdir -p $C/MmiReskin/results 2>/dev/null || ! echo > $C/MmiReskin/results/last 2>/dev/null; then RO=1; mount -uw $C 2>/dev/null; mkdir -p $C/MmiReskin/results; fi
             rm -f $C/MmiReskin/results/last
             N=1
             while [ -f $C/MmiReskin/results/$2$N.txt ]; do N=`expr $N + 1`; done
