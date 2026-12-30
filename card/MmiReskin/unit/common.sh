@@ -74,7 +74,7 @@ COLOURS="silver white black grey blue red brown green"
 value() {
     V=
     if [ -f $CONF ]; then V=`sed -n "s/^MMIRESKIN_$1=//p" $CONF | tail -1`; fi
-    if [ -z "$V" ]; then case $1 in CAR) V=auto ;; COLOUR) V=silver ;; MENU|TURN) V=0 ;; *) V=1 ;; esac; fi
+    if [ -z "$V" ]; then case $1 in CAR) V=auto ;; COLOUR) V=silver ;; MENU|SMOOTH|TURN) V=0 ;; *) V=1 ;; esac; fi
     echo $V
 }
 # remember [<key> <value>]: writes all of them; /mnt/app must be writable

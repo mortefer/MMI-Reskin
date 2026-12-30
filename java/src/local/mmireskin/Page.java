@@ -29,7 +29,7 @@ final class Page extends AbstractWidget {
     private static final int TOP = 9001, CARS = 9100, COLOURS = 9200;
     private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5, TURN = 6;
     private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN"},
-        STANDARD = {"auto", "silver", "1", "1", "1", "1", "0"};
+        STANDARD = {"auto", "silver", "1", "0", "1", "1", "0"};
     private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu", "Knob direction"};
     /* As in common.sh, in the same order: value, name, and for a car what its button says. */
     static final String[][] CAR_LIST = {

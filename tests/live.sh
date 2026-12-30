@@ -56,7 +56,7 @@ kill -TERM $P; wait $P; ok "and ends well" "0 STOPPED 0" "$? $(tail -1 /tmp/log)
 ok "an A7 when the unit says so" 1 "$(grep -c "^the car: 573 0" /tmp/log)"
 # our own page: what is looked at is shown on the car, and another car comes while the program runs
 page() { N=$((N + 1)); { printf "MR2 %d 3 %d 0 0 %d 0 0 %d\n" $N $1 $2 $(($# - 2)); shift 2; printf "%s\n" "$@"; printf "END %d\n" $N; } > $T.menu; }
-top() { page $1 -1 "9001 1 Car model	A6 allroad" "9002 1 Colour	Silver" "9003 1 Reflections and flares	On" "9004 1 Smooth edges	On" "9005 1 New look of the lists	On" "9006 1 3D menu	On" "9007 1 Knob direction	Normal"; }
+top() { page $1 -1 "9001 1 Car model	A6 allroad" "9002 1 Colour	Silver" "9003 1 Reflections and flares	On" "9004 1 Smooth edges	Off" "9005 1 New look of the lists	On" "9006 1 3D menu	On" "9007 1 Knob direction	Normal"; }
 paints() { page $1 9200 "9200 1 Silver	In use	silver	" "9201 1 White	Press to keep it	white	" "9205 1 Red	Press to keep it	red	"; }
 cars() { page $1 $2 "9106 1 A6 allroad	In use	a6allroad	A6 AR" "9107 1 A7	Press to keep it	a7	A7" "9109 1 RS 7	Press to keep it	rs7	RS 7"; }
 rm -f $T.go $T.ready /out/*.ppm; : > $T.go; ASAN_OPTIONS=detect_leaks=1 LSAN_OPTIONS=suppressions=/w/tests/mesa.supp FRAMES=1 /tmp/live live 800 480 0 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; top 9001; there 1
@@ -75,4 +75,5 @@ edges() { printf "MMIRESKIN_SMOOTH=$1\nMMIRESKIN_COLOUR=$2\n" > /tmp/set.conf; }
 for x in "0 off 1" "1 on 0"; do set -- $x; rm -f $T.go $T.ready /out/*.ppm; edges $1 blue; : > $T.go
 FRAMES=1 /tmp/live live 800 480 1 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; say 1 1009; there 1; edges $3 red; says 1 "^now auto, red"; A=$(grew 2); kill -TERM $P; wait $P
 ok "smooth edges $2 at the start: so it stays" "0 1 1 yes 0" "$? $(seen "^smooth edges") $(seen "^smooth edges $2") $A $(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"; done
+rm -f $T.go $T.ready /tmp/set.conf; : > $T.go; /tmp/live live 800 480 1 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; there 1; kill -TERM $P; wait $P; ok "smooth edges never chosen: off" "0 1" "$? $(seen "^smooth edges off")"
 exit $F'

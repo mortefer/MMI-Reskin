@@ -643,7 +643,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.
 - **Reflections and flares**: a small picture of a hall with lamps is mirrored in paint and windows (`FS_HALL`), head and rear lights
   dazzle when they point at the camera (`flares`). Both need more of the chip; how much is not known, so they can be turned off.
-- **Smooth edges** (0.27, the user's wish): fixed in the window's format. 0.27 changed it while running, with a new surface on the
+- **Smooth edges** (0.27, the user's wish; after 0.39 off unless chosen, a file that has them on keeps them): fixed in the window's format. 0.27 changed it while running, with a new surface on the
   same window: right on the computer, **a black screen in the car** (2026-12-30, log of 14:26: "done", then not one turn of the
   loop for 10 s, ended by the guard, started again with the new choice; Audi's menu for 15 s in all). Since 0.28 it is read once, at the start of the unit, and the page says so.
   Seen there too: a new start of the program while the unit runs takes 1 s to the empty stage and 3.5 s to the car.
