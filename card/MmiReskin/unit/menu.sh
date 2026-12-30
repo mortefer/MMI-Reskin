@@ -7,6 +7,24 @@ if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
 exec < /dev/null > $T.menu.log 2>&1
 echo "MMI-Reskin menu `cat $DIR/version.txt`"
+# The log of the run before: for the phone and the card. Then once a minute this one's.
+if [ -f $DIR/now.txt ]; then mount -uw /mnt/app; mv $DIR/now.txt $DIR/last.txt; read_only; fi
+if [ -f $DIR/last.txt ]; then cp $DIR/last.txt $T.last.txt; fi
+KEEP=$T.run$$
+: > $KEEP
+(
+    K=0
+    while [ -f $KEEP ] && kill -0 $$ 2>/dev/null; do
+        sleep 10; K=`expr $K + 1`
+        if [ `expr $K % 6` = 0 ] && [ -f $KEEP ] && kill -0 $$ 2>/dev/null; then keep_logs; fi
+    done
+) > /dev/null 2>&1 &
+# The last lines count most: what it said when it ended.
+finish() {
+    rm -f $KEEP
+    FN=0; while [ -f $T.save ] && [ $FN -lt 5 ]; do sleep 1; FN=`expr $FN + 1`; done       # it is writing just now
+    keep_logs
+}
 if [ ! -f $DIR/GOOD ]; then
     # The interface started us with itself. Still there after a minute: the trial went well (boot.sh).
     (
@@ -25,7 +43,7 @@ while [ $N -lt 60 ]; do
     SIZE=; N=`expr $N + 1`; sleep 0.2 2>/dev/null || sleep 1
 done
 if [ $N -gt 0 ]; then echo "screen size after $N more looks"; fi
-if [ -z "$SIZE" ]; then echo "ERROR: no screen size, the stock menu stays"; rm -f $OUT; exit 1; fi
+if [ -z "$SIZE" ]; then echo "ERROR: no screen size, the stock menu stays"; rm -f $OUT; finish; exit 1; fi
 KZB=/eso/content.kzb
 if [ ! -f $KZB ]; then KZB=/mnt/app/eso/content.kzb; fi
 echo 24 > $T.before
@@ -71,3 +89,4 @@ while :; do
     if [ ! -f $DIR/ON ] || [ ! -f $T.keep ]; then echo "turned off"; break; fi
 done
 rm -f $T.pid $T.go $T.ready $T.alive $T.before $T.keep $OUT
+finish

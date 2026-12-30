@@ -46,7 +46,12 @@ final class Engine implements IEngine3D {
     }
 
     public void stopRendering() throws Engine3DException {
-        this.next.stopRendering();
+        try {
+            this.next.stopRendering();
+        } catch (Engine3DException e) {
+            Menu.left();                                /* the menu closes, and then nobody calls exitView */
+            throw e;
+        }
     }
 
     public void exitView(int a) throws Engine3DException {

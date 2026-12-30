@@ -298,6 +298,10 @@ public final class MenuCheck {
         onHmi(() -> { terminal.get3DWizard().keyPressed(); return null; }); int[] q = answers.poll(2, TimeUnit.SECONDS); check("pressed", q != null && q[0] == 20001 && head()[3] == 1);
         onHmi(() -> { terminal.get3DWizard().keyReleased(); return null; }); q = answers.poll(2, TimeUnit.SECONDS); check("released", q != null && q[0] == 20002 && head()[3] == 0);
         close(1); check("closed", head()[1] == 0);
+        /* Audi's engine fails while the menu closes: nobody calls exitView then, and the program must stop all the same. */
+        open(1); check("open again", until(() -> head()[1] == 1, 1500)); { Constructor<?> ec = Class.forName("local.mmireskin.Engine").getDeclaredConstructor(IEngine3D.class); ec.setAccessible(true);
+            IEngine3D bad3d = stand(IEngine3D.class, (p, m, v) -> { if (m.getName().equals("stopRendering")) throw blank(Engine3DException.class); return nothing(m); }); boolean thrown = false; try { ((IEngine3D) ec.newInstance(bad3d)).stopRendering(); } catch (Engine3DException e) { thrown = true; }
+            check("the engine fails while it closes: ours stops, Audi hears of it", thrown && head()[1] == 0); } close(1); switches.clear();
         int n = head()[0]; dc.setStaticContext(24); open(60000); check("another 3D screen is left alone", switched() == 24 && head()[0] == n && head()[1] == 0); close(60000);
 
         engineAt = 0; open(1); check("opened again", switched() == 99);

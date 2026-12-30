@@ -188,6 +188,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.31 | says that it is free: loading screen (gone before the car comes), a code to scan on "My car", green menu page, instructions; licence PolyForm Noncommercial | not tried |
 | 0.32 | the dark over the car is drawn by our program: it went missing on leaving a screen, and once on "Please connect a mobile phone"; more room for the interface's pictures | not tried |
 | 0.33 | a pop-up over the playing station no longer gives its texts back to Audi (seen in the car after a restart: title and artist in Audi's look, name and logo gone, our car behind) | not tried |
+| 0.34 | logs outlast a restart (the user's wish after the hang of 2026-12-30: only that) | never sent, part of 0.35 |
+| 0.35 | the same look with less work, after the hang: car and dark in one go, no depth where none is needed, the radio's list searched only when something changed; the main menu draws 15 pictures/s once the knob rests for 2.5 s; closes also when Audi's engine fails while it does; the log's last lines are kept, and how long each background took | not tried |
 
 ## Pictures (outside this repo)
 
@@ -579,6 +581,13 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   `skin_inner.py`). Until 0.31 it was a picture of the interface. Seen in the car: on leaving a screen Audi frees all its parts before the
   next screen is there (`disConnectScreen` in `changeToNewScreen`), so the bare car stood there for a moment. While our program is there
   the part holds 8047 (nothing), 10040 to 10042 (the rings alone) or 10043 (the station's "FM"); without it the whole picture as before.
+- **Less work (0.35)**. On the computer (no graphics chip) a background costs 48 to 85 % of what it did, the radio's 48 %; what it
+  brings on the unit is not measured. Lists 0 to 3 and the players' are the same to the bit; those done in one go differ by about
+  0.12 of 255 on average, more only at single points on edges. Coming near the station still draws the whole car for 2.2 s, then 13
+  pictures/s. The log says for each background how long, how many pictures and the slowest one.
+- **Logs over a restart (0.34)**: `menu.sh` writes both programs' logs to `now.txt` in our folder once a minute, if there is something new;
+  the next start makes it `last.txt`, which goes with the phone app's and the card's logs. The last minute before a hang may be missing.
+  Installing again takes both away.
 - **The interface's picture memory** is 4 million bytes (`ImageCacheMain`), one shade was 1.3 million. Full, it throws out the oldest
   pictures even when the open screen shows them. That fits "Please connect a mobile phone" without shade and row icon (0.31, a photo),
   but was made to happen in the test only with a smaller memory (`-Droom=1500000`), so it is likely, not proven. `Skin.ROOM` adds

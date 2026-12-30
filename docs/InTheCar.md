@@ -22,10 +22,17 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
-While the MMI hung, the car showed ACC and brake guard faults; then it restarted by itself. Version not confirmed (the user attached the
-0.30 zip), 3D menu presumably on, no logs from before the restart (`/tmp` is gone with it). **Cause unknown; do not rule ours out.** The 3D program
+While the MMI hung, the car showed ACC and brake guard faults; then it restarted by itself. Smooth edges were on (off since), the radio's screen was open.
+Version not confirmed (the user attached the 0.30 zip), 3D menu presumably on, no logs from before the restart (`/tmp` is gone with it). **Cause unknown; do not rule ours out.** The 3D program
 hung in the graphics once before (0.27, "HUNG: ended by the guard", at a change of smooth edges), and the chip is shared with the whole
 interface. Until it is understood: 3D menu off when driving, no new release, nothing to testers.
+Second suspect: a pop-up over the station left its screen half ours, half Audi's while it was open (all versions to 0.32, mended in 0.33).
+Should it happen again: start the unit, get the logs **before** a second restart; "the run before" is what counts.
+Offered and not wanted for now (the user: "just make the logs survive the reboot"): still pictures behind the lists, no smooth edges, off by itself after a hang.
+
+## To look at with 0.35
+- Main menu: leave the knob alone for 3 s. Is the calmer movement (15 pictures/s) noticed? Does the first click answer at once?
+- Backgrounds: all as before? After some time on the radio: the lines `behind 10017: ...` in the log, above all the slowest picture.
 
 ## To look at with 0.32 and 0.33
 

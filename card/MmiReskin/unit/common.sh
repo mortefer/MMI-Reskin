@@ -89,6 +89,20 @@ tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso
 # /mnt/app read-only again
 read_only() { sync; mount -ur /mnt/app 2>/dev/null; }
 
+# What our programs wrote, where it outlasts a restart: /tmp does not. now.txt is this run, last.txt the one before.
+# Written only when there is something new.
+keep_logs() {
+    [ -f $DIR/ON ] || return 0
+    { echo "MMI-Reskin `cat $DIR/version.txt`"; for F in menu.log java.log; do echo "---- $F"; tail -150 $T.$F; done; } > $T.save 2>&1
+    if [ -f $DIR/now.txt ] && [ "`cat $T.save`" = "`cat $DIR/now.txt`" ]; then rm -f $T.save; return 0; fi
+    # Writable already: somebody is installing. Then it is not ours to make read-only.
+    KW=0
+    if ! { : > $DIR/now.new; } 2>/dev/null; then KW=1; mount -uw /mnt/app; fi
+    if cp $T.save $DIR/now.new 2>/dev/null; then mv $DIR/now.new $DIR/now.txt; fi
+    if [ $KW = 1 ]; then read_only; else sync; fi
+    rm -f $T.save
+}
+
 # to_card <file> <name>: a copy as MmiReskin/results/<name><number>.txt on the card; says where, or fails without a card
 to_card() {
     for C in /fs/sda0 /fs/sdb0; do

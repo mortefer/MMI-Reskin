@@ -226,6 +226,36 @@ final class Logos {
     /** The station that plays: the marked one, unless the screen has another one's name already. */
     static int playing(String shown) {
         try {
+            Station p = null;
+            ListModelGUI l = list();
+            int sel = l.getSelected();
+            if (sel >= 0 && sel < l.getLength()) {
+                p = station(l, sel);
+            }
+            /* Asked at every drawing of the screen: the search through the list only when something has changed, or now and then. */
+            if (p != null && p == lastOne && p.pi == lastPi && p.frequency == lastAt && shown != null && shown.equals(lastText) && ++lastAsked < 50) {
+                return lastLogo;
+            }
+            lastLogo = search(shown);
+            lastOne = p;
+            lastPi = p == null ? 0 : p.pi;
+            lastAt = p == null ? 0 : p.frequency;
+            lastText = shown;
+            lastAsked = 0;
+            return lastLogo;
+        } catch (Throwable e) {
+            say(e);
+        }
+        return -1;
+    }
+
+    private static Station lastOne;
+    private static int lastPi, lastLogo, lastAsked;
+    private static long lastAt;
+    private static String lastText;
+
+    private static int search(String shown) {
+        try {
             ListModelGUI m = list();
             int on = m.getSelected();
             Station s = on >= 0 && on < m.getLength() ? station(m, on) : null;
@@ -246,9 +276,13 @@ final class Logos {
         return -1;
     }
 
+    private static java.lang.reflect.Method model;
+
     private static ListModelGUI list() throws Exception {
-        return (ListModelGUI) Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory")
-                .getMethod("getModel", new Class[] {Integer.TYPE, Integer.TYPE}).invoke(null, new Object[] {new Integer(STATIONS), new Integer(0)});
+        if (model == null) {
+            model = Class.forName("de.audi.tghu.tuner.hmi.mibhigh3d.TunerScreenFactory").getMethod("getModel", new Class[] {Integer.TYPE, Integer.TYPE});
+        }
+        return (ListModelGUI) model.invoke(null, new Object[] {new Integer(STATIONS), new Integer(0)});
     }
 
     private static Station station(ListModelGUI m, int row) {

@@ -360,6 +360,15 @@ public final class Menu implements Runnable {
         }
     }
 
+    /** Whichever menu was on is not any more. */
+    static void left() {
+        try {
+            exit(view);
+        } catch (Throwable ignored) {
+            // the menu comes first
+        }
+    }
+
     static void exit(int id) {
         if (id != MAIN_MENU && id != MODES) {
             return;

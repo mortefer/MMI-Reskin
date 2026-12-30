@@ -154,8 +154,15 @@ menu)
     ok "installed again: stays on" "MMIRESKIN_INSTALLED on" "`upd` `[ -f $D/ON ] && grep -q MmiReskin $L && echo on`"; ok "a new version has its own trial" "ours stock ours" "`start` `start` `sh $D/menu_on.sh > /dev/null; start`"; cp /tmp/start3d $D/mmi3d
     sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
     echo 99 > /tmp/ctx; echo 24 > /tmp/prev; ok "turned off" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "stock menu, no program" "24 0" "`cat /tmp/ctx` `programs`"
+    # The unit restarts: /tmp is gone, the log of the run before is not; it goes with the phone's and the card's logs.
+    sh $D/menu_on.sh > /dev/null; rm -f $T.* $D/now.txt $D/last.txt; sh $D/menu.sh & N=0; while ! grep 'the menu is ready' $D/now.txt > /dev/null 2>&1 && [ $N -lt 400 ]; do sleep 1; N=`expr $N + 1`; done
+    ok "the log is kept while it runs" 1 "`grep -c 'the menu is ready' $D/now.txt`"; echo "what came later" >> $T.java.log; N=0; while ! grep 'what came later' $D/now.txt > /dev/null && [ $N -lt 400 ]; do sleep 1; N=`expr $N + 1`; done
+    ls -i $D/now.txt > /tmp/i1; sleep 1; N=0; while [ $N -lt 40 ]; do sleep 1; N=`expr $N + 1`; done; ls -i $D/now.txt > /tmp/i2; ok "nothing new: not written again" "`cat /tmp/i1`" "`cat /tmp/i2`"
+    sh $D/stop.sh > /dev/null; wait; rm -f $T.*; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done
+    ok "after the restart the log before it is there" "1 1" "`grep -c 'what came later' $D/last.txt` `grep -c 'what came later' $T.last.txt`"; ok "and in the logs for the card" 1 "`card > /dev/null; sh $D/logs.sh > /dev/null; grep -c 'what came later' $K/results/logs1.txt`"
+    sh $D/menu_off.sh > /dev/null; wait; ok "still there when turned off" 1 "`grep -c 'what came later' $D/last.txt`"; rm -f $D/now.txt $D/last.txt $T.last.txt
     tree > /tmp/now; ok "as before it was turned on" "`cat /tmp/in`" "`cat /tmp/now`"; ok "off twice" MMIRESKIN_MENU_OFF "`sh $D/menu_off.sh | tail -1`"; ok "off stays off" "stock stock stock" "`start` `start` `start`"
-    echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; cp $T.menu.log /tmp/crash.log; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; ok "it was tried three times" 3 "`grep -c 'program returned 6' /tmp/crash.log`"
+    echo crash > /tmp/how; sh $D/menu_on.sh > /dev/null; rm -f $T.menu.log; sh $D/menu.sh; cp $T.menu.log /tmp/crash.log; ok "the program fails: nothing left running" "0 1" "`programs` `ls /tmp | grep -c '^mmi-reskin'`"; ok "its last words are kept" 3 "`grep -c 'program returned 6' $D/now.txt`"; ok "it was tried three times" 3 "`grep -c 'program returned 6' /tmp/crash.log`"
     for h in once stuck; do
         echo $h > /tmp/how; sh $D/menu.sh & N=0; while [ ! -f $T.alive ] && [ $N -lt 600 ]; do sleep 1; N=`expr $N + 1`; done; ok "$h: the second try runs" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"; sh $D/stop.sh > /dev/null; sleep 1; ok "$h: stopped" 0 "`programs`"
     done
