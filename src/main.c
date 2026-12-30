@@ -65,7 +65,7 @@ int main(int argc, char **argv) {
     if ((argc == 6 || argc == 8) && !strcmp(argv[1], "live")) {      /* the last two: which car, as the unit is coded */
         w = atoi(argv[2]); h = atoi(argv[3]);
         if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
-        return live(w, h, atoi(argv[4]), argv[5], scene_which(argc == 8 ? atoi(argv[6]) : 0, argc == 8 ? atoi(argv[7]) : 0)); }
+        return live(w, h, atoi(argv[4]), argv[5], argc == 8 ? atoi(argv[6]) : 0, argc == 8 ? atoi(argv[7]) : 0); }
     if (argc < 5) { fprintf(stderr, "mmi3d <width> <height> <smooth 0|1> <3D file> [s s]\n"); return 2; }
     w = atoi(argv[1]); h = atoi(argv[2]); smooth = atoi(argv[3]);
     if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }

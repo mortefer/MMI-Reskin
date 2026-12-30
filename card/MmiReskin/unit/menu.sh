@@ -7,11 +7,16 @@ if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
 exec < /dev/null > $T.menu.log 2>&1
 echo "MMI-Reskin menu `cat $DIR/version.txt`"
+# Our rows on the "Add-on settings" page, should that have come into the unit after us. When there is less to do.
+(
+    sleep 25
+    if [ -f $DIR/ON ] && ! registered; then mount -uw /mnt/app; register; read_only; fi
+) < /dev/null > /dev/null 2>&1 &
 if [ ! -f $DIR/GOOD ]; then
     # The interface started us with itself. Still there after a minute: the trial went well (boot.sh).
     (
         sleep 60
-        if kill -0 $PPID && [ -f $DIR/ON ]; then mount -uw /mnt/app; echo 1 > $DIR/GOOD; sync; mount -ur /mnt/app; echo "the trial went well"; fi
+        if kill -0 $PPID && [ -f $DIR/ON ]; then mount -uw /mnt/app; echo 1 > $DIR/GOOD; read_only; echo "the trial went well"; fi
     ) &
 fi
 SIZE=
@@ -56,6 +61,8 @@ while :; do
         wait $PROG
         CODE=$?
         echo "program returned $CODE"
+        # 10: another car was chosen in the settings.
+        if [ $CODE = 10 ] && [ -f $DIR/ON ] && [ -f $T.keep ]; then TRIES=0; continue; fi
         # It ends by itself only when something went wrong: again then, three times in all.
         if [ $CODE = 0 ] || [ $TRIES -ge 3 ]; then break; fi
         rm -f $T.alive

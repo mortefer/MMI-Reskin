@@ -33,7 +33,7 @@ final class Screens extends WidgetRegistry {
     private static final int STATION = 10053, TOP = 100;     /* the screen, and where its texts begin */
     static final int LIST = 10024;
     /* Our own numbers, free in Audi's system pictures. */
-    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, CAR = 9992, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10017, SHADE = 10017;
+    static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10017, SHADE = 10017;
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -47,8 +47,9 @@ final class Screens extends WidgetRegistry {
     private Vector notes = all;
     private Logo logo;
     private static Screens one;                         /* the one in use */
-    private Object pictureOf;                           /* the part with the picture behind it */
-    private Object layer;                               /* of the playing station while it is on: which windows are behind it */
+    private final Hashtable scenes = new Hashtable();   /* screens with a scene behind them: which windows they want, the part with the shade, its number */
+    private Object[] scene;                             /* of the screen that is on, or none */
+    private Object[] ofStation;
     private final Rings rings = new Rings(this);
     private boolean off;
 
@@ -62,7 +63,7 @@ final class Screens extends WidgetRegistry {
             try {
                 boolean now = s.getID() == STATION;
                 if (!now) {
-                    away();                             /* the screen for storing a station shares its parts */
+                    back(station);                      /* the screen for storing a station shares its parts */
                 }
                 notes = all;
                 walk(s, 0, 0);
@@ -75,6 +76,7 @@ final class Screens extends WidgetRegistry {
                         rings.put(s);
                     } catch (Throwable e) {
                         /* Only this screen stays Audi's. */
+                        scenes.remove(s);
                         back(all, before);
                         Menu.log("inner screens: as Audi has it, screen ".concat(String.valueOf(s.getID())), e);
                     }
@@ -83,9 +85,14 @@ final class Screens extends WidgetRegistry {
                     notes = station;
                     station(s);
                 }
+                scene = now ? ofStation : (Object[]) scenes.get(s);
+                behind(Menu.hasCar());
             } catch (Throwable e) {
                 off = true;
-                away();
+                scenes.clear();
+                scene = null;
+                Menu.behind(0);
+                back(station);
                 back(all);
                 Menu.log("inner screens: Audi's places again, screen ".concat(String.valueOf(s.getID())), e);
             }
@@ -94,38 +101,58 @@ final class Screens extends WidgetRegistry {
     }
 
     public void screenDisconnected(Screen s) {
+        Object[] its = s.getID() == STATION ? ofStation : (Object[]) scenes.get(s);
+        if (its != null && its == scene) {              /* the next one may be on already */
+            scene = null;
+            Menu.behind(0);
+        }
         if (s.getID() == STATION) {
-            away();
+            back(station);
         }
         super.screenDisconnected(s);
-    }
-
-    private void away() {
-        if (layer != null) {
-            layer = null;
-            Menu.station(false);
-        }
-        back(station);
     }
 
     /** The program with the car has come or gone while the interface runs; on the interface's thread. */
     static void live(boolean on) throws Exception {
         Screens s = one;
-        if (s != null && s.layer != null) {
+        if (s != null && s.scene != null) {
             s.behind(on);
-            Object icon = s.pictureOf;
-            icon.getClass().getMethod("setCompositesDirty", new Class[] {Boolean.TYPE}).invoke(icon, new Object[] {Boolean.TRUE});
-            ((de.audi.tghu.hmi.view.AbstractWidget) icon).triggerRepaint();
+            Object shade = s.scene[1];
+            shade.getClass().getMethod("setCompositesDirty", new Class[] {Boolean.TYPE}).invoke(shade, new Object[] {Boolean.TRUE});
+            ((de.audi.tghu.hmi.view.AbstractWidget) shade).triggerRepaint();
         }
     }
 
-    /** What is behind the station: our program's window, or a picture of the same. The interface looks at every paint
-     * which windows the screen wants, so the number is enough. */
+    /** What is behind the screen: our program's window, or nothing. The interface looks at every paint which windows the
+     * screen wants, so the number is enough. */
     private void behind(boolean live) throws Exception {
-        int n = live ? SHADE : CAR;
-        Menu.field(Menu.WIDGET, "bitmapIndices").set(pictureOf, new int[] {n, n, n, n});
-        layer.getClass().getMethod("setStaticContext", new Class[] {Integer.TYPE}).invoke(layer, new Object[] {new Integer(live ? Menu.CONTEXT : Menu.DARK)});
-        Menu.station(live);
+        if (scene == null) {
+            Menu.behind(0);
+            return;
+        }
+        scene[0].getClass().getMethod("setStaticContext", new Class[] {Integer.TYPE}).invoke(scene[0], new Object[] {new Integer(live ? Menu.CONTEXT : Menu.DARK)});
+        Menu.behind(live ? ((Integer) scene[2]).intValue() : 0);
+    }
+
+    /** From now on this screen has one of the menu's scenes behind it. It must not have windows of its own. */
+    void scene(Screen s, Object shade, int number) throws Exception {
+        scenes.put(s, window(s, shade, number));
+    }
+
+    private Object[] window(Screen s, Object shade, int number) throws Exception {
+        String screen = Skin.VIEW.concat("ScreenWidget");
+        Field windows = Menu.field(screen, "displayController");
+        if (windows.get(s) != null) {
+            throw new IllegalStateException("a screen with windows of its own");
+        }
+        Object own = Class.forName(Skin.VIEW.concat("DisplayControllerWidget")).newInstance();
+        set(own, "parent", s);
+        List with = new ArrayList((List) get(s, "children"));
+        with.add(own);
+        set(s, "children", with);
+        change(s, windows, own);
+        change(s, Menu.field(screen, "clearColor"), new Integer(0));
+        return new Object[] {own, shade, new Integer(number)};
     }
 
     /** dx, dy: where the part it is in begins. */
@@ -217,21 +244,9 @@ final class Screens extends WidgetRegistry {
         place(icon, 0, 0, 796, 431);
         set(icon, "depth", new Integer(500));
         set(icon, "autoScaleEnabled", Boolean.FALSE);
-        set(icon, "bitmapIndices", new int[] {CAR, CAR, CAR, CAR});
-        String screen = Skin.VIEW.concat("ScreenWidget");
-        Field windows = Menu.field(screen, "displayController");
-        if (windows.get(s) != null) {
-            throw new IllegalStateException("a station with windows of its own");
-        }
-        Object own = Class.forName(Skin.VIEW.concat("DisplayControllerWidget")).newInstance();
-        set(own, "parent", s);
-        with.add(own);
+        set(icon, "bitmapIndices", new int[] {SHADE, SHADE, SHADE, SHADE});
         set(s, "children", with);
-        change(s, windows, own);
-        change(s, Menu.field(screen, "clearColor"), new Integer(0));
-        pictureOf = icon;
-        layer = own;
-        behind(Menu.hasCar());
+        ofStation = window(s, icon, SHADE);
         place(info, 38, 306 - TOP, 34, 34);
         set(info, "bitmapIndices", new int[] {INFO, INFO, INFO, INFO});
         /* With the frequency on its own line (a setting of the unit) everything is one line further down. */

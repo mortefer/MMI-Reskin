@@ -5,6 +5,9 @@
 PATH=/proc/boot:/bin:/usr/bin:/usr/sbin:/sbin:/mnt/app/armle/bin:/mnt/app/armle/sbin:/mnt/app/armle/usr/bin:/mnt/app/armle/usr/sbin:$PATH
 export PATH
 DIR=/mnt/app/mmi-reskin
+# The phone app puts a new folder in the place of the old one. The menu was on (the file beside it says so): on again,
+# with a trial of its own.
+if [ ! -f $DIR/ON ] && [ -s $DIR/menu_on.sh ] && grep '^MMIRESKIN_MENU=1$' /mnt/app/mmi-reskin.conf; then sh $DIR/menu_on.sh; fi
 [ -f $DIR/ON ] && [ -s $DIR/MmiReskin.jar ] && [ -s $DIR/menu.sh ] || exit 1
 if [ -f $DIR/GOOD ]; then exit 0; fi
 [ -f $DIR/TRY ] || exit 1

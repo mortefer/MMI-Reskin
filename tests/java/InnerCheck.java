@@ -99,6 +99,7 @@ public final class InnerCheck {
         all("stock");
         fi.hybrid.hwg.Graphics.folder(a[2]); Method put = Class.forName("local.mmireskin.Skin").getDeclaredMethod("put"); put.setAccessible(true); put.invoke(null);
         for (String k : new String[] { "Tone", "Phone", "Media", "Messaging", "AddressBook" }) Arrays.fill((Object[]) f(Class.forName("de.audi.tghu." + k.toLowerCase() + ".hmi.mibhigh3d.FontFactory"), "fontArrays").get(null), null);
+        if (System.getProperty("scenes") != null) SkinCheck.f(Class.forName("local.mmireskin.Menu"), "car").setBoolean(null, true);
         all("ours"); String log = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[3] + "/log2.java.log")), "UTF-8");
         if (log.contains("as Audi has it") || log.contains("Exception") || !log.contains("our places")) { System.out.println("FAIL the log: " + log); SkinCheck.bad++; }
         System.out.println(SkinCheck.bad == 0 ? "ALL OK" : SkinCheck.bad + " FAILED"); System.exit(SkinCheck.bad == 0 ? 0 : 1); }

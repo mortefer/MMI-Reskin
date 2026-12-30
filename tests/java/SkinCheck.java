@@ -60,16 +60,18 @@ public final class SkinCheck {
     static final int[] LIST = cat(range(8081, 8106)), CAR = cat(range(68371, 68381), new int[] { 8092, 8093, 8094, 8095, 8047, 8047, 68358, 68358, 68358, 68358 }, range(8102, 8106));
     static void show(AbstractWidget w, int... colours) throws Exception { w.setColors(new int[][] { colours }); w.connected(context); draw(w); }
     static void draw(AbstractWidget w) throws Exception { RedrawContext c = terminal.getRedrawContext(); c.setColors((int[][]) f(AbstractWidget.class, "colors").get(w)); w.setCompositesDirty(true); w.render(c); }
-    /** With our program there, its window is behind the station; without it, the still picture of the same. */
+    /** With our program there, its window is behind the station; without it, nothing. The shade over it is always the same. */
     static void live(ScreenWidget play, ScreenWidget other, String out) throws Exception {
         Field car = f(Class.forName("local.mmireskin.Menu"), "car"); Method say = Class.forName("local.mmireskin.Screens").getDeclaredMethod("live", boolean.class); say.setAccessible(true);
-        check("without our program: the still picture, and no other window", behind(play).equals("9992 0"));
-        car.setBoolean(null, true); say.invoke(null, true); check("it comes while the station is on: its window", behind(play).equals("10017 99"));
+        check("without our program: no window, and it is not told to draw", behind(play).equals("10017 0") && shows().startsWith("0"));
+        car.setBoolean(null, true); say.invoke(null, true); check("it comes while the station is on: its window, and it is told what to draw", behind(play).equals("10017 99") && shows().equals("2 10017"));
         BufferedImage p = screen(play, "station-live", out); check("which can be seen through the picture", (p.getRGB(620, 200) & 0xffffff) == 0 && Graphics.read.stream().anyMatch(x -> x.endsWith("/10017.png")));
-        car.setBoolean(null, false); say.invoke(null, false); check("it goes: the still picture at once", behind(play).equals("9992 0"));
-        car.setBoolean(null, true); terminal.getWidgetRegistry().newScreenConnected(other); check("another screen: no window of ours", play.getDisplayController() == null); say.invoke(null, true); check("and none comes there", play.getDisplayController() == null);
-        terminal.getWidgetRegistry().newScreenConnected(play); check("the station again: with the window from the start", behind(play).equals("10017 99")); terminal.getWidgetRegistry().screenDisconnected(play); check("closed: as Audi has it", play.getDisplayController() == null); car.setBoolean(null, false);
+        car.setBoolean(null, false); say.invoke(null, false); check("it goes: no window at once", behind(play).equals("10017 0") && shows().startsWith("0"));
+        car.setBoolean(null, true); terminal.getWidgetRegistry().newScreenConnected(other); check("another screen: no window of ours", play.getDisplayController() == null && shows().startsWith("0")); say.invoke(null, true); check("and none comes there", play.getDisplayController() == null);
+        terminal.getWidgetRegistry().newScreenConnected(play); check("the station again: with the window from the start", behind(play).equals("10017 99")); terminal.getWidgetRegistry().screenDisconnected(play); check("closed: as Audi has it", play.getDisplayController() == null && shows().startsWith("0")); car.setBoolean(null, false);
         terminal.getWidgetRegistry().newScreenConnected(play); }
+    /** What our program is told: shown, and in front or behind. */
+    static String shows() throws Exception { Class<?> m = Class.forName("local.mmireskin.Menu"); return f(m, "shown").getInt(null) + " " + f(m, "front").getInt(null); }
     static String behind(ScreenWidget s) throws Exception { return ((int[]) f(AbstractWidget.class, "bitmapIndices").get(find(s, "iconTuner")))[0] + " " + (s.getDisplayController() == null ? "none" : s.getDisplayController().getTargetContextID()); }
     static CursorBarWidgetD4 bar(int row, int rows, int lines, int accent, boolean car) throws Exception {
         CursorBarWidgetD4 b = new CursorBarWidgetD4(45, 79 - 25 * (lines - 5), 735, 85 + 50 * (lines - 1)); b.setBitmaps(car ? CAR : LIST); if (car) { b.setRenderMode(1); b.setScrollBarLineXOffset(8); }
@@ -89,7 +91,9 @@ public final class SkinCheck {
 
     static BufferedImage picture(String name, String out) throws Exception {
         Method at = Composite.class.getMethod("at", float.class, float.class); BufferedImage i = new BufferedImage(800, 480, BufferedImage.TYPE_INT_RGB);
-        for (int y = 0; y < 480; y++) for (int x = 0; x < 800; x++) { float[] c = (float[]) at.invoke(root, x + .5f, y + .5f); if (c != null) { int v = 0; for (int k = 0; k < 3; k++) v = v << 8 | Math.round(c[k] * c[3] * 255); i.setRGB(x, y, v); } }
+        /* -Dscenes=<what tests/station.sh drew>: our program's window below it, for whoever wants to see it whole. */
+        byte[] below = null; if (System.getProperty("scenes") != null && shows().startsWith("2")) { byte[] all = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(System.getProperty("scenes"), "cheap-" + shows().substring(2) + ".ppm")); below = Arrays.copyOfRange(all, all.length - 800 * 480 * 3, all.length); }
+        for (int y = 0; y < 480; y++) for (int x = 0; x < 800; x++) { float[] c = (float[]) at.invoke(root, x + .5f, y + .5f); float left = c == null ? 1 : 1 - c[3]; int v = 0; for (int k = 0; k < 3; k++) v = v << 8 | Math.min(255, Math.round((c == null ? 0 : c[k] * c[3] * 255) + (below == null ? 0 : left * (below[(y * 800 + x) * 3 + k] & 255)))); i.setRGB(x, y, v); }
         javax.imageio.ImageIO.write(i, "png", new File(out, name + ".png")); return i; }
     /** Average difference, 0..255, in one part of the screen. */
     static double differs(BufferedImage a, BufferedImage b, int x0, int y0, int x1, int y1) { long s = 0; for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) for (int k = 0; k < 24; k += 8) s += Math.abs((a.getRGB(x, y) >> k & 255) - (b.getRGB(x, y) >> k & 255)); return s / 3.0 / ((x1 - x0) * (y1 - y0)); }
@@ -180,7 +184,7 @@ public final class SkinCheck {
         String[] t = { "skNWLabel", "Memory", "skNELabel", "Waveband", "skSWLabel", "Functions", "skSELabel", "Settings", "line1", "NORTH FM", "line2", "THE EXAMPLES", "line3", "Northern Lights" }; for (int i = 0; i < t.length; i += 2) SAYS.put(t[i], t[i + 1]);
         f(Class.forName("de.audi.tghu.tuner.app.Utilities"), "singlePiMode").setBoolean(null, true);
         ScreenWidget store = make("3", "tunFmNowPlayingScreenStore"), play = make("3", "tunFmNowPlayingScreen"); String was = places(find(store, "infoboxD4"));
-        BufferedImage p = screen(play, "station-ours", out); int[] c = (int[]) f(AbstractWidget.class, "bitmapIndices").get(find(play, "iconTuner")); check("the playing station has our car", c[0] == 9992 && Graphics.read.stream().anyMatch(x -> x.endsWith("/9992.png")));
+        BufferedImage p = screen(play, "station-ours", out); int[] c = (int[]) f(AbstractWidget.class, "bitmapIndices").get(find(play, "iconTuner")); check("the playing station has our car", c[0] == 10017 && Graphics.read.stream().anyMatch(x -> x.endsWith("/10017.png")));
         String ours = places(play); terminal.getWidgetRegistry().newScreenConnected(play); check("twice is the same", ours.equals(places(play)));
         terminal.getWidgetRegistry().newScreenConnected(store); check("the screen that shares its parts gets them as they were", was.equals(places(find(store, "infoboxD4"))));
         terminal.getWidgetRegistry().newScreenConnected(play); check("and ours again after it", ours.equals(places(play)));

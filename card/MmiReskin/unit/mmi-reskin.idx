@@ -1,0 +1,13 @@
+app mmi-reskin
+store kv /mnt/app/mmi-reskin.conf
+remount /mnt/app
+C MMIRESKIN_CAR live auto a6 s6 a6avant s6avant rs6avant a6allroad a7 s7 rs7
+W MMIRESKIN_CAR /mnt/app/mmi-reskin/set.sh
+C MMIRESKIN_COLOUR live silver white black grey blue red brown green
+W MMIRESKIN_COLOUR /mnt/app/mmi-reskin/set.sh
+C MMIRESKIN_SHINE live 1 0
+W MMIRESKIN_SHINE /mnt/app/mmi-reskin/set.sh
+C MMIRESKIN_LOOK reboot 1 0
+W MMIRESKIN_LOOK /mnt/app/mmi-reskin/set.sh
+C MMIRESKIN_MENU reboot 1 0
+W MMIRESKIN_MENU /mnt/app/mmi-reskin/set.sh

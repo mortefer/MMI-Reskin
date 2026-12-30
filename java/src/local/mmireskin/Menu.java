@@ -399,14 +399,17 @@ public final class Menu implements Runnable {
         return car;
     }
 
-    /** A playing station is on the screen, with the program's picture behind it, or no longer. */
-    static void station(boolean on) {
+    /** One of the unit's own screens is on, with the scene of this number behind it (Rings, Screens); 0: none. */
+    static void behind(int number) {
         synchronized (LOCK) {
-            int now = on ? 2 : shown == 2 ? 0 : shown;
-            if (now != shown) {
-                shown = now;
-                write();
+            if (number == 0 ? shown != 2 : shown == 2 && front == number) {
+                return;
             }
+            shown = number == 0 ? 0 : 2;
+            if (number != 0) {
+                front = number;
+            }
+            write();
         }
     }
 

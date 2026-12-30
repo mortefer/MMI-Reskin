@@ -179,6 +179,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.22 | pictures behind the smartphone, system and picture navigation screens; icons before the rows of menus; messages on a card; grey genre; chevrons; the live car behind the playing station | not tried |
 | 0.23 | all nine cars of the 3D file, chosen by the unit's coding; the flight to the screen goes through a side window | not tried |
 | 0.24 | Audi drive select with our car and ring: a scene for each mode, the car rises and sinks as the real one does | not tried |
+| 0.25 | the car's own model, moving, behind all lists instead of pictures; car, colour, reflections and flares to choose, on the "Add-on settings" page or in the green menu | not tried |
 
 ## Pictures (outside this repo)
 
@@ -477,9 +478,8 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 ### Sound, phone, media (0.20, not tried in the car yet)
 - `Rings.java`: which screens get what. `Turning.java`: ring menus turn like the main menu; Audi's own light animation
   (`highlightPosition`) drives it. No box, no arrow; the user disliked Audi's way of marking what is chosen.
-- `Playing.java`: what plays. `skin_inner.py`: all pictures; backgrounds from `tests/stills.sh`, well faded (user's wish).
+- `Playing.java`: what plays. `skin_inner.py`: all pictures; backgrounds well faded (user's wish); since 0.25 only shades.
 - Small rings (options over a playing title, during a call) still have a box round the name.
-- Backgrounds of the other cars: `tools/cars.sh` (0.23, below).
 
 ### The rest of the interface (0.21, not tried in the car yet)
 - **The live 3D car stays, with all it does** (the user's rule, 2026-12-30). A screen that shows something alive names a layer
@@ -526,8 +526,6 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   what they are (`role`), takes the first set, and puts every car on its wheels (`stand`).
 - **The aerial** is looked for on the roof (`fin()`): at 1.6 on the saloons, 1.75 on the A7s, 2.3 on the Avants and the Allroad. The
   radio's camera, its waves and the lines to the globe follow it, on the pictures too.
-- **Backgrounds**: `tools/cars.sh` draws the 13 with a car in them for the other eight, `tools/package.py all` adds them
-  (`573-0_10000.png`); without them another car gets the Allroad's. Left-hand drive only.
 - **The flight to the screen** (Android Auto): over a point outside a front door's window, on the side the camera is on or goes to.
   Not through a rear door: the pillar is in the way. `tests/cars.sh` measures it on all nine.
 - Lengths in the file are 1.5 times life size.
@@ -548,6 +546,31 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   level 2 is the normal height is a guess: look at it in the car.
 - Each mode has its camera angle, and the camera wanders slowly while the page is open (the user: "not that static").
 - "Individual" (60139) is a list beside Audi's live car and stays Audi's; so does the hybrids' page (60134).
+
+### The live car behind every list (0.25, not tried in the car yet)
+- The user's wish: no pictures made beforehand, the car's own model instead, moving like the radio's waves, and room saved. Before,
+  13 pictures of the Allroad were in the package; for all nine cars and eight colours it would have been 20 MB more.
+- **How**: `Rings.behind()` puts a shade (9997 to 10016, 10017 for the station: ours, `tools/skin_inner.py`) at the back of the screen;
+  `Screens.window()` gives the screen a window list with our context 99 and a clear ground; `Menu.behind(number)` writes `2 <number>`
+  into the menu file. `BEHIND` in `src/scene.c` says which scene that is, from where, how large and how far aside.
+- **Cheap**: the car is drawn once and copied; then only the lights move over it, about 15 times a second. Lights that may be behind
+  the car (waves, globe, road, bars at the back) go through a second copy, white where the car does not hide them. The car's wheels
+  stand still there although the road moves. `tests/station.sh` compares every scene with the whole one.
+- Only one screen is told at a time. The program's window keeps its last picture, so a list below a message stands still.
+- No program, no car yet, or the 3D menu off: context 0, the shade over black.
+- Never on a screen with windows of its own (map, video, Audi's live car); `tests/java/EveryCheck.java` opens them all.
+
+### The user's choices (0.25, not tried in the car yet)
+- `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
+  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_LOOK`, `_MENU` (1 or 0).
+- **One way in**: `set.sh KEY VALUE`. The green menu's scripts, the phone and the "Add-on settings" page (another project's package,
+  mib-settings) all use it. That page finds our rows by `mmi-reskin.msd` (what it shows) and `.idx` (what may be saved) in its
+  `apps` folder; both must name the same. They go there at install, at "menu on", or at a start if the page came later. It waits 10 s
+  at the most for an answer.
+- The program looks at the file once a second. Colour and light change at once. Another car: it ends with 10 and `menu.sh` starts it anew.
+- Only our own scenes change. On Audi's car pages stays Audi's car, as coded.
+- **Reflections and flares**: a small picture of a hall with lamps is mirrored in paint and windows (`FS_HALL`), head and rear lights
+  dazzle when they point at the camera (`flares`). Both need more of the chip; how much is not known, so they can be turned off.
 
 ### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
 - Again after each version: `tests/train.sh`. 0.24 on P3634: nothing missing, all 1,781 screens open. Drive select itself was only

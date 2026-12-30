@@ -37,7 +37,7 @@ In `../Tooling/mmi-reskin/firmware/`: `content.kzb`, `lib/`, `unit/`, `hmi/` (fr
 4. Send film or pictures and the zip; say what is untried. Card mounted: copy it there too, after a look at whose `metainfo2.txt`
    is active (ClusterMap's is kept as `metainfo2.clustermap-<version>.txt`). Never eject, never delete on it.
 
-New backgrounds for the other eight cars: `tools/cars.sh`. New icons: add to `tools/bake_font.py` at the end, so the old ones keep
+A new scene behind a screen: `BEHIND` in `src/scene.c`, its shade in `tools/skin_inner.py`, `SCENES` in `tests/java/EveryCheck.java`. New icons: add to `tools/bake_font.py` at the end, so the old ones keep
 their places in `src/font.h`.
 
 ## Looking at a scene
@@ -45,7 +45,7 @@ their places in `src/font.h`.
     tools/look.sh modes ../Tooling/mmi-reskin/firmware/content.kzb <folder> [type line]    # drive select, all modes, down, up
     tools/look.sh film  ...                                                               # 34 s, modes and height
     tools/look.sh fly   ...                                                               # flight to the MMI screen
-    tests/stills.sh, tests/draw.sh                                                        # the main menu's scenes
+    tests/station.sh, tests/draw.sh                                                          # the main menu's scenes
 
 Look at the allroad **and** a low car (573 6, RS7): what fits one can float or sink on the other.
 

@@ -1,28 +1,27 @@
 #!/usr/bin/env python3
-"""Draws what sound, phone and media have of their own: backgrounds with the car, round menu buttons, the knob.
+"""Draws what sound, phone and media have of their own: shades over the scenes behind them, round menu buttons, the knob.
 
-  tools/skin_inner.py <folder of skin.py> <folder with frames of our 3D scenes> <fonts folder> <the unit's lsd/images>
+  tools/skin_inner.py <folder of skin.py> <fonts folder> <the unit's lsd/images>
 
-The frames are pictures of Audi's car (tests/stills.sh makes them): they are never in the repo.
+The scenes themselves are drawn in the unit (src/scene.c, BEHIND: the same numbers).
 Numbers from 9997 on are ours (Screens.java puts them on the screens); every other one is Audi's, with Audi's size.
 """
 import pathlib, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-OUT, FRAMES, FONTS = (pathlib.Path(p) for p in sys.argv[1:4])
+OUT, FONTS = (pathlib.Path(p) for p in sys.argv[1:3])
 W, H, BG = 800, 431, np.array([5, 6, 9.])
 ORANGE, GREEN = np.array([255, 150, 50.]), np.array([90, 220, 170.])
 NAMES = dict(l.split() for l in (FONTS / "symbols/names.codepoints").read_text().splitlines())
 Y, X = np.mgrid[0:H, 0:W] + .5
 
-def frame(name, zoom=1., dx=0, dy=0):
-    """A scene at 800 x 431, larger or moved if wanted."""
-    i = Image.open(FRAMES / f"{name}.ppm").convert("RGB"); w, h = round(800 * zoom), round(480 * zoom)
-    c = Image.new("RGB", (W, H), (0, 0, 0)); c.paste(i.resize((w, h), Image.LANCZOS), (round((800 - w) / 2 + dx), round((480 - h) / 2 + dy))); return np.asarray(c).astype(float)
-def toward(f, v): v = np.clip(v, 0, 1); return f * (1 - v[..., None]) + BG * v[..., None]
-def light(f, c, a): return f + (c - f * .25) * np.clip(a, 0, 1)[..., None]
+# A shade: how much of the scene is left, and what is added to it.
+def clear(): return np.ones((H, W)), np.zeros((H, W, 3))
+def toward(f, v): v = np.clip(v, 0, 1) + 0 * X; return f[0] * (1 - v), f[1] * (1 - v[..., None]) + BG * v[..., None]
+def light(f, c, a): a = np.clip(a, 0, 1); return f[0] * (1 - .25 * a), f[1] * (1 - .25 * a[..., None]) + c * a[..., None]
 def keep(n, f):
-    f = np.uint8(np.clip(f + np.random.default_rng(n).random(f.shape) - .5, 0, 255) + .5); Image.fromarray(f).crop((4, 0, W, H)).convert("RGBA").save(OUT / f"{n}.png")
+    r = np.random.default_rng(n).random((H, W)) - .5; a = np.clip(np.maximum(1 - f[0], f[1].max(2) / 255), 1 / 255, 1); p = np.dstack([f[1] / a[..., None], a * 255 + r])
+    Image.fromarray(np.uint8(np.clip(p, 0, 255) + .5), "RGBA").crop((4, 0, W, H)).save(OUT / f"{n}.png")
 
 # ---- the round menus ----
 RING = (400., 190., 350., 100.)                                    # Turning.java: the same
@@ -30,8 +29,8 @@ def orbit(s=1., x=X, y=Y):
     """How far from the ring, in dots, on a floor seen from above: thin behind, wide in front."""
     cx, cy, rx, ry = RING; u, v = (x - cx) / (rx * s), (y - cy) / (ry * s); r = np.hypot(u, v); g = np.hypot(u / (rx * s), v / (ry * s)) / np.maximum(r, 1e-6)
     return (r - 1) / np.maximum(g, 1e-9), .75 + .55 * np.clip((y - cy) / ry, -1, 1)
-def ring_scene(n, name, c, zoom, dx, dy, dim):
-    f = frame(name, zoom, dx, dy)
+def ring_scene(n, c, dim):
+    f = clear()
     f = toward(f, np.interp(Y, [0, 50, 100], [.80, .55, 0])); f = toward(f, np.interp(np.hypot((X - 400) / 400, (Y - 185) / 225), [.55, 1.05], [0, .75])); f = toward(f, dim + 0 * X)
     f = toward(f, np.interp(Y, [290, 350], [0, .95]))
     for s, a in ((1., .55), (.74, .13), (1.24, .10)):
@@ -69,17 +68,14 @@ def dot(n, w, h, x0, y0, r, c, reach=5.):
     Image.fromarray(np.uint8(np.dstack([np.full((h, w, 3), c), a * 255]) + .5), "RGBA").save(OUT / f"{n}.png")
 dot(9995 + 9, 14, 14, 7, 7, 2.6, (255, 176, 96))                    # 10004: a small dial's needle
 
-ring_scene(9997, "sound", ORANGE, .96, 0, -46, .34)
-ring_scene(9998, "tel", GREEN, .92, 4, -52, .42)
-ring_scene(9999, "media", ORANGE, .82, 0, -48, .46)
+ring_scene(9997, ORANGE, .34); ring_scene(9998, GREEN, .42); ring_scene(9999, ORANGE, .46)
 
 # ---- the knob ----
-def low(n, name, zoom, dx, dy, dim, left=0.):
+def low(n, dim, left=0.):
     """Quiet, behind a knob or a text: dark in the middle, or towards the left."""
-    f = toward(frame(name, zoom, dx, dy), dim + 0 * X); f = toward(f, np.interp(Y, [0, 60, 110], [.9, .7, 0])); f = toward(f, np.interp(Y, [330, 425], [0, 1]))
+    f = toward(clear(), dim); f = toward(f, np.interp(Y, [0, 60, 110], [.9, .7, 0])); f = toward(f, np.interp(Y, [330, 425], [0, 1]))
     keep(n, toward(f, np.interp(X, [left, left + 260], [1, 0]) if left else .88 * np.exp(-((X - 401) ** 2 + (Y - 257) ** 2) / 170. ** 2)))
-low(10000, "sound", 1.45, 0, 0, .66)
-low(10001, "media", .70, 215, -12, .68, 350.)
+low(10000, .66); low(10001, .77, 350.)
 def face(n, r=90, size=212):
     k = 3; y, x = np.mgrid[0:size * k, 0:size * k] / k + .5 / k; u, v = x - size / 2, y - size / 2; d = np.hypot(u, v); a = np.clip(r - d + .5, 0, 1); t = np.clip((v + r) / (2 * r), 0, 1)
     b = 58 - 38 * t + 5 * np.cos(2 * np.arctan2(v, u) - .9) * np.clip(d / r, 0, 1); inner = np.clip(r - 26 - d + .5, 0, 1); b = b * (1 - inner) + (20 + 14 * t) * inner       # a rim, and a hollow in it
@@ -93,14 +89,11 @@ def hand(n, c):
 face(10006); hand(10005, ORANGE)
 
 # ---- quiet pictures behind lists ----
-low(10002, "tel", .74, 190, -14, .72, 320.)
-low(10003, "sound", .84, 170, -6, .60, 300.)
-low(10007, "nav", .80, 170, 0, .66, 300.); low(10008, "connect", .80, 175, 10, .66, 300.)
-low(10009, "phone", .90, 120, 0, .74, 260.); low(10016, "smart", .90, 120, 0, .66, 260.); low(10010, "radio", .80, 170, 0, .74, 320.)
+for n, dim, left in ((10002, .72, 320.), (10003, .60, 300.), (10007, .66, 300.), (10008, .66, 300.), (10009, .74, 260.), (10016, .66, 260.), (10010, .74, 320.)): low(n, dim, left)
 for n, c in ((10011, (255, 74, 66)), (10012, (230, 235, 242)), (10013, (80, 160, 255)), (10014, (90, 220, 170)), (10015, (150, 188, 255))): hand(n, np.array(c, float))
 
-# ---- small icons, in Audi's sizes and kinds (4th argument: Audi's own pictures) ----
-AUDI = {int(p.stem): p for p in pathlib.Path(sys.argv[4]).glob("HMI*High3D/*.png") if p.stem.isdigit()}
+# ---- small icons, in Audi's sizes and kinds (3rd argument: Audi's own pictures) ----
+AUDI = {int(p.stem): p for p in pathlib.Path(sys.argv[3]).glob("HMI*High3D/*.png") if p.stem.isdigit()}
 def put(n, i):
     """As the unit expects picture n: its size, and as many layers."""
     a = Image.open(AUDI[n]); assert i.size == a.size, (n, i.size, a.size); (i.getchannel("A") if a.mode == "L" else i.convert(a.mode)).save(OUT / f"{n}.png")

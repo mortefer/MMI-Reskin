@@ -76,10 +76,10 @@ final class Skin {
         }
     }
 
-    /** Last, and only with our pictures: the bars and the car are among them. */
+    /** Last, and only with our pictures: the bars and the shades are among them. 9992 is no longer in use. */
     private static void screens(Object t) throws Exception {
         for (int i = Screens.BAR_LEFT; i <= Screens.LAST; i++) {
-            if (i != Screens.PLAYING && !ours.containsKey(new Integer(i))) {
+            if (i != 9992 && i != Screens.PLAYING && !ours.containsKey(new Integer(i))) {
                 throw new IllegalStateException("no picture ".concat(String.valueOf(i)));
             }
         }
@@ -153,18 +153,6 @@ final class Skin {
                     // not one of them
                 }
             }
-        }
-        /* The pictures with a car in them are the Allroad's; a package for every car has the others as 573-0_10000.png. */
-        String mine = String.valueOf(Menu.type).concat("-").concat(String.valueOf(Menu.line)).concat("_");
-        int cars = 0;
-        for (int i = 0; all != null && i < all.length; i++) {
-            if (all[i].startsWith(mine) && all[i].endsWith(".png")) {
-                ours.put(new Integer(all[i].substring(mine.length(), all[i].length() - 4)), Menu.DIR.concat("/").concat(all[i]));
-                cars++;
-            }
-        }
-        if (cars > 0) {
-            Menu.log("inner screens: pictures of this car, ".concat(String.valueOf(cars)));
         }
         if (ours.size() == 0) {
             throw new IllegalStateException("none here");

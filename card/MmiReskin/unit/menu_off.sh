@@ -15,6 +15,7 @@
     fi
     rm -f $LSD.mmireskin
     # end
+    remember MENU 0
     rm -f $OUT
     sync
     mount -ur /mnt/app 2>/dev/null

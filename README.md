@@ -19,8 +19,9 @@ the card.
    menu showing first (seen 2026-12-29).
 3. **The inner screens**: radio, stations and lists seen in the car; sound,
    phone and media (0.20), all the others (0.21), and the row icons, message
-   cards and live car behind the radio station (0.22), the other eight cars (0.23) and Audi drive
-   select with our car and ring (0.24) not tried there yet. All other car pages
+   cards and live car behind the radio station (0.22), the other eight cars (0.23), Audi drive
+   select with our car and ring (0.24) and the moving car behind every list
+   (0.25) not tried there yet. All other car pages
    keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
    look alone off and on, from the next restart.
 
@@ -69,20 +70,26 @@ next start is the stock one by itself (`boot.sh`). After that minute the choice
 stays over restarts, on and off. An empty file `MmiReskin/OFF`
 on the card in the slot keeps the stock menu too.
 
+**Car, colour, reflections** (since 0.25): on the "Add-on settings" page, if that
+package is in the unit, or green menu 7, 8 and 9, or
+`sh /mnt/app/mmi-reskin/set.sh MMIRESKIN_COLOUR blue`.
+
 **Remove**, any of these:
 
     ssh mib 'sh /mnt/app/mmi-reskin/uninstall.sh'
     # by hand, should the script be missing:
-    ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; mount -ur /mnt/app'
+    ssh mib 'mount -uw /mnt/app; rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/mmi-reskin.conf /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.*; mount -ur /mnt/app'
 
 By hand, our line stays in the interface's start file if the menu was on. It does
 nothing without the folder.
 
-or green menu, MmiReskin, 7; or put an empty file named `UNINSTALL` in the
+or green menu, MmiReskin, 10; or put an empty file named `UNINSTALL` in the
 `MmiReskin` folder on the card and run the software update again.
 
-What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
-`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. Nothing else is changed until the
+What it puts on the unit: the folder `/mnt/app/mmi-reskin`, the choices in
+`/mnt/app/mmi-reskin.conf`, the menu page
+`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd` and, if the "Add-on settings" package
+is there, two files `mmi-reskin.*` among its pages. Nothing else is changed until the
 menu is turned on.
 
 ## Rules

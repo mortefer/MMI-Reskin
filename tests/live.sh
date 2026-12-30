@@ -8,7 +8,7 @@ docker run --rm -v "$PWD":/w:ro -v "$K":/k:ro -v "$O":/out -w /w mmi-reskin-mesa
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 T=/tmp/mmi-reskin F=0
 S="src/main.c src/live.c src/menu.c src/kzb.c src/scene.c src/anim.c tests/window_mesa.c"
 gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -o /tmp/parse tests/menu_check.c src/menu.c src/anim.c -lm && /tmp/parse || F=1
-gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
+gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -DCONF=\"/tmp/set.conf\" -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
 N=0
 # say <shown> <front>: a menu of nine, Garsas last
@@ -28,10 +28,12 @@ say 0 1008; sleep .4; C=$(pics); sleep .5; ok "stops drawing when the menu close
 say 1 1010; sleep 1; ok "opens again" yes "$([ $(pics) -gt $C ] && echo yes)"
 # drive <front> <set> <arrows> <level>: Audi drive select
 drive() { N=$((N + 1)); { printf "MR2 %d 1 %d 0 0 %d %d %d 7\n" $N $1 $2 $3 $4; printf "%s\n" "60138002 1 Offroad" "60138004 1 Allroad" "60138006 0 Efficiency" "60138008 1 Comfort" "60138010 1 Auto" "60138012 1 Dynamic" "60138014 1 Individual"; printf "END %d\n" $N; } > $T.menu; }
-station() { N=$((N + 1)); printf "MR2 %d 2 1009 0 0 -1 0 0 0\nEND %d\n" $N $N > $T.menu; }
+station() { N=$((N + 1)); printf "MR2 %d 2 ${1:-10017} 0 0 -1 0 0 0\nEND %d\n" $N $N > $T.menu; }
 ok "it says that the car is there" yes "$(beat | grep -q c && echo yes)"
 say 0 1009; sleep .4; C=$(pics); station; sleep 4; ok "a playing station is drawn" yes "$([ $(pics) -gt $((C + 5)) ] && echo yes)"
+for c in 9997 10007 10009; do station $c; sleep .8; C=$(pics); sleep 1; ok "behind a list: scene $c moves" yes "$([ $(pics) -gt $((C + 2)) ] && echo yes)"; done; station 4711; sleep .4; C=$(pics); sleep .5; ok "a scene it does not know: nothing" "$C" "$(pics)"
 say 1 1009; sleep .4; station; sleep 1; say 1 1008; sleep .4; station; sleep .4; say 0 1009; sleep .5; C=$(pics); sleep .5; ok "and no more when it is left" "$C" "$(pics)"
+say 1 1008; for c in blue black nonsense white; do printf "MMIRESKIN_CAR=auto\nMMIRESKIN_COLOUR=$c\nMMIRESKIN_SHINE=$((${#c} % 2))\n" > /tmp/set.conf; sleep 1.3; done; ok "other colours while it runs" "1 1 1" "$(grep -c "^now blue, without" /tmp/log) $(grep -c "^now black, with lamps" /tmp/log) $(grep -c "^now white, with lamps" /tmp/log)"
 drive 60138010 60138010 0 3; sleep 1; C=$(pics); drive 60138012 60138010 0 3; sleep .3; drive 60138002 60138010 0 3; sleep .3; drive 60138002 60138002 3 4; sleep .6; drive 60138002 60138002 0 5; sleep .4; drive 60138006 60138002 2 2; sleep .5; ok "drive select is drawn" yes "$([ $(pics) -gt $((C + 10)) ] && echo yes)"
 say 1 1003; sleep .5; say 0 1003; sleep .4
 kill -TERM $P; wait $P; ok "ends when asked" 0 $?; ok "and stops counting" "" "$(beat)"
@@ -41,5 +43,9 @@ rm -f /out/*.ppm $T.go $T.ready; say 1 1009; : > $T.go; FRAMES=1 /tmp/live live 
 sleep 2.5; ok "opened early: it draws" yes "$([ $(pics) -gt 10 ] && echo yes)"; say 1 1008; sleep .5; say 0 1008; sleep .3; say 1 1007; sleep .5
 kill -TERM $P; wait $P; ok "and ends well" "0 STOPPED 0" "$? $(tail -1 /tmp/log) $(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"
 ok "an A7 when the unit says so" 1 "$(grep -c "^the car: 573 0" /tmp/log)"
+# another car chosen while it runs: it ends with a number of its own, and starts as that car
+rm -f $T.go $T.ready; : > $T.go; /tmp/live live 800 480 0 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; say 1 1007; sleep 2.5; printf "MMIRESKIN_CAR=rs7\nMMIRESKIN_COLOUR=red\n" > /tmp/set.conf
+wait $P; ok "another car: it asks to be started again" "10 STOPPED 0" "$? $(tail -1 /tmp/log) $(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"
+rm -f $T.go $T.ready; : > $T.go; /tmp/live live 800 480 0 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; sleep 2.5; kill -TERM $P; wait $P; ok "and is that one then" "0 1" "$? $(grep -c "^the car: 573 6, red, with lamps" /tmp/log)"; rm -f /tmp/set.conf
 rm -f $T.go $T.ready; : > $T.go; head -c 9000000 /k/content.kzb > /tmp/cut; /tmp/live live 800 480 0 /tmp/cut > /tmp/log 2>&1; ok "a broken 3D file: it goes, so the stock menu stays" "5 FAILED no" "$? $(tail -1 /tmp/log) $([ -f $T.alive ] && echo yes || echo no)"
 exit $F'

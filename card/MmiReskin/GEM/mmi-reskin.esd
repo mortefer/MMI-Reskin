@@ -36,5 +36,17 @@ script
     label   "6. Lists: new look on or off (then restart)"
 
 script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/next_car.sh"
+    label   "7. Another car model"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/next_colour.sh"
+    label   "8. Another car colour"
+
+script
+    value   sys 1 0x0100 "/mnt/app/mmi-reskin/shine.sh"
+    label   "9. Reflections and flares on or off"
+
+script
     value   sys 1 0x0100 "/mnt/app/mmi-reskin/uninstall.sh"
-    label   "7. Remove MMI-Reskin (then restart)"
+    label   "10. Remove MMI-Reskin (then restart)"

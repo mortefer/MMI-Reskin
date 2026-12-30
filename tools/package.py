@@ -15,14 +15,11 @@ shutil.copytree(R / "card", CARD, ignore=shutil.ignore_patterns(".DS_Store", "._
 for f in ("mmi3d", "libflush.so"): shutil.copy(R / "out/unit" / f, PKG / "unit" / f)
 shutil.copy(R / "out/MmiReskin.jar", PKG / "unit/MmiReskin.jar")
 look = sorted((R / "out/skin").iterdir())
-if len(look) != 825: sys.exit(f"out/skin: 821 pictures, 2 fonts, the logos and the rows' icons expected, {len(look)} files found")
-if "all" in sys.argv[1:]:       # the backgrounds of every other car too (tools/cars.sh)
-    cars = sorted((R / "out/cars").glob("*_*.png")); look += cars
-    if len(cars) != 104: sys.exit(f"out/cars: 13 pictures of 8 cars expected, {len(cars)} found")
+if len(look) != 824: sys.exit(f"out/skin: 820 pictures, 2 fonts, the logos and the rows' icons expected, {len(look)} files found")
 for p in look: shutil.copy(p, PKG / "unit" / p.name)
 shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt")
 for p in CARD.rglob("*"):
-    if p.suffix in (".sh", ".esd", ".txt"):
+    if p.suffix in (".sh", ".esd", ".txt", ".msd", ".idx"):
         d = p.read_bytes()
         if b"\r" in d or any(c > 127 for c in d): sys.exit(f"{p}: must be LF and ASCII")
 unit = sorted(p for p in (PKG / "unit").iterdir())

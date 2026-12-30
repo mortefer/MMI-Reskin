@@ -7,9 +7,18 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **Last version seen running there: 0.19** (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
   "good job". Radio lists, station screen and logos liked; the font was still Audi's.
 - 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
-- **0.20 to 0.24 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
+- **0.20 to 0.25 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
 
-## To look at with 0.24
+## To look at with 0.25
+
+New in 0.25, the car's own 3D model behind the lists and the settings:
+- a. Lists, sound, phone, media, navigation, settings: is the car behind them, does its light move, is all text easy to read?
+- b. **The cockpit map (ClusterMap) while such a list is open: as smooth as without?** The program now draws on many more screens.
+- c. Opening a list: does the scene come at once, or does one see the one before for a moment? After a message has closed: is it
+  still moving? (If not, the interface did not tell us the list is back.)
+- d. Before the car has loaded, and with the 3D menu off: dark behind the lists, no car. That is meant to be so.
+- e. "Add-on settings" page: is "MMI Reskin" there with five rows? Colour, reflections: at once; car: after some seconds.
+- f. Main menu with reflections and flares: as quick as before? If not, turn them off there.
 
 Drive select (new in 0.24):
 1. Does it open without a flash of Audi's page or a jump?
@@ -24,7 +33,7 @@ From before:
 7. Rings on sound, phone and media turn like the main menu (0.20).
 8. The other car pages still show Audi's moving 3D car (0.21).
 9. Icons before rows fit what the row says; messages on their card (0.22).
-10. A playing station: waves smooth, the still picture never flashes, the cockpit map as smooth as without it (0.22).
+10. A playing station: waves smooth, the cockpit map as smooth as without it (0.22).
 11. The flight to Android Auto from Sound and from Car goes through the side window (0.23).
 12. The log names the right car: "the car: 572 4" (0.23).
 13. Radio and reversing camera there as early as before after a start (since 0.15, never answered).
@@ -38,9 +47,13 @@ From before:
 | 4 | `menu_on.sh` | the menu on, from the next restart |
 | 5 | `menu_off.sh` | everything stock |
 | 6 | `look.sh` | only the inner look, off or on, from the next restart; drive select goes with it |
-| 7 | `uninstall.sh` | removed, the unit as before |
+| 7, 8 | `next_car.sh`, `next_colour.sh` | the next car, the next colour; the script says which |
+| 9 | `shine.sh` | reflections and flares off or on |
+| 10 | `uninstall.sh` | removed, the unit as before |
+| | `set.sh MMIRESKIN_CAR rs7` | any choice by name (Design.md, "The user's choices") |
 
-- **Installing with the phone app turns the menu off**: green menu 4 and a restart after it.
+- All five choices are also on the "Add-on settings" page, if that package is in the unit.
+- Installing with the phone app: since 0.25 the menu comes back by itself if it was on, as a new trial.
 - The first start after turning it on is a trial: restarted within a minute, it is stock again. After that it stays.
 - On the card: an empty `MmiReskin/OFF` keeps the stock menu, `MmiReskin/UNINSTALL` plus the software update removes it.
 - Restart with the unit's own keys or the phone app. **Never `mib2_ioc_flash`**: its reboot left the car's screen dark.

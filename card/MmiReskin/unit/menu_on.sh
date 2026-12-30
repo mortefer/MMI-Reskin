@@ -26,9 +26,12 @@ turn_on() {
         fi
     fi
     if [ ! -f $DIR/GOOD ]; then echo 1 > $DIR/TRY; fi
+    remember MENU 1
+    register
+    if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi
     echo 1 > $DIR/ON && sync
 }
 if turn_on; then R=0; else R=1; fi
-mount -ur /mnt/app 2>/dev/null
+read_only
 if [ $R = 0 ]; then echo "Restart the unit: the menu is there from the start."; echo "Leave it on for two minutes the first time: then it stays on. Restarted sooner, it is off again."; echo MMIRESKIN_MENU_ON; else echo MMIRESKIN_FAILED; fi
 exit $R

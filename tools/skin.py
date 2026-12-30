@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the look of the inner screens: out/skin/<number>.png and two fonts.
 
-  tools/skin.py [folder [frame with the car] [fonts folder]]      (needs numpy, Pillow, fontTools)
+  tools/skin.py [folder [fonts folder]]      (needs numpy, Pillow, fontTools)
 
 Every picture is our own drawing. Number and size are the stock ones, as the
 interface puts them together by size (docs/Design.md, "The inner screens").
@@ -163,21 +163,18 @@ x, y, k = grid(34, 34); d = np.hypot(x - 17, y - 17) - 13
 i = np.maximum(np.clip(.5 - box(x, y, 15.6, 15, 18.4, 23.6, .8), 0, 1), np.clip(.5 - (np.hypot(x - 17, y - 11.4) - 1.8), 0, 1))
 a = small(np.clip(.5 - d, 0, 1), k); t = small(i, k)
 Image.fromarray(np.uint8(np.dstack([c * (1 - t) + o * t for c, o in zip((255, 150, 50), (16, 18, 22))] + [a * 255])), "RGBA").save(OUT / "9993.png")
-# 9992: the playing station: the car and its waves, a frame of our own 3D menu (Audi's car: the frame is never in the repo).
+# 10017: the shade over the playing station's scene, which our program draws behind it.
 if len(sys.argv) > 2:
+    from PIL import ImageDraw, ImageFont
     W, H = 800, 431; BG = np.array([5, 6, 9.])
-    f = np.full((H, 1100, 3), BG); im = np.asarray(Image.open(sys.argv[2]).convert("RGB").resize((800, 480), Image.LANCZOS)).astype(float); f[:, 215:1015] = im[36:36 + H]; f = f[:, :W]
     y = np.arange(H)[:, None] + .5; x = np.arange(W)[None, :] + .5
     down = np.interp(y, [0, 90, 300, 435], [.85, 0, 0, 1]); side = np.interp(x, [215, 330, 560], [1, .86, 0])
-    cover = 1 - (1 - (down + 0 * x)) * (1 - (side + 0 * y))         # 10017: the same with the live car behind it: only the shade
-    for v in (down + 0 * x, side + 0 * y): f = f * (1 - v[..., None]) + BG * v[..., None]
-    from PIL import ImageDraw, ImageFont
-    m = Image.fromarray(np.uint8(np.clip(f + np.random.default_rng(1).random(f.shape) - .5, 0, 255) + .5))
+    cover = 1 - (1 - (down + 0 * x)) * (1 - (side + 0 * y))
     shade = Image.fromarray(np.uint8(np.dstack([np.full((H, W, 3), BG), np.clip(cover * 255 + np.random.default_rng(1).random(cover.shape) - .5, 0, 255) + .5])), "RGBA")
-    fonts = pathlib.Path(sys.argv[3]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
+    fonts = pathlib.Path(sys.argv[2]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
     code = dict(l.split() for l in (fonts / "symbols/names.codepoints").read_text().splitlines())["radio"]
     bold = ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19)
-    for i in (m, shade): g = ImageDraw.Draw(i); g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
+    g = ImageDraw.Draw(shade); g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
     shade.crop((4, 0, W, H)).save(OUT / "10017.png")
     # 9994, 9996: a station whose logo we do not know, in the list and on its own screen.
     for n, size, r, glyph in ((9994, 42, 21, 22), (9996, 112, 20, 58)):
@@ -186,5 +183,4 @@ if len(sys.argv) > 2:
         v = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), glyph * k); v.set_variation_by_axes([1, 0, 24, 400])
         ImageDraw.Draw(t).text((size * k / 2, size * k / 2), chr(int(code, 16)), font=v, fill=(186, 193, 205) if n == 9994 else (255, 150, 50), anchor="mm")
         t.resize((size, size), Image.LANCZOS).save(OUT / f"{n}.png")
-    m.crop((4, 0, W, H)).convert("RGBA").save(OUT / "9992.png")
 print(len(list(OUT.glob("*.png"))), "pictures")

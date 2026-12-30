@@ -22,11 +22,12 @@ if [ "$1" != away ] && cp "$0" /tmp/mmi-reskin.uninstall 2>/dev/null; then exec 
     fi
     rm -f $LSD.mmireskin
     rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new
-    rm -f /mnt/app/eso/hmi/engdefs/mmi-reskin.esd
+    rm -f /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/mmi-reskin.conf /mnt/app/mmi-reskin.conf.new
+    rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after a restart."
     rm -f /tmp/mmi-reskin.*
-    for F in /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd; do
+    for F in /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/mmi-reskin.conf /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd; do
         if [ -e $F ]; then echo "Still there: $F"; echo MMIRESKIN_REMOVE_FAILED; exit 1; fi
     done
     if grep mmi-reskin/MmiReskin.jar $LSD > /dev/null 2>&1; then echo "Still in $LSD: our line"; echo MMIRESKIN_REMOVE_FAILED; exit 1; fi

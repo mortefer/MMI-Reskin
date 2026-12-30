@@ -14,7 +14,7 @@ start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
 start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
 start "the same picture as before" tests/same.sh "$F/content.kzb" "$T/same"
 start "every car in the 3D file" tests/cars.sh "$F/content.kzb"
-start "the radio behind a station" tests/station.sh "$F/content.kzb" "$T/station"
+start "the scenes behind the screens" tests/station.sh "$F/content.kzb" "$T/station"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
 start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"
 start "the inner screens" tests/skin.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}" "$F/hmi" "$T/screens" "$F/../pictures/stock-screens"
@@ -28,7 +28,7 @@ start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by 
 wait
 # These two end with 0 also when the program complained: look at what it said.
 grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"
-[ "$(grep -c "shaders: 15 of 15" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
+[ "$(grep -c "shaders: 16 of 16" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
 grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a full run.rc"
 BAD=0
 for r in "$T"/*.rc; do

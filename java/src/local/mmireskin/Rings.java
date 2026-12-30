@@ -334,7 +334,11 @@ final class Rings {
         Turning turning = new Turning(on, ring, all, size);
         Object back = floor(s);
         if (back != null) {
-            scene(back, area == 3 ? PHONE : area == 2 ? LIBRARY : SOUND);
+            int picture = area == 3 ? PHONE : area == 2 ? LIBRARY : SOUND;
+            scene(back, picture);
+            if (field(s, "displayController").get(s) == null) {
+                on.scene(s, back, picture);
+            }
         } else {
             behind(s, area == 3 ? PHONE : area == 2 ? LIBRARY : SOUND);
         }
@@ -395,12 +399,14 @@ final class Rings {
         });
     }
 
-    /** A picture behind everything on the screen. A screen that names a layer of its own (the map, a video, the live 3D
+    /** One of the menu's scenes behind everything on the screen, and a shade over it. A screen that names a layer of its own (the map, a video, the live 3D
      * car) shows it through what it does not paint: nothing of ours goes there. For all others the interface switches
      * those layers off. */
     void behind(Screen s, int picture) throws Exception {
         if (field(s, "displayController").get(s) == null) {
-            add(s, new Scene(picture));
+            Scene shade = new Scene(picture);
+            add(s, shade);
+            on.scene(s, shade, picture);
         }
     }
 

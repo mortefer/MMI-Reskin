@@ -59,6 +59,9 @@ install() {
     if [ -n "$WAS_ON" ]; then
         if sh $DIR/menu_on.sh > /dev/null 2>&1; then echo "The menu stays on. Restart the unit."; else echo "The menu is off now. Turn it on in the green menu."; fi
         mount -uw /mnt/app
+    else
+        # In a shell of its own: these are the unit's functions, not ours. Choices of before stay.
+        ( . $DIR/common.sh; remember MENU 0; register; if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi )
     fi
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after the restart."

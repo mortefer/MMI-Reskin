@@ -14,7 +14,7 @@ int main(void) {
     for (i = 0; i < 200000; i++) { int c = 1 + i % 4; memcpy(b, T, n); while (c--) { r = r * 1103515245u + 12345u; b[(r >> 16) % n] = (char)(r >> 8); } if (menu_parse(b, n, &m)) { if (m.n < 0 || m.n > MAXITEMS) g = 0; for (c = 0; c < m.n; c++) if (strlen(m.name[c]) >= sizeof m.name[0] || menu_kind(m.id[c]) < 0 || menu_kind(m.id[c]) >= NKIND) g = 0; } } ok("200000 damaged ones: never out of bounds", g);
     p = b + sprintf(b, "MR2 1 1 1003 0 0 -1 0 0 16\n"); for (i = 0; i < 16; i++) p += sprintf(p, "%d 1 %s\n", 1003 + i, "0123456789012345678901234567890123456789"); p += sprintf(p, "END 1\n"); ok("more entries than fit: the first twelve", menu_parse(b, (int)(p - b), &m) && m.n == MAXITEMS);
     ok("no entries: not shown", menu_parse("MR2 2 1 0 0 0 -1 0 0 0\nEND 2\n", 29, &m) && !m.shown);
-    ok("a station, before any menu was open", menu_parse("MR2 3 2 -1 0 0 -1 0 0 0\nEND 3\n", 30, &m) && m.station && !m.shown); ok("and a menu again", menu_parse(T, n, &m) && m.shown && !m.station);
+    ok("a station, before any menu was open", menu_parse("MR2 3 2 -1 0 0 -1 0 0 0\nEND 3\n", 30, &m) && m.behind && !m.shown); ok("and a menu again", menu_parse(T, n, &m) && m.shown && !m.behind);
     ok("a height that cannot be: not taken", !menu_parse("MR2 4 1 0 0 0 -1 0 6 0\nEND 4\n", 29, &m) && !menu_parse("MR2 4 1 0 0 0 -1 4 1 0\nEND 4\n", 29, &m));
     for (g = 1, i = 0; i < 7; i++) g &= menu_kind(60138002 + 2 * i) != K_PLAIN;
     ok("every drive mode has its scene", g && menu_kind(60138030) == K_PLAIN);

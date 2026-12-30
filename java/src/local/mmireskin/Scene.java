@@ -2,7 +2,7 @@ package local.mmireskin;
 
 import de.audi.tghu.hmi.view.DecoratorWidget;
 
-/** A picture behind everything else on a screen. */
+/** The shade behind everything else on a screen: over one of the menu's scenes, or over nothing. */
 public final class Scene extends DecoratorWidget {
     Scene(int picture) {
         super(0, 0, 796, 431);
