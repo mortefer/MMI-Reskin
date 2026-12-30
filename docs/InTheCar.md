@@ -4,10 +4,12 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 
 ## What the car has shown
 
-- **Last version seen running there: 0.19** (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
+- **0.26 runs there (the user, 2026-12-30: "looking very very good")**: "My car" opens, a colour is on the car almost at once, another
+  model takes a couple of seconds, with the waiting light meanwhile ("works absolutely fine"). That answers A and the first halves of C and D below.
+- 0.19 (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
   "good job". Radio lists, station screen and logos liked; the font was still Audi's.
 - 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
-- **0.20 to 0.26 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
+- **Of 0.20 to 0.26 nothing else is confirmed yet**: the list below is still open. Logs: the private app's "Get logs", before a restart.
 
 ## To look at with 0.26
 
