@@ -32,7 +32,7 @@ Tried as pictures first: cards, tiles, list with a live panel, 3D. 3D won.
 | Car | directions_car | 214 222 235 | the bonnet opens, a V6 TDI under it | light runs along the pipes |
 | Telephone | call | 60 205 130 | camera to the driver's window, waves at the seat | waves go on |
 | Audi connect | public | 70 150 255 | a globe of points rises over the antenna | it turns, data runs up |
-| Android Auto | smartphone | 90 220 170 | flight through the rear window to the MMI screen rising from the dash | the map on it drives on |
+| Android Auto | smartphone | 90 220 170 | flight along the side and in through a front door's window to the MMI screen rising from the dash | the map on it drives on |
 | Navigation | navigation | 60 120 255 | the car drives a blue route to a red pin | wheels turn, road runs |
 | Media | music_note | 255 45 75 | a ring of equaliser bars around the car | bars play |
 | Radio | radio | 255 150 50 | camera to the roof antenna, waves from it | waves go on |
@@ -73,9 +73,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Slow the loop down after a minute without the knob (saves the chip). Unanswered.
 - Bars that follow the real music: not known whether the unit lets us hear it.
 - Live second line: song, station, phone's name, next turn.
-- Other cars: the file also holds A6, S6, A6 Avant, S6 Avant, RS6 Avant, A7, S7
-  and RS7. The unit knows its own from its coding. For the radio's antenna picture each body needs its own camera and
-  antenna spot; not looked at: whether each has an antenna in the file. The A7 comes next. A3, A4, Q7: files not looked at.
+- Other platforms (A3, A4, Q7): their 3D files not looked at.
 - Info and breakdown call: a scene of their own; for now they get the grille, like all unknown ones.
 - Later the inner menus: about 3,500 plain pictures in the unit.
 
@@ -168,6 +166,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.20 | sound, phone, media: rings that turn like the main menu, lit knob, lists over the car, now playing, info card | not tried |
 | 0.21 | pictures behind navigation, online, traffic, settings, bluetooth and the radio's settings; all knobs; car pages in our style with the live car untouched | not tried |
 | 0.22 | pictures behind the smartphone, system and picture navigation screens; icons before the rows of menus; messages on a card; grey genre; chevrons; the live car behind the playing station | not tried |
+| 0.23 | all nine cars of the 3D file, chosen by the unit's coding; the flight to the screen goes through a side window | not tried |
 
 ## Pictures (outside this repo)
 
@@ -468,8 +467,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   (`highlightPosition`) drives it. No box, no arrow; the user disliked Audi's way of marking what is chosen.
 - `Playing.java`: what plays. `skin_inner.py`: all pictures; backgrounds from `tests/stills.sh`, well faded (user's wish).
 - Small rings (options over a playing title, during a call) still have a box round the name.
-- Next idea (user): the unit draws the backgrounds itself, so that each car shows its own model. `tests/stills.sh` takes another
-  car already: A6 nearly right; RS6 too dark and A7 with a wrong picture on its body; the floor's height differs for all three.
+- Backgrounds of the other cars: `tools/cars.sh` (0.23, below).
 
 ### The rest of the interface (0.21, not tried in the car yet)
 - **The live 3D car stays, with all it does** (the user's rule, 2026-12-30). A screen that shows something alive names a layer
@@ -504,3 +502,30 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
     pop-ups included.
 - To look at in the car: is the waves' movement smooth, does the cockpit map lose pictures while a station is on, does the
   still picture ever flash when the station opens.
+
+### Every car of the 3D file (0.23, not tried in the car yet)
+- `content.kzb` holds nine: A6, S6, A6 Avant, S6 Avant, RS6 Avant, A6 allroad, A7, S7, RS7. `scene_which()` is the table.
+- **Which one it is** comes from the unit's coding, as Audi's own 3D engine is told: class, generation and body make the type
+  (571 saloon, 572 Avant, 573 Sportback), the supplement the line (0 plain, 4 allroad, 5 S, 6 RS). `Menu.coded()` reads it,
+  `menu.sh <type> <line>` hands it on. No answer: the Allroad. An unknown line: the plain car of that type.
+- **Why the A7 and others looked wrong before**: (1) the file holds an upside-down copy of each car for Audi's floor and a second
+  inside, in folders named differently per car: we drew them on top; (2) A7, S7, RS7 and RS6 have two sets of picture
+  coordinates, one for shadows, and we took that one; (3) each car lies elsewhere in its own measures. `kzb.c` now sorts parts by
+  what they are (`role`), takes the first set, and puts every car on its wheels (`stand`).
+- **The aerial** is looked for on the roof (`fin()`): at 1.6 on the saloons, 1.75 on the A7s, 2.3 on the Avants and the Allroad. The
+  radio's camera, its waves and the lines to the globe follow it, on the pictures too.
+- **Backgrounds**: `tools/cars.sh` draws the 13 with a car in them for the other eight, `tools/package.py all` adds them
+  (`573-0_10000.png`); without them another car gets the Allroad's. Left-hand drive only.
+- **The flight to the screen** (Android Auto): over a point outside a front door's window, on the side the camera is on or goes to.
+  Not through a rear door: the pillar is in the way. `tests/cars.sh` measures it on all nine.
+- Lengths in the file are 1.5 times life size.
+
+### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
+- **P3634** (Europe): 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.
+- **K3341** (US): 3D file, fonts, start-up file the same, the compiler takes our shaders, all its 1,777 screens open. Texts are worded
+  differently but the numbers mean the same.
+- **K1006** (China): Java and shaders fit, the 3D file is another build with the same nine cars. Our two fonts have no Chinese
+  letters, and it has no Info area. Not without a font.
+- Of the others only the names and signatures of the Java are known: K3324 (US) as K3341. K2570, K2589: a few small
+  differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
+- The installer still takes K3663 only (`trains.txt`).

@@ -17,7 +17,7 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
    menu showing first (seen 2026-12-29).
 3. **The inner screens**: radio, stations and lists seen in the car; sound,
    phone and media (0.20), all the others (0.21), and the row icons, message
-   cards and live car behind the radio station (0.22) not tried there yet. The
+   cards and live car behind the radio station (0.22) and the other eight cars (0.23) not tried there yet. The
    car pages keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
    look alone off and on, from the next restart.
 

@@ -62,10 +62,10 @@ static void costs(int w, int h, Anim *a, Words *t) {
 
 int main(int argc, char **argv) {
     static Anim an; Words tx = { "", "", "3D test", NULL, "V6 TDI" }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
-    if (argc == 6 && !strcmp(argv[1], "live")) {
+    if ((argc == 6 || argc == 8) && !strcmp(argv[1], "live")) {      /* the last two: which car, as the unit is coded */
         w = atoi(argv[2]); h = atoi(argv[3]);
         if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
-        return live(w, h, atoi(argv[4]), argv[5]); }
+        return live(w, h, atoi(argv[4]), argv[5], scene_which(argc == 8 ? atoi(argv[6]) : 0, argc == 8 ? atoi(argv[7]) : 0)); }
     if (argc < 5) { fprintf(stderr, "mmi3d <width> <height> <smooth 0|1> <3D file> [s s]\n"); return 2; }
     w = atoi(argv[1]); h = atoi(argv[2]); smooth = atoi(argv[3]);
     if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }
@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
     if (window_idle(&i) >= 0) printf("the unit has been on for %.1f minutes\n", now() / 60);
     busy(); say("start"); low = window_free_kb();
     if (low >= 0 && low < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
-    if (!scene_read(argv[4])) { printf("ERROR: no thread to read the car\n"); return 1; }
+    if (!scene_read(argv[4], scene_which(0, 0))) { printf("ERROR: no thread to read the car\n"); return 1; }
     t0 = now();
     if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
     printf("graphics: %s, %s\nwindow %d x %d, smooth edges %s\n", (const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION), w, h, got ? "on" : smooth ? "NOT AVAILABLE" : "off");

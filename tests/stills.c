@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
     int smooth, i, n;
     if (argc != 3 && argc != 5) { puts("stills <content.kzb> <folder> [car, such as AU573_A7_PA, and its picture, such as Atlas_A7_x1024]"); return 2; }
     snprintf(model, sizeof model, "/Scenes/%s_Geometry/", argc == 5 ? argv[3] : "AU572_Allroad_PA");
-    snprintf(paint, sizeof paint, "/Resource Files/Images/Texture_Car/%s.png", argc == 5 ? argv[4] : "Atlas_A6_PA_Allroad_1024");
+    snprintf(paint, sizeof paint, "/Resource Files/Images/Texture_Car/%s.%s", argc == 5 ? argv[4] : "Atlas_A6_PA_Allroad_1024", argc == 5 && strstr(argv[4], "S7") ? "jpg" : "png");
     if (!kzb_load(argv[1], model, paint, &car, why, sizeof why)
         || !window_open(W, H, 5, 1, &smooth, why, sizeof why) || !scene_init(&car, why, sizeof why)) { puts(why); return 1; }
     /* Sound and media in the orange of their screens, the phone in its green, from sides that leave room for buttons and text. */

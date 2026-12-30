@@ -24,7 +24,7 @@ public final class EveryCheck {
     public static void main(String[] a) throws Exception {
         SkinCheck.images = a[0]; System.setProperty("ImageRoot", a[0]); System.setProperty("mmireskin.dir", a[2]); System.setProperty("mmireskin.tmp", a[3] + "/log3"); System.setProperty("PCSIM_NO3D", "true"); SkinCheck.unit(a[1]);
         fi.hybrid.hwg.Graphics.folder(a[2]); Method put = Class.forName("local.mmireskin.Skin").getDeclaredMethod("put"); put.setAccessible(true); put.invoke(null); int all = 0, live = 0, behind = 0, car = 0; List<String> not = new ArrayList<>(); int marks = 0, notes = 0;
-        for (String area : AREAS) { String at = "de.audi.tghu." + area.toLowerCase() + ".hmi.mibhigh3d." + area + "Screen"; Class<?> k = Class.forName(at + "Factory"); int n = 0, b = 0;
+        for (String area : AREAS) { String at = "de.audi.tghu." + area.toLowerCase() + ".hmi.mibhigh3d." + area + "Screen"; Class<?> k; try { k = Class.forName(at + "Factory"); } catch (ClassNotFoundException e) { System.out.println("      " + area + ": this unit has no such area"); continue; } int n = 0, b = 0;
             for (int i = 1; i < 40; i++) { Class<?> bag; try { bag = Class.forName(at + "Bag" + i); } catch (ClassNotFoundException e) { continue; }
                 for (Method m : bag.getDeclaredMethods()) { if (m.getParameterCount() != 2 || m.getParameterTypes()[0] != k || !de.audi.atip.hmi.view.Screen.class.isAssignableFrom(m.getReturnType())) continue;
                     m.setAccessible(true); Object o = SkinCheck.made(k); SkinCheck.f(k, "hmiService").set(null, AbstractWidget.hmiService); ScreenWidget s; try { s = (ScreenWidget) m.invoke(null, o, 0); } catch (InvocationTargetException e) { not.add(m.getName()); continue; } n++;

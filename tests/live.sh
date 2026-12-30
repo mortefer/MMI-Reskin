@@ -33,8 +33,9 @@ say 1 1009; sleep .4; station; sleep 1; say 1 1008; sleep .4; station; sleep .4;
 kill -TERM $P; wait $P; ok "ends when asked" 0 $?; ok "and stops counting" "" "$(beat)"
 ok "how it ended" STOPPED "$(tail -1 /tmp/log)"; ok "no errors, no leaks" 0 "$(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"; grep -E "ERROR|Sanitizer|runtime|shown for" /tmp/log | head
 # opened while the car is still being read: the empty stage at once, then the car
-rm -f /out/*.ppm $T.go $T.ready; say 1 1009; : > $T.go; FRAMES=1 /tmp/live live 800 480 0 /k/content.kzb > /tmp/log 2>&1 & P=$!
+rm -f /out/*.ppm $T.go $T.ready; say 1 1009; : > $T.go; FRAMES=1 /tmp/live live 800 480 0 /k/content.kzb 573 0 > /tmp/log 2>&1 & P=$!
 sleep 2.5; ok "opened early: it draws" yes "$([ $(pics) -gt 10 ] && echo yes)"; say 1 1008; sleep .5; say 0 1008; sleep .3; say 1 1007; sleep .5
 kill -TERM $P; wait $P; ok "and ends well" "0 STOPPED 0" "$? $(tail -1 /tmp/log) $(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"
+ok "an A7 when the unit says so" 1 "$(grep -c "^the car: 573 0" /tmp/log)"
 rm -f $T.go $T.ready; : > $T.go; head -c 9000000 /k/content.kzb > /tmp/cut; /tmp/live live 800 480 0 /tmp/cut > /tmp/log 2>&1; ok "a broken 3D file: it goes, so the stock menu stays" "5 FAILED no" "$? $(tail -1 /tmp/log) $([ -f $T.alive ] && echo yes || echo no)"
 exit $F'

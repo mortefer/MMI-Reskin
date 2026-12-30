@@ -49,6 +49,7 @@ public final class Menu implements Runnable {
     private static String[] labels = new String[0];
     private static RandomAccessFile out;
 
+    static int type, line;                              /* the car; 0: not known */
     private static volatile boolean alive;
     private static volatile boolean car;               /* and it has the car: a station may show it */
     private static volatile boolean coming;            /* mmi3d is on its way */
@@ -77,6 +78,11 @@ public final class Menu implements Runnable {
         }
         if (!cardSaysOff()) {
             try {
+                coded();
+            } catch (Throwable e) {
+                log("the unit does not say which car it is in", e);
+            }
+            try {
                 Skin.put();                             /* here and now: before the first screen, on the graphics' thread */
             } catch (Throwable e) {
                 log("inner screens: Audi's look", e);
@@ -86,6 +92,20 @@ public final class Menu implements Runnable {
         t.setDaemon(true);
         t.setPriority(Thread.NORM_PRIORITY);            /* less once the program is there */
         t.start();
+    }
+
+    /** Which car, as the unit is coded; Audi's 3D engine is told the same two numbers right after this. */
+    private static void coded() throws Exception {
+        Object f = field(WIDGET, "framework").get(null), a = method(f, "getSysApp", new Class[0]).invoke(f, new Object[0]);
+        Object c = method(a, "getDiagnosisCOD", new Class[0]).invoke(a, new Object[0]);
+        int t = coded(c, "getCarClass") * 100 + coded(c, "getCarGeneration") * 10 + coded(c, "getCarDerivate");
+        line = coded(c, "getCarDerivateSupplement");
+        type = t;
+        log("the car: ".concat(String.valueOf(type)).concat(" ").concat(String.valueOf(line)));
+    }
+
+    private static int coded(Object c, String name) throws Exception {
+        return ((Number) method(c, name, new Class[0]).invoke(c, new Object[0])).intValue();
     }
 
     public void run() {
@@ -172,7 +192,8 @@ public final class Menu implements Runnable {
             log("in place before the first screen");
         }
         if (new File(DIR.concat("/menu.sh")).exists()) {
-            script = Runtime.getRuntime().exec(new String[] {"/bin/sh", DIR.concat("/menu.sh")});
+            script = Runtime.getRuntime().exec(type == 0 ? new String[] {"/bin/sh", DIR.concat("/menu.sh")}
+                    : new String[] {"/bin/sh", DIR.concat("/menu.sh"), String.valueOf(type), String.valueOf(line)});
         }
         long looks = WAIT / 150L;                       /* not by the clock: the unit sets it while it starts */
         boolean hooked = false;

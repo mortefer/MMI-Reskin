@@ -37,17 +37,17 @@ static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDO
 static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_kind(m->id[i]); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; }
 static int list_changed(const Menu *a, const Menu *b) { return a->n != b->n || memcmp(a->id, b->id, sizeof a->id); }
 
-int live(int w, int h, int smooth, const char *kzb) {
-    static Anim an, st; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
+int live(int w, int h, int smooth, const char *kzb, const Which *which) {
+    static Anim an, st; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, which->engine }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
     double last, t, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
 #endif
     unlink(TMP ".ready"); unlink(TMP ".alive");
-    f = window_free_kb(); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
+    f = window_free_kb(); printf("the car: %d %d\n", which->type, which->line); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
-    if (!scene_read(kzb)) { printf("ERROR: no thread to read the car\n"); return 1; }
+    if (!scene_read(kzb, which)) { printf("ERROR: no thread to read the car\n"); return 1; }
     if (!window_open(w, h, WINDOW_ID, smooth, &got, err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); return 6; }
     scene_covers = COVERS(got);
     if (!scene_stage(err, sizeof err)) { printf("ERROR: %s\n", err); scene_free(); window_close(); return 7; }

@@ -9,7 +9,9 @@ typedef struct { const char *title, *line, *left, *right, *engine; } Words;     
  *   scene_stage    what the empty stage needs; from here on scene_draw works
  *   scene_more     a little more of the car for the chip, once per picture: 0 not yet, 1 it is there, below 0 failed
  * scene_init does all of it at once, for the tests; the car's memory may be freed after it. */
-int  scene_read(const char *file);
+typedef struct { int type, line; const char *scene, *atlas, *engine; } Which;
+const Which *scene_which(int type, int line);            /* never NULL: an unknown car gets the nearest */
+int  scene_read(const char *file, const Which *which);
 int  scene_stage(char *err, int errlen);
 int  scene_more(char *err, int errlen);
 int  scene_init(Car *c, char *err, int errlen);

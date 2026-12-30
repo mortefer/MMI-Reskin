@@ -1,5 +1,6 @@
 #!/bin/sh
 # Runs the 3D menu for as long as the unit is on. Started by MmiReskin.jar with the interface, never by hand.
+# menu.sh [<type> <line>]: the car, as the unit is coded (scene_which in src/scene.c)
 . /mnt/app/mmi-reskin/common.sh
 trap '' 1 13
 if running; then exit 0; fi
@@ -38,6 +39,7 @@ while :; do
         # lib-target holds the shader compiler.
         LD_LIBRARY_PATH=/eso/lib:/lib:/usr/lib:/armle/lib:/armle/usr/lib:/root/lib-target:/mnt/app/root/lib-target; IPL_CONFIG_DIR=/etc/eso/production
         export LD_LIBRARY_PATH IPL_CONFIG_DIR
+        if [ $# = 2 ]; then exec $DIR/mmi3d live $SIZE 1 $KZB $1 $2; fi
         exec $DIR/mmi3d live $SIZE 1 $KZB
     ) &
     PROG=$!

@@ -1,4 +1,5 @@
 #include "kzb.h"
+#include <ctype.h>
 #include <fcntl.h>
 #include <math.h>
 #include <stdio.h>
@@ -94,6 +95,32 @@ static void get(const uint8_t *p, int ty, int dim, float *o, int want) {
     }
 }
 static int8_t q8(float f) { f *= 127.f; if (f > 127) f = 127; if (f < -127) f = -127; return (int8_t)f; }
+/* Audi named the parts of its nine cars in nine ways: here each gets the Allroad's name. NULL: a part we leave out, which
+ * is the car upside down for the floor and the second interior, the same one seen from the other side. */
+static const char *role(const char *path, const char *name) {
+    char p[200], n[64]; int i; for (i = 0; path[i] && i < 199; i++) p[i] = (char)tolower((unsigned char)path[i]);
+    p[i] = 0; for (i = 0; name[i] && i < 63; i++) n[i] = (char)tolower((unsigned char)name[i]);
+    n[i] = 0;
+#define HAS(s, w) (strstr(s, w) != NULL)
+    if (HAS(p, "mirr") || HAS(p, "reflection")) return NULL;
+    if (HAS(n, "interi")) return HAS(p, "right") || HAS(p, "recht") ? NULL : "Interieur";
+    if (HAS(n, "wheel")) return "Wheel";
+    if (HAS(n, "frontlight") || HAS(n, "headlight")) return "Frontlight";
+    if (HAS(n, "rearlight")) return "Rearlight";
+    if (HAS(n, "scheib") || HAS(n, "window") || HAS(n, "glass")) return "Scheiben";
+    return HAS(n, "body") || HAS(n, "exteri") || HAS(n, "extereur") ? "Body" : name;
+#undef HAS
+}
+/* Every car stands where the Allroad does, by its wheels: the scenes and their cameras are made for that place. */
+static void stand(Car *c) {
+    static const float WANT[3] = { -2.164f, .012f, -.347f }; float lo[3] = { 1e9f, 1e9f, 1e9f }, hi[3] = { -1e9f, -1e9f, -1e9f }, f0 = 1e9f, f1 = -1e9f, d[3]; int i, j, k;
+    for (i = 0; i < c->nm; i++) if (!strcmp(c->m[i].sub[0].part, "Wheel")) for (j = 0; j < c->m[i].nv; j++) for (k = 0; k < 3; k++) { float v = c->m[i].v[j].p[k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+    if (lo[0] > hi[0]) return;
+    for (i = 0; i < c->nm; i++) if (!strcmp(c->m[i].sub[0].part, "Wheel")) for (j = 0; j < c->m[i].nv; j++) { float v = c->m[i].v[j].p[0]; if (v < (lo[0] + hi[0]) / 2) { if (v < f0) f0 = v; if (v > f1) f1 = v; } }
+    d[0] = WANT[0] - (f0 + f1) / 2; d[1] = WANT[1] - lo[1]; d[2] = WANT[2] - (lo[2] + hi[2]) / 2;
+    for (k = 0; k < 3; k++) if (fabsf(d[k]) < .004f) d[k] = 0;
+    for (i = 0; i < c->nm; i++) for (j = 0; j < c->m[i].nv; j++) for (k = 0; k < 3; k++) c->m[i].v[j].p[k] += d[k];
+}
 static const char *leaf(const char *p) { const char *s = strrchr(p, '/'); return s ? s + 1 : p; }
 
 static int parse(Kz *z, const uint8_t *d, int l, int n0, uint32_t abs, int mode, const float *M, const char *part, Mesh *o, int *mats) {
@@ -108,6 +135,7 @@ static int parse(Kz *z, const uint8_t *d, int l, int n0, uint32_t abs, int mode,
         p += 2 + k; PAD(); NEED(12);
         A[i].sem = le32(d + p); A[i].ty = le32(d + p + 4); A[i].dim = le32(d + p + 8); p += 12;
         if ((A[i].ty != 6 && A[i].ty != 7) || A[i].dim < 1 || A[i].dim > 4 || A[i].sem < 0 || A[i].sem > 19) return 0;
+        if (A[i].sem == 3) { for (k = 0; k < i; k++) if (A[k].sem == 3) A[i].sem = 19; }     /* a second set is for the shadows: some cars have it */
         A[i].off = off; off += (A[i].ty == 6 ? 2 : 4) * A[i].dim;
     }
     NEED(4); nv = le32(d + p); p += 4;
@@ -181,7 +209,7 @@ int kzb_load(const char *file, const char *scene, const char *atlas, Car *c, cha
     for (i = 0; i < z->nk && !z->bad; i++) matrix(z, &z->k[i]);
     for (i = 0; i < z->nk && !z->bad; i++) {
         Node *k = &z->k[i]; const char *nm = leaf(k->path); float M[16]; uint8_t *b; int l, n0, ref, mats[12]; Mesh *m = &c->m[c->nm];
-        if (z->e[k->idx - 1].type != 120 || strstr(k->path, "/mirror/") || strstr(k->path, "Interior_rightside")) continue;
+        if (z->e[k->idx - 1].type != 120 || !(nm = role(k->path, nm))) continue;
         if (c->nm == 16) { fail(z, "more parts than expected"); break; }
         memcpy(M, k->m, sizeof M);
         {   /* the folders it is in are nodes too: the nearest one first */
@@ -207,6 +235,7 @@ int kzb_load(const char *file, const char *scene, const char *atlas, Car *c, cha
     }
     if (z->bad) goto out;
     if (!c->nm) { fail(z, "the car has no parts"); goto out; }
+    stand(c);
     for (i = 0, n = 0, p = 0x40; i < (int)top; i++) p = names(z->d, z->dn, p, &n, w, nw);
     free(z->d); z->d = NULL;
     if (z->atlasIdx) {

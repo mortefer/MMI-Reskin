@@ -95,6 +95,7 @@ public final class MenuCheck {
             s = switched(); check(how + ": the stock menu is back, with its label", s != null && s == 24 && wizard.getTooltipMode() == 1);
             if (how.equals("never")) { beating = true; s = switched(); check("never: comes after all, ours takes over", s != null && s == 99 && wizard.getTooltipMode() == 3); }
         }
+        if (how.equals("comes")) check("the program is told the car of the coding", Files.readString(tmp.resolve("started")).equals("started 573 5\n"));
         close(1); check(how + ": closed", head()[1] == 0); Thread.sleep(400); check(how + ": no switch after that", switches.isEmpty());
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
@@ -159,11 +160,16 @@ public final class MenuCheck {
         run(app, dc, no, ed);
     }
 
+    /** The unit's coding: an S7 in one of the runs, none in the others. */
+    static final Map<String, Byte> coding = new HashMap<>();
+    static Object sysapp() { return stand(de.audi.atip.sysapp.ISysApp.class, (p, m, v) -> m.getName().equals("getDiagnosisCOD") ? stand(de.audi.atip.sysapp.carcoding.Coding.class, (q, n, w) -> coding.containsKey(n.getName()) ? coding.get(n.getName()) : nothing(n)) : nothing(m)); }
+
     static KanziApplication setup(String[] a, String script) throws Exception {
+        if (a.length > 1 && a[1].equals("comes")) { coding.put("getCarClass", (byte) 5); coding.put("getCarGeneration", (byte) 7); coding.put("getCarDerivate", (byte) 3); coding.put("getCarDerivateSupplement", (byte) 5); }
         tmp = Path.of(a[0]); ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
         System.setProperty("platform", "WIN32"); System.setProperty("tcpPort", "" + ss.getLocalPort());
         System.setProperty("mmireskin.tmp", tmp + "/r"); System.setProperty("mmireskin.dir", tmp.toString()); 
-        Files.writeString(tmp.resolve("ON"), "1\n"); Files.writeString(tmp.resolve("menu.sh"), "echo started > " + tmp + "/started\n" + script + "\n");
+        Files.writeString(tmp.resolve("ON"), "1\n"); Files.writeString(tmp.resolve("menu.sh"), "echo \"started $*\" > " + tmp + "/started\n" + script + "\n");
         Thread t = new Thread(() -> engine(ss)); t.setDaemon(true); t.start();
         Thread b = new Thread(() -> { for (;;) try { if (beating) try (java.nio.channels.FileChannel c = java.nio.channels.FileChannel.open(tmp.resolve("r.alive"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) { c.write(java.nio.ByteBuffer.wrap((++beat + "\n").getBytes()), 0); } Thread.sleep(100); } catch (Exception e) { } }); b.setDaemon(true); b.start();
         LogChannel no = blank(NullLogChannel.class);
@@ -172,7 +178,7 @@ public final class MenuCheck {
         EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> {
             if (m.getName().equals("postEvent")) { if (v[0] instanceof RunnableEvent) hmi.submit(((RunnableEvent) v[0]).getRunnable()); else if (v[0] instanceof Engine3DCallbackEvent) { Engine3DCallbackEvent e = (Engine3DCallbackEvent) v[0]; answers.add(new int[] { e.getCallbackFunction(), e.getParam1(), e.getParam2() }); } }
             return nothing(m); });
-        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> m.getName().equals("getLogChannel") ? no : nothing(m));
+        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> m.getName().equals("getLogChannel") ? no : m.getName().equals("getSysApp") && !coding.isEmpty() ? sysapp() : nothing(m));
         AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getRootWindow": return root; case "getEventDispatcher": return ed; case "getDisplayManager": return dm; default: return nothing(m); } });
         f(DisplayControllerWidget.class, "logDisplay").set(null, no);
         terminal = blank(HMITerminalImplMIBHigh3D.class); f(terminal.getClass(), "rootWindow").set(terminal, root);
@@ -193,7 +199,8 @@ public final class MenuCheck {
         Constructor<?> k = Engine3DWizardListener.class.getConstructor(int.class, EventDispatcher.class);
         app.registerWizardListener((IEngine3DWizardListener) k.newInstance(0, ed));
         check("then stands in for the engine", until(() -> wz.get(null) != app && f(ScreenWidget3D.class, "engine3D").get(null) != app, 1000));
-        check("the program is started once", until(() -> Files.exists(tmp.resolve("started")), 2000));
+        check("the program is started once", until(() -> Files.exists(tmp.resolve("started")), 2000)); Thread.sleep(200);
+        check("no coding: no car is told", Files.readString(tmp.resolve("started")).equals("started \n"));
 
         open(1); check("program not there: stock screen", switched() == 24 && dc.getTargetContextID() == 24 && wizard.getTooltipMode() == 1);
         close(1); program(true);

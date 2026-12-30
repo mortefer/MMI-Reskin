@@ -151,6 +151,18 @@ final class Skin {
                 }
             }
         }
+        /* The pictures with a car in them are the Allroad's; a package for every car has the others as 573-0_10000.png. */
+        String mine = String.valueOf(Menu.type).concat("-").concat(String.valueOf(Menu.line)).concat("_");
+        int cars = 0;
+        for (int i = 0; all != null && i < all.length; i++) {
+            if (all[i].startsWith(mine) && all[i].endsWith(".png")) {
+                ours.put(new Integer(all[i].substring(mine.length(), all[i].length() - 4)), Menu.DIR.concat("/").concat(all[i]));
+                cars++;
+            }
+        }
+        if (cars > 0) {
+            Menu.log("inner screens: pictures of this car, ".concat(String.valueOf(cars)));
+        }
         if (ours.size() == 0) {
             throw new IllegalStateException("none here");
         }

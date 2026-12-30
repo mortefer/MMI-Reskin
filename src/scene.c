@@ -13,6 +13,7 @@
 #define GL_ETC1_RGB8_OES 0x8D64
 #endif
 #define CZ (-.335f)
+#define AERIAL v3(2.3f, 2.25f, -.34f)       /* the Allroad's */
 #define PI 3.14159265f
 long scene_gpu_bytes;
 int scene_parts = PART_ALL, scene_covers, scene_corners;
@@ -20,6 +21,7 @@ int scene_parts = PART_ALL, scene_covers, scene_corners;
 /* ---------- small maths, column-major as OpenGL wants it ---------- */
 typedef struct { float m[16]; } M4;
 typedef struct { float x, y, z; } V3;
+static V3 aerial = { 2.3f, 2.25f, -.34f }, found = { 2.3f, 2.25f, -.34f };
 static V3 v3(float x, float y, float z) { V3 r = { x, y, z }; return r; }
 static M4 mul(M4 a, M4 b) { M4 r; int i, j; for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) r.m[i * 4 + j] = a.m[j] * b.m[i * 4] + a.m[4 + j] * b.m[i * 4 + 1] + a.m[8 + j] * b.m[i * 4 + 2] + a.m[12 + j] * b.m[i * 4 + 3]; return r; }
 static M4 ident(void) { M4 r; int i; for (i = 0; i < 16; i++) r.m[i] = i % 5 == 0; return r; }
@@ -318,12 +320,12 @@ static const float PAINT[4] = { .80f, .82f, .84f, 1 }, PAINTK[4] = { .55f, 1.f, 
 static void material(Item *i, const char *part, const char *m) {
     set4(i->col, 1, 1, 1, 1); set4(i->k, .05f, .25f, 1, 0);
     if (strstr(m, "Paint")) { memcpy(i->col, PAINT, 16); memcpy(i->k, PAINTK, 16); }
-    else if (strstr(m, "Windows")) { set4(i->col, .03f, .035f, .045f, strcmp(part, "Frontlight") ? .72f : .14f); set4(i->k, .1f, 1.3f, 0, 0); i->glass = 1; }
-    else if (strstr(m, "Alloy")) set4(i->k, .7f, .9f, 1, 0);
+    else if (strstr(m, "Windows") || strstr(m, "HeadlightCover")) { set4(i->col, .03f, .035f, .045f, strcmp(part, "Frontlight") ? .72f : .14f); set4(i->k, .1f, 1.3f, 0, 0); i->glass = 1; }
+    else if (strstr(m, "Alloy") || strstr(m, "Rims")) set4(i->k, .7f, .9f, 1, 0);
     else if (strstr(m, "Brake")) set4(i->k, .5f, .6f, 1, 0);
-    else if (strstr(m, "Tyre")) set4(i->k, 0, .12f, 1, 0);
-    else if (strstr(m, "Exhaust")) { set4(i->col, .8f, .83f, .85f, 1); set4(i->k, 1, 1.2f, 0, 0); }
-    else if (strstr(m, "Grill")) { set4(i->col, .58f, .61f, .64f, 1); set4(i->k, 1, .9f, 0, 0); }
+    else if (strstr(m, "Tyre") || strstr(m, "Tire")) set4(i->k, 0, .12f, 1, 0);
+    else if (strstr(m, "Exhaust") || strstr(m, "Chrome") || strstr(m, "Reiling")) { set4(i->col, .8f, .83f, .85f, 1); set4(i->k, 1, 1.2f, 0, 0); }
+    else if (strstr(m, "Grill") && !strstr(m, "Grillback")) { set4(i->col, .58f, .61f, .64f, 1); set4(i->k, 1, .9f, 0, 0); }
     else if (strstr(m, "Rear_L")) set4(i->k, 0, .9f, 1, .55f);
 }
 static void ball(List *l, float r, float X, float Y, float Z) {
@@ -332,9 +334,10 @@ static void ball(List *l, float r, float X, float Y, float Z) {
         quad(l, B(0), B(1), B(2), B(3), n[0], n[1], n[2], n[3]); }
 #undef B
 }
+static V3 arc(int k, float u); static void arcs(List *l) { int i, k; const V3 w = v3(1, 0, 0); for (i = 0; i < 5; i++) for (k = 0; k < 20; k++) { push(l, arc(i, k / 20.f), w, 0, 0); push(l, arc(i, (k + 1) / 20.f), w, 0, 0); } }
 static V3 arc(int k, float u) {      /* from the antenna up to the globe */
     float a = k * 2 * PI / 5, p = (1 - u) * (1 - u), q = 2 * u * (1 - u), r = u * u;
-    return v3(2.3f * p + (2.3f + cosf(a) * .9f) * q + (1.1f + cosf(a) * .5f) * r, 2.25f * p + 3.1f * q + 3.5f * r, CZ + (sinf(a) * .9f) * q + (sinf(a) * .5f) * r);
+    return v3(aerial.x * p + (aerial.x + cosf(a) * .9f) * q + (1.1f + cosf(a) * .5f) * r, aerial.y * p + 3.1f * q + 3.5f * r, CZ + (sinf(a) * .9f) * q + (sinf(a) * .5f) * r);
 }
 static V3 way(float u) {              /* the route on the ground */
     static const float c[6][2] = { { 4, 0 }, { 0, 0 }, { -5, 0 }, { -9, -.4f }, { -12, -2.6f }, { -15, -3.2f } }; float o[2]; int i, k; u = cl(u) * 5; i = (int)u; if (i > 4) i = 4; u -= i;
@@ -361,7 +364,7 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
 #define G(i, j) v3(.78f * sinf((i) * PI / 12) * cosf((j) * PI / 10), .78f * cosf((i) * PI / 12), .78f * sinf((i) * PI / 12) * sinf((j) * PI / 10))
     for (i = 0; i < 12; i++) for (k = 0; k < 20; k++) { push(&s[GLOBE], G(i, k), w, 0, 0); push(&s[GLOBE], G(i + 1, k), w, 0, 0); if (i) { push(&s[GLOBE], G(i, k), w, 0, 0); push(&s[GLOBE], G(i, k + 1), w, 0, 0); } }
 #undef G
-    for (i = 0; i < 5; i++) for (k = 0; k < 20; k++) { push(&s[ARCS], arc(i, k / 20.f), w, 0, 0); push(&s[ARCS], arc(i, (k + 1) / 20.f), w, 0, 0); }
+    arcs(&s[ARCS]);
     for (i = 0; i < 80; i++) { V3 a = way(i / 80.f), b = way((i + 1) / 80.f), d = norm(sub(way((i + 1) / 80.f), way((i - 1) / 80.f))), e = norm(sub(way((i + 2) / 80.f), way(i / 80.f))), p[4]; float t[6][2] = { { 0, 0 }, { 0, 1 }, { 1, 1 }, { 0, 0 }, { 1, 1 }, { 1, 0 } }; static const int g[6] = { 0, 1, 2, 0, 2, 3 };
         p[0] = v3(a.x - d.z * .36f, a.y, a.z + d.x * .36f); p[1] = v3(a.x + d.z * .36f, a.y, a.z - d.x * .36f); p[2] = v3(b.x + e.z * .36f, b.y, b.z - e.x * .36f); p[3] = v3(b.x - e.z * .36f, b.y, b.z + e.x * .36f);
         for (k = 0; k < 6; k++) push(&s[ROUTE], p[g[k]], u, (i + t[k][0]) / 80.f, t[k][1]); }
@@ -383,11 +386,11 @@ static void program(void) {
 }
 
 /* ---------- loading: the stage first, the car while one looks at it ---------- */
-static Car load_car; static int loaded_, load_rc, threaded; static int load_done, stage_up, quit_; static pthread_t load_th; static char load_err[256]; static double load_t0, load_t1, load_t2; static time_t load_from;
+static Car load_car; static const Which *load_which; static int loaded_, load_rc, threaded; static int load_done, stage_up, quit_; static pthread_t load_th; static char load_err[256]; static double load_t0, load_t1, load_t2; static time_t load_from;
 static double clock_(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 int scene_stage(char *err, int errlen) {
     int i; List s[NSHAPE]; Vtx q[4]; static const float un[4][2] = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
-    memset(s, 0, sizeof s); oom = 0; nit = nlow = nbuf = nhub = nblock = nprog = goodprogs = later = nparcel = nsent = loaded_ = 0; scene_gpu_bytes = 0; scene_corners = 0;
+    memset(s, 0, sizeof s); oom = 0; nit = nlow = nbuf = nhub = nblock = nprog = goodprogs = later = nparcel = nsent = loaded_ = 0; aerial = AERIAL; scene_gpu_bytes = 0; scene_corners = 0;
     while (nprog < STAGE) program();
     glGenBuffers(sizeof buf / sizeof *buf, buf); glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
     shapes(s); if (!pictures()) oom = 1;
@@ -400,9 +403,21 @@ int scene_stage(char *err, int errlen) {
     if ((i = glGetError())) { snprintf(err, errlen, "the graphics chip is out of memory (0x%x)", i); return 0; }
     later = 1; TELL(stage_up, 1); return 1;
 }
+/* The fin on the roof: where the middle of the car is higher than what is beside it. The body has no name for it. */
+static V3 fin(const Mesh *m) {
+    float top[56], side[56], best = .02f, x[56]; int i, k; V3 r = AERIAL;
+    for (i = 0; i < 56; i++) top[i] = side[i] = -9;
+    for (i = 0; i < m->nv; i++) { const float *p = m->v[i].p; float z = fabsf(p[2] + .347f); k = (int)floorf((p[0] - .6f) / .04f); if (k < 0 || k > 55 || p[1] < 1.8f) continue;
+        if (z < .05f && p[1] > top[k]) { top[k] = p[1]; x[k] = p[0]; }
+        if (z > .12f && z < .45f && p[1] > side[k]) side[k] = p[1]; }
+    for (k = 0; k < 56; k++) { float s = side[k]; for (i = 1; s < 0 && i < 8; i++) { if (k >= i) s = side[k - i]; if (s < 0 && k + i < 56) s = side[k + i]; }
+        if (s > 0 && top[k] - s > best) { best = top[k] - s; r.x = x[k] - .085f; r.y = top[k] + .016f; } }
+    return r;
+}
 /* The car's shapes, ready for the chip. No graphics call in here: it runs in the second thread. */
 static int prepare(const Car *c, char *err, int errlen) {
-    int i, j, k; List body = { 0 }, bon = { 0 }, e[NENG]; memset(e, 0, sizeof e);
+    int i, j, k, bi = -1, bj = 0, inside = 0; List body = { 0 }, bon = { 0 }, e[NENG]; memset(e, 0, sizeof e);
+    for (i = 0; i < c->nm; i++) for (j = 0; j < c->m[i].nsub; j++) { const Sub *u = &c->m[i].sub[j]; if (!strcmp(u->part, "Body") && strstr(u->mat, "Paint") && (bi < 0 || u->count > c->m[bi].sub[bj].count)) { bi = i; bj = j; } }
     for (i = 0; i < c->nm && !ASK(quit_); i++) {
         const Mesh *m = &c->m[i]; int wheel = 0;
         if (m->nsub && strstr(m->sub[0].part, "Wheel") && nhub < 7) { V3 lo = v3(1e9f, 1e9f, 1e9f), hi = v3(-1e9f, -1e9f, -1e9f);
@@ -411,7 +426,7 @@ static int prepare(const Car *c, char *err, int errlen) {
         for (j = 0; j < m->nsub && nit < 38; j++) {
             const Sub *u = &m->sub[j]; Item *o = &it[nit];
             memset(o, 0, sizeof *o); material(o, u->part, u->mat); o->wheel = wheel; o->fade = strstr(u->part, "Body") || strstr(u->part, "Rearl") || strstr(u->part, "Frontl") || strstr(u->part, "Scheib"); nit++;
-            if (i == 0 && j == 0) {     /* the painted body: split in body and bonnet */
+            if (i == bi && j == bj) {   /* the painted body: split in body and bonnet */
                 for (k = u->first; k + 2 < u->first + u->count; k += 3) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
                 o->count = -1; continue;
             }
@@ -419,9 +434,11 @@ static int prepare(const Car *c, char *err, int errlen) {
             o->count = weld(m->v, m->ix + u->first, u->count, 0, &o->vb, &o->ib);
             /* In the floor: no inside, brakes, grille or pipes, nobody can tell. */
             if (!strstr(u->part, "Interieur") && !strstr(u->mat, "Brake") && !strstr(u->mat, "Grill") && !strstr(u->mat, "Exhaust")) { lower(o, m->v, m->ix + u->first, u->count, .05f, 0); }
-            if (strstr(u->part, "Interieur")) { seat = *o; seat.first = 0; seat.count = weld(m->v, m->ix + u->first, u->count, .03f, &seat.vb, &seat.ib); o->fade = 3; }
+            if (strstr(u->part, "Interieur") && u->count > inside) { inside = u->count; seat = *o; seat.first = 0; seat.count = weld(m->v, m->ix + u->first, u->count, .03f, &seat.vb, &seat.ib); }
+            if (strstr(u->part, "Interieur")) o->fade = 3;
         }
     }
+    if (bi >= 0) found = fin(&c->m[bi]);
     if (!ASK(quit_)) engine(e);
     if (oom || ASK(quit_)) { free(body.v); free(bon.v); for (i = 0; i < NENG; i++) free(e[i].v); snprintf(err, errlen, "out of memory (shapes)"); return 0; }
     for (i = 0; i < nit; i++) if (it[i].count == -1) { it[i].count = body.n; lower(&it[i], body.v, NULL, body.n, .05f, 0); it[i].count = weld(body.v, NULL, body.n, 0, &it[i].vb, &it[i].ib); lower(&it[i], bon.v, NULL, bon.n, .05f, 1); }
@@ -441,6 +458,8 @@ static int finish(const Car *c, char *err, int errlen) {
     glGenTextures(1, &tCar); glBindTexture(GL_TEXTURE_2D, tCar); glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_ETC1_RGB8_OES, c->tw, c->th, 0, c->tbytes, c->etc1); scene_gpu_bytes += c->tbytes;
     if ((i = glGetError())) { snprintf(err, errlen, "the car's picture was refused (0x%x)", i); return 0; }
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    if (fabsf(found.x - aerial.x) > .03f || fabsf(found.y - aerial.y) > .03f) {     /* not the Allroad's: the lines to the globe start there too */
+        List l = { 0 }; aerial = found; arcs(&l); if (l.n == cS[ARCS]) { glBindBuffer(GL_ARRAY_BUFFER, vS[ARCS]); glBufferData(GL_ARRAY_BUFFER, (long)l.n * sizeof(Vtx), l.v, GL_STATIC_DRAW); } free(l.v); }
     loaded_ = 1; return 1;
 }
 int scene_init(Car *c, char *err, int errlen) {
@@ -449,15 +468,35 @@ int scene_init(Car *c, char *err, int errlen) {
     if (!prepare(c, err, errlen)) return 0;
     send(1L << 30); return finish(c, err, errlen);
 }
+/* The unit's coding names its car with two numbers: 571 sedan, 572 Avant, 573 A7; and 0 plain, 4 allroad, 5 S, 6 RS. */
+const Which *scene_which(int type, int line) {
+#define GEO(n) "/Scenes/" n "_Geometry/"
+#define PIC(n) "/Resource Files/Images/Texture_Car/Atlas_" n
+    static const Which W[] = {
+        { 572, 4, GEO("AU572_Allroad_PA"),   PIC("A6_PA_Allroad_1024.png"),       "V6 TDI" },
+        { 571, 0, GEO("AU571_A6_PA"),        PIC("A6_PA_x1024.png"),              "" },
+        { 571, 5, GEO("AU571_S_PA"),         PIC("S6_PA_x1024.png"),              "V8 TFSI" },
+        { 572, 0, GEO("AU572_Avant_PA"),     PIC("A6_PA_Avant_x1024.png"),        "" },
+        { 572, 5, GEO("AU572_S_PA"),         PIC("S6_PA_Avant_x1024.png"),        "V8 TFSI" },
+        { 572, 6, GEO("AU572_RS6_Avant_PA"), PIC("RS6_PA_Avant_16bit_1K.png"),    "V8 TFSI" },
+        { 573, 0, GEO("AU573_A7_PA"),        PIC("A7_x1024.png"),                 "" },
+        { 573, 5, GEO("AU573_S7_PA"),        PIC("S7_x1024.jpg"),                 "V8 TFSI" },
+        { 573, 6, GEO("AU573_RS7_PA"),       PIC("RS7_x1024.jpg"),                "V8 TFSI" } };
+    int i, n = (int)(sizeof W / sizeof *W);
+    for (i = 0; i < n; i++) if (W[i].type == type && W[i].line == line) return &W[i];
+    for (i = 0; i < n; i++) if (W[i].type == type && !W[i].line) return &W[i];      /* a line we do not know */
+    return W;
+}
 static void *reader(void *file) {
     load_rc = 5;
-    if (kzb_load(file, "/Scenes/AU572_Allroad_PA_Geometry/", "/Resource Files/Images/Texture_Car/Atlas_A6_PA_Allroad_1024.png", &load_car, load_err, sizeof load_err)) {
+    if (kzb_load(file, load_which->scene, load_which->atlas, &load_car, load_err, sizeof load_err)) {
         load_t1 = clock_(); load_rc = 7; while (!ASK(stage_up) && !ASK(quit_)) usleep(3000);
         if (!ASK(quit_) && prepare(&load_car, load_err, sizeof load_err)) load_rc = 0;
         load_t2 = clock_(); }
     TELL(load_done, 1); return NULL;
 }
-int scene_read(const char *file) {
+int scene_read(const char *file, const Which *which) {
+    load_which = which;
     memset(&load_car, 0, sizeof load_car); load_done = stage_up = quit_ = 0; load_t0 = clock_(); load_from = time(NULL);
     {   pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 512 * 1024);      /* the unit gives a thread little */
         threaded = !pthread_create(&load_th, &a, reader, (void *)file); pthread_attr_destroy(&a); }
@@ -583,8 +622,17 @@ static void bar(float h, float *c) {    /* the equaliser's colour for a height: 
 static V3 turned(const float *p, float th) { float x = p[0] - .165f, z = p[2] - CZ; return v3(x * cosf(th) + z * sinf(th), p[1], z * cosf(th) - x * sinf(th)); }
 static V3 mixv(V3 a, V3 b, float t) { return v3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
 static float angle(const Anim *a, float pos) { return (215 - pos * 360 / a->n) * PI / 180; }
-#define AERIAL v3(2.3f, 2.25f, -.34f)
 static int calm, aside, up;     /* the station: no swaying, and the picture so many pixels to the right and up */
+/* The way to the car's own screen. A smooth line from p to q, leaving with the speed v and arriving with w. */
+#define IN .55f                         /* so much of it is outside the car */
+static int side = 1;                    /* of the car it goes in and out at */
+static V3 curve(V3 p, V3 v, V3 q, V3 w, float u) {
+    float s = u * u, c = s * u, P = 2 * c - 3 * s + 1, V = c - 2 * s + u, Q = 3 * s - 2 * c, W = c - s;
+    return v3(P * p.x + V * v.x + Q * q.x + W * w.x, P * p.y + V * v.y + Q * q.y + W * w.y, P * p.z + V * v.z + Q * q.z + W * w.z); }
+/* On which side of the car the way begins or ends: seen from it once it has turned, or from the scene the menu goes to. */
+static float goes(const Anim *a, float th) {
+    int i = ((a->target % a->n) + a->n) % a->n, k = a->kind[i]; V3 e = v3(0, 0, -15.2f); if (k == K_PHONE) th = angle(a, a->target); else e = turned(KIND[k].eye, angle(a, i));
+    return e.x * sinf(th) + e.z * cosf(th); }
 static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
     const V3 hp = v3(0, 2.55f, -15.2f), hl = v3(0, .62f, 0); float H = atan2f(hp.x, hp.z), R = 15.2f, tot = 0, nm, A = 0, r = 0, Y = 0, z3 = a->Z[K_PHONE], t = a->t; int i, k; V3 l = hl; *fov = 24;
     for (k = 0; k < NKIND; k++) if (k != K_PHONE) tot += a->Z[k];
@@ -592,13 +640,23 @@ static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
     for (k = 0; k < NKIND; k++) { float z = a->Z[k] * nm, own = 0, d; V3 p, q; if (k == K_PHONE || z < 1e-4f) continue;
         for (i = 0; i < a->n; i++) if (a->kind[i] == k) own = angle(a, i);      /* where the car stands when this entry is in front */
         if (k == K_PLAIN) own = angle(a, a->plain);     /* there may be several of these */
-        p = turned(KIND[k].eye, own); q = turned(KIND[k].at, own); d = atan2f(p.x, p.z) - H; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
+        p = turned(KIND[k].eye, own); q = turned(KIND[k].at, own);
+        if (k == K_RADIO) { float x = aerial.x - 2.3f, y = aerial.y - 2.25f; V3 o = v3(x * cosf(own), y, -x * sinf(own)); p = v3(p.x + o.x, p.y + o.y, p.z + o.z); q = v3(q.x + o.x, q.y + o.y, q.z + o.z); }     /* it looks at this car's fin */ d = atan2f(p.x, p.z) - H; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
         A += z * d; r += z * (sqrtf(p.x * p.x + p.z * p.z) - R); Y += z * (p.y - hp.y); *fov += z * (KIND[k].fov - 24); l.x += (q.x - hl.x) * z; l.y += (q.y - hl.y) * z; l.z += (q.z - hl.z) * z; }
     tot = cl(tot); if (!calm) { A += tot * .035f * sinf(t * .8f); Y += tot * .1f * sinf(t * .55f); }
     *eye = v3((R + r) * sinf(H + A), hp.y + Y, (R + r) * cosf(H + A));
-    if (z3 > 1e-4f) {                   /* in through the rear window */
-        static const float m[3] = { 5.2f, 1.95f, CZ }; float u = 1 - z3; V3 q = turned(m, th), p = turned(KIND[K_PHONE].eye, th);
-        *eye = v3(eye->x * u * u + q.x * 2 * u * z3 + p.x * z3 * z3, eye->y * u * u + q.y * 2 * u * z3 + p.y * z3 * z3, eye->z * u * u + q.z * 2 * u * z3 + p.z * z3 * z3);
+    if (z3 > 1e-4f) {                   /* in through the window of a front door */
+        float c = cosf(th), n = sinf(th), u, x, z, r0, r1, a0, a1, r; V3 b, p, w, d;
+        if (z3 < .03f || z3 > .97f) side = goes(a, th) < 0 ? -1 : 1;                        /* at both ends the way is the same on either side */
+        w = v3(-.545f, 1.77f, side * 2.6f); p = v3(KIND[K_PHONE].eye[0] - .165f, KIND[K_PHONE].eye[1], 0); d = v3(.92f, -.3f, side * -4.4f);   /* measured from the car's middle */
+        if (z3 < IN) {                  /* round the car while it still turns, never over it */
+            u = z3 / IN; x = eye->x * c - eye->z * n; z = eye->x * n + eye->z * c; r0 = sqrtf(x * x + z * z); r1 = sqrtf(w.x * w.x + w.z * w.z); a0 = atan2f(z, x); a1 = atan2f(w.z, w.x) - a0; a1 -= 2 * PI * floorf(a1 / (2 * PI) + .5f);
+            b = curve(v3(r0, eye->y, 0), v3((r1 - r0) * 1.2f, (w.y - eye->y) * 1.2f, 0), v3(r1, w.y, 0), v3(-4.5f * IN, d.y * IN, 0), u); a0 += a1 * ease(u, 0, .85f);
+            x = b.x * cosf(a0); z = b.x * sinf(a0); r = sqrtf(x * x / (4.4f * 4.4f) + z * z / (2.25f * 2.25f)); if (r < 1) { x /= r; z /= r; }
+            b = v3(x, b.y, z); }
+        else { u = (z3 - IN) / (1 - IN); b = curve(w, v3(d.x * (1 - IN), d.y * (1 - IN), d.z * (1 - IN)), p, v3(1.15f, 0, side * -.25f), u); }
+        b.x += .165f; b.z += CZ;
+        { float q[3]; q[0] = b.x; q[1] = b.y; q[2] = b.z; *eye = turned(q, th); }
         l = mixv(l, turned(KIND[K_PHONE].at, th), ease(z3, 0, .6f)); *fov += z3 * (KIND[K_PHONE].fov - 24); if (z3 > .5f) eye->y += (z3 - .5f) * .03f * sinf(t * .9f); }
     *look = l;
 }
@@ -659,7 +717,7 @@ static void wave(M4 px, float x, const float *C, float al) {
 }
 /* what comes out of the aerial */
 static void waves(M4 body, M4 vp, float t, float e) {
-    const float *c = KIND[K_RADIO].c; float W[3]; int i; V3 p = at(&body, AERIAL); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
+    const float *c = KIND[K_RADIO].c; float W[3]; int i; V3 p = at(&body, aerial); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
     glBlendFunc(GL_SRC_ALPHA, GL_ONE);
     for (i = 0; i < 5; i++) { float u = frac(t * .6f + i / 5.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.06f + u * 1.7f) * (.5f + .5f * e))), c, e * powf(1 - u, 1.3f)); }
     glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * (.7f + .3f * sinf(t * 9)));
@@ -742,7 +800,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
         glBlendFunc(GL_SRC_ALPHA, GL_ONE); shape(&pCol, GLOBE, GL_LINES, mul(vp, g), c, .30f * e); glLineWidth(2); shape(&pCol, ARCS, GL_LINES, mul(vp, body), c, .5f * e * e); glLineWidth(1);
         for (i = 0; i < 260; i++) { float y = 1 - 2 * (i + .5f) / 260, b = i * 2.4f, R = sqrtf(1 - y * y); V3 p; if (sinf(b * 1.7f + 3 * y) + cosf(3.1f * y - b * .6f) <= .1f) continue; p = at(&g, v3(.8f * R * cosf(b), .8f * y, .8f * R * sinf(b))); glow(p, .055f, W, dot(sub(p, mid), sub(eye, mid)) > 0 ? 1 : .35f); }
         for (i = 0; i < 5; i++) for (k = 0; k < 2; k++) { float u = frac(t * .6f + i * .21f + k * .5f); glow(at(&body, arc(i, k ? 1 - u : u)), .08f, W, e * sinf(u * PI)); }
-        glow(at(&body, v3(2.3f, 2.25f, CZ)), .3f, c, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, e);
+        glow(at(&body, v3(aerial.x, aerial.y, CZ)), .3f, c, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, e);
     }
     if ((e = K[K_MEDIA]) > .004f) {
         float b = beat(t, 6.5f, 6);
@@ -805,7 +863,7 @@ int scene_station(int w, int h, const Anim *a) {
         float th = angle(a, a->car), fov; V3 eye, to, p;
         still_ = copied(0, w, h) ? 1 : -1;
         stBody = mul(rotY(th), move(-.165f, 0, -CZ)); camera(a, th, &eye, &to, &fov); stVp = mul(persp(fov, (float)w / h, nearest(eye, th), 60.f), look(eye, to, &stRX, &stUY));
-        RX = stRX; UY = stUY; p = at(&stBody, AERIAL);
+        RX = stRX; UY = stUY; p = at(&stBody, aerial);
         glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND);
         flat(&pStill, mul(stVp, facing(p, 1.9f)), 1, 1, 1, 1); glUniform1i(pStill.tex, 0); glBindTexture(GL_TEXTURE_2D, tWhite); unit();
         if (still_ > 0 && !copied(1, w, h)) still_ = -1;

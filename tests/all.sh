@@ -14,6 +14,7 @@ start "every library is found in the unit" python3 tests/libs.py "$F/unit"
 start "shaders, the unit's own compiler" tests/shaders.sh "$F/lib"
 start "drawing, memory errors, leaks" tests/draw.sh "$F/content.kzb" "$T/pictures"
 start "the same picture as before" tests/same.sh "$F/content.kzb" "$T/same"
+start "every car in the 3D file" tests/cars.sh "$F/content.kzb"
 start "the radio behind a station" tests/station.sh "$F/content.kzb" "$T/station"
 start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
@@ -30,6 +31,6 @@ grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a
 BAD=0
 for r in "$T"/*.rc; do
     n=$(basename "$r" .rc)
-    if [ "$(cat "$r")" = 0 ]; then echo "ok    $n"; else BAD=$((BAD + 1)); echo "FAIL  $n"; tail -15 "$T/$n" | sed 's/^/        /'; fi
+    if [ "$(cat "$r")" = 0 ]; then echo "ok    $n"; else BAD=$((BAD + 1)); echo "FAIL  $n"; { grep "^FAIL" "$T/$n" | head -20; echo ...; tail -8 "$T/$n"; } | sed 's/^/        /'; fi
 done
 echo "failures $BAD"; [ $BAD = 0 ]
