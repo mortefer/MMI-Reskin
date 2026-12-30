@@ -6,7 +6,10 @@
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-optional-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mortefer)
 
-This project is free. If you like it, you can buy me a coffee. A donation does not
+> **MMI-Reskin is free. If you paid for it or for its installation, you were
+> cheated: ask for your money back.** The real one is only here, on this page.
+
+If you like it, you can buy me a coffee. A donation does not
 buy support or a guarantee.
 
 A modern 3D main menu for the Audi A6 / A7 C7.5 head unit (MIB2 High). Your car
@@ -137,9 +140,13 @@ itself cannot run on a computer: how fast it is shows only in the car.
 
 ## Licence
 
-Copyright (C) 2026 mortefer. [GPL-3.0](LICENSE): use it, change it, pass it on;
-whoever passes on a changed version passes on its source under the same licence.
-There is no warranty.
+Copyright (C) 2026 mortefer. [PolyForm Noncommercial 1.0.0](LICENSE): use it,
+change it and pass it on for free, with the licence and its notices. **No
+commercial use: do not sell it, and do not take money for installing it.** There
+is no warranty. The source is open to read, but this is not an "open source"
+licence in the strict sense.
+
+(The test package 0.30 went out under GPL-3.0; that copy keeps it.)
 
 Not ours, under their own licences in `thirdparty/`: the fonts Roboto and
 Material Symbols, and the package header from the MIB2 Toolbox. Audi's names and
