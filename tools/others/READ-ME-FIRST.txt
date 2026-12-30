@@ -39,14 +39,14 @@ WHAT TO LOOK AT
   - Is the map in the cockpit as smooth as before?
 
 IF SOMETHING IS WRONG
-  - First, BEFORE any restart: green menu, "12. Save the logs on the card".
+  - First, BEFORE any restart: green menu, "13. Save the logs on the card".
     Send the newest file from MmiReskin/results, a photo and your software
     version. The file holds no VIN, no phone data and no places.
   - Audi's menu back: green menu, 5. On the very first start: restart the MMI
     within the first minute, and Audi's menu is back by itself.
 
 REMOVE IT
-  - Green menu, "11. Remove MMI-Reskin (then restart)".
+  - Green menu, "12. Remove MMI-Reskin (then restart)".
   - Or put an empty file named UNINSTALL into the MmiReskin folder on the card
     and rename _Swdlautorun.txt on it back to Swdlautorun.txt: in the car it
     then removes everything by itself.

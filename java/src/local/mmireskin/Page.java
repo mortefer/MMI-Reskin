@@ -27,9 +27,10 @@ final class Page extends AbstractWidget {
     static final int OK = 17, BACK = 15, UPPER_LEFT = 9, LOWER_LEFT = 10, UPPER_RIGHT = 11, LOWER_RIGHT = 12;
     /* The numbers mmi3d knows them by (src/live.h). */
     private static final int TOP = 9001, CARS = 9100, COLOURS = 9200;
-    private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5;
-    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU"}, STANDARD = {"auto", "silver", "1", "1", "1", "1"};
-    private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu"};
+    private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5, TURN = 6;
+    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN"},
+        STANDARD = {"auto", "silver", "1", "1", "1", "1", "0"};
+    private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu", "Knob direction"};
     /* As in common.sh, in the same order: value, name, and for a car what its button says. */
     static final String[][] CAR_LIST = {
         {"auto", "As the car is coded", "Auto"}, {"a6", "A6", "A6"}, {"s6", "S6", "S6"}, {"a6avant", "A6 Avant", "A6 Av"}, {"s6avant", "S6 Avant", "S6 Av"},
@@ -143,7 +144,7 @@ final class Page extends AbstractWidget {
         e.consume(false);
         if (saving == null) {
             int n = entries();
-            at = ((at + (e.getDirection() == 0 ? 1 : -1) * e.getClickCount()) % n + n) % n;
+            at = ((at + ((e.getDirection() == 0) == Knob.reversed() ? 1 : -1) * e.getClickCount()) % n + n) % n;
             sure = false;
             says = null;
             show();
@@ -299,6 +300,9 @@ final class Page extends AbstractWidget {
             return of(i)[index(of(i), value[i])][1];
         }
         boolean on = !value[i].equals("0");
+        if (i == TURN) {
+            return on ? "Reversed" : "Normal: the rings follow your hand";
+        }
         if (i == LOOK && on != Skin.on || i == SMOOTH && on == smooth.equals("0")) {
             return on ? "On, after the next restart of the MMI" : "Off, after the next restart of the MMI";
         }

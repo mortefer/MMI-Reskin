@@ -46,7 +46,7 @@ static const Which *named(const char *car, int type, int line) { const Which *w 
 static int looked_at(const Menu *m, char *name, int size) { int k = !m->page ? 0 : m->front >= PAGE_COLOURS && m->front < PAGE_END ? 1 : m->front >= PAGE_CARS && m->front < PAGE_COLOURS ? 2 : 0; if (k) menu_part(m->name[menu_entry(m)], 2, name, size); return k; }
 /* Our page, over the car as it would be. */
 static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring, int there) {
-    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", "v", "y", "w", "x" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
+    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", "v", "y", "w", "x", "z" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
     memset(b, 0, sizeof b); memset(&p, 0, sizeof p);
     for (i = 0; i < m->n; i++) { int id = m->id[i];
         if (id >= PAGE_TOP && id < PAGE_TOP + (int)(sizeof ICON / sizeof *ICON)) b[i].icon = ICON[id - PAGE_TOP];

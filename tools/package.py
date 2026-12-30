@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Makes the card packages from card/ and out/unit/: out/sdcard/ and a zip for the user's own car, and
-out/sdcard-others/ and a zip for other cars: without the station logos, which belong to others,
-for the trains in tools/others/trains.txt.
+out/sdcard-others/ and a zip for other cars: without the station logos, which belong to others.
+Both are for the trains in card/MmiReskin/unit/trains.txt.
 
 metainfo2.txt: the MIB2 Toolbox's signed header (MIT, thirdparty/), then a
 second [common] section that names the final script, as in the "Add SSH key"
@@ -86,7 +86,7 @@ pack(CARD, f"MMI-Reskin-3D-test-{ver}-K3663.zip")
 OTHERS = R / "out/sdcard-others"; U = OTHERS / "MmiReskin/unit"
 shutil.rmtree(OTHERS, ignore_errors=True); shutil.copytree(CARD, OTHERS)
 (U / "logos.bin").unlink(); (U / "files.lst").unlink()
-trains = (R / "tools/others/trains.txt").read_text(); (U / "trains.txt").write_text(trains)
+trains = (U / "trains.txt").read_text()
 (U / "files.lst").write_text("".join(f"{p.name} {p.stat().st_size}\n" for p in sorted(U.iterdir())))
 text = (R / "tools/others/READ-ME-FIRST.txt").read_text().replace("@VERSION@", ver).replace("@TRAINS@\n", "".join(f"    {t}\n" for t in trains.split()))
 (OTHERS / "READ-ME-FIRST.txt").write_bytes(text.replace("\n", "\r\n").encode("ascii"))

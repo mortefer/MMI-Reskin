@@ -108,7 +108,9 @@ install)
     tree > /tmp/one; ok "install again" MMIRESKIN_INSTALLED "`upd`"; tree > /tmp/two; ok "the same after it" "`cat /tmp/one`" "`cat /tmp/two`"
     : > $K/UNINSTALL.txt; ok "uninstall with the card" MMIRESKIN_REMOVED "`upd`"; same "after it"
     ok "uninstall when nothing is there" MMIRESKIN_REMOVED "`upd`"; same "after it"
-    card; train P3634; ok "other train refused" MMIRESKIN_FAILED "`upd`"; same "after it"
+    card; train K1006 CN; ok "other train refused" MMIRESKIN_FAILED "`upd`"; same "after it"
+    ok "both packages take the same trains" "3 `cat /t/others/MmiReskin/unit/trains.txt`" "`grep -c . /t/card/MmiReskin/unit/trains.txt` `cat /t/card/MmiReskin/unit/trains.txt`"
+    for t in "P3634 ER" "K3341 US"; do train $t; card; ok "$t: installs with the logos too" MMIRESKIN_INSTALLED "`upd`"; sh $D/uninstall.sh > /dev/null; same "$t"; done
     train K3663; card; head -c 1000 /t/card/MmiReskin/unit/mmi3d > $K/unit/mmi3d; ok "damaged card refused" MMIRESKIN_FAILED "`upd`"; same "after it"
     card; echo 900 > /tmp/free; ok "no room: refused" MMIRESKIN_FAILED "`upd`"; rm /tmp/free; same "after it"
     ;;
@@ -198,21 +200,21 @@ settings)
     old() { for f in msd idx; do echo "app mmi-reskin" > $P/mmi-reskin.$f; done; }     # as 0.25 left them
     # the page of another package: nothing of ours goes there any more, and what 0.25 put there goes away, by every way in
     mkdir -p $P; echo other > $P/other.msd; tree > /tmp/stock
-    inst; ok "nothing of ours on the other page" other.msd "`ls $P`"; ok "the choices as they come" "0 1 auto silver 1 1" "`has`"
+    inst; ok "nothing of ours on the other page" other.msd "`ls $P`"; ok "the choices as they come" "0 1 auto silver 1 1 0" "`has`"
     old; upd > /dev/null; cp /tmp/start3d $D/mmi3d; ok "0.25's rows: gone by installing, the other one stays" other.msd "`ls $P`"
     old; sh $D/menu_on.sh > /dev/null; ok "gone by turning the menu on" other.msd "`ls $P`"
     old; rm $D/ON; start > /dev/null; ok "gone after the phone app's way" other.msd "`ls $P`"
     old; upd > /dev/null; cp /tmp/start3d $D/mmi3d; ok "gone by installing with the menu on" "other.msd yes" "`ls $P` `[ -f $D/ON ] && echo yes`"; sh $D/menu_off.sh > /dev/null
-    for q in "" "MMIRESKIN_CAR bus" "MMIRESKIN_COLOUR pink" "MMIRESKIN_SHINE 2" "MMIRESKIN_SMOOTH on" "MMIRESKIN_MENU x" "MMIRESKIN_X 1" 'MMIRESKIN_CAR a6;rm'; do sh $D/set.sh $q > /dev/null; ok "refused: [$q]" 1 $?; done; ok "nothing of it was written" "0 1 auto silver 1 1" "`has`"
-    ok "the menu turned on" "MENU is 1 0" "`sh $D/set.sh MMIRESKIN_MENU 1` $?"; ok "it is" "1 1 auto silver 1 1 yes ours" "`has` `[ -f $D/ON ] && echo yes` `start`"
+    for q in "" "MMIRESKIN_CAR bus" "MMIRESKIN_COLOUR pink" "MMIRESKIN_SHINE 2" "MMIRESKIN_SMOOTH on" "MMIRESKIN_TURN left" "MMIRESKIN_MENU x" "MMIRESKIN_X 1" 'MMIRESKIN_CAR a6;rm'; do sh $D/set.sh $q > /dev/null; ok "refused: [$q]" 1 $?; done; ok "nothing of it was written" "0 1 auto silver 1 1 0" "`has`"
+    ok "the menu turned on" "MENU is 1 0" "`sh $D/set.sh MMIRESKIN_MENU 1` $?"; ok "it is" "1 1 auto silver 1 1 0 yes ours" "`has` `[ -f $D/ON ] && echo yes` `start`"
     sh $D/menu.sh 572 4 & up
-    for q in "COLOUR blue" "CAR rs7" "SHINE 0" "SMOOTH 0"; do set -- $q; ok "$1 changed" "$1 is $2" "`sh $D/set.sh MMIRESKIN_$1 $2`"; done; ok "all of it is written" "1 1 rs7 blue 0 0" "`has`"
+    for q in "COLOUR blue" "CAR rs7" "SHINE 0" "SMOOTH 0" "TURN 1"; do set -- $q; ok "$1 changed" "$1 is $2" "`sh $D/set.sh MMIRESKIN_$1 $2`"; done; ok "all of it is written" "1 1 rs7 blue 0 0 1" "`has`"
     ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"; ok "the program goes on" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"
-    ok "green menu: next car, and round" "CAR is auto CAR is a6" "`sh $D/next_car.sh` `sh $D/next_car.sh`"; ok "next colour" "COLOUR is red COLOUR is brown COLOUR is green COLOUR is silver" "`sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh`"; ok "shine on and off" "SHINE is 1 SHINE is 0" "`sh $D/shine.sh` `sh $D/shine.sh`"; ok "smooth edges on and off" "SMOOTH is 1 SMOOTH is 0" "`sh $D/smooth.sh | tail -1` `sh $D/smooth.sh | tail -1`"; grep -v SMOOTH $CF > /tmp/c; cp /tmp/c $CF; sh $D/set.sh MMIRESKIN_SHINE 0 > /dev/null; ok "a file from before 0.27: smooth, the rest stays" "1 1 a6 silver 0 1" "`has`"
+    ok "green menu: next car, and round" "CAR is auto CAR is a6" "`sh $D/next_car.sh` `sh $D/next_car.sh`"; ok "next colour" "COLOUR is red COLOUR is brown COLOUR is green COLOUR is silver" "`sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh`"; ok "shine on and off" "SHINE is 1 SHINE is 0" "`sh $D/shine.sh` `sh $D/shine.sh`"; ok "smooth edges on and off" "SMOOTH is 1 SMOOTH is 0" "`sh $D/smooth.sh | tail -1` `sh $D/smooth.sh | tail -1`"; ok "knob direction, there and back" "TURN is 0 TURN is 1" "`sh $D/turn.sh` `sh $D/turn.sh`"; grep -v "SMOOTH\|TURN" $CF > /tmp/c; cp /tmp/c $CF; sh $D/set.sh MMIRESKIN_SHINE 0 > /dev/null; ok "a file from before 0.27: smooth, the knob as Audi's, the rest stays" "1 1 a6 silver 0 1 0" "`has`"; sh $D/set.sh MMIRESKIN_TURN 1 > /dev/null
     # The phone app: a new folder in the place of the old one.
     sh $D/set.sh MMIRESKIN_LOOK 0 > /dev/null; ok "good by now" good "`good`"; sh $D/stop.sh > /dev/null; cp -R $D /tmp/new; rm -rf $D /tmp/new/ON /tmp/new/GOOD /tmp/new/TRY /tmp/new/NOLOOK /tmp/new/fonts; mv /tmp/new $D
-    ok "installed by the app: on again by itself, as a trial" "ours stock stock" "`start` `start` `start`"; ok "the choices are as before" "a6 silver 0 1 yes" "`has | sed 's/^[^ ]* [^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"
-    ok "installed by the card: the choices stay" "0 a6 silver 0 1 yes" "`upd > /dev/null; has | sed 's/^[^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"; cp /tmp/start3d $D/mmi3d
+    ok "installed by the app: on again by itself, as a trial" "ours stock stock" "`start` `start` `start`"; ok "the choices are as before" "a6 silver 0 1 1 yes" "`has | sed 's/^[^ ]* [^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"
+    ok "installed by the card: the choices stay" "0 a6 silver 0 1 1 yes" "`upd > /dev/null; has | sed 's/^[^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"; cp /tmp/start3d $D/mmi3d
     ok "the menu turned off" "MENU is 0" "`sh $D/set.sh MMIRESKIN_MENU 0`"; ok "it is" "0 stock" "`has | sed 's/ .*//'` `start`"
     old; ok "removed: nothing is left of us, the other row stays" "MMIRESKIN_REMOVED" "`sh $D/uninstall.sh 2>/dev/null | tail -1`"; same "after it"
     ;;

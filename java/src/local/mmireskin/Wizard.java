@@ -42,7 +42,7 @@ final class Wizard implements IEngine3DWizard {
     }
 
     public void keyTurned(int a, int b, int c) throws Engine3DException {
-        this.next.keyTurned(a, b, c);
+        this.next.keyTurned(Knob.way(a, b), b, c);
     }
 
     public void keyPressed() throws Engine3DException {

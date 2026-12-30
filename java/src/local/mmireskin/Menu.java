@@ -445,6 +445,11 @@ public final class Menu implements Runnable {
         }
     }
 
+    /** Our picture is on, not Audi's; for the menu's thread. */
+    static boolean isOurs() {
+        return ourController != null && alive;
+    }
+
     /** May our page open? */
     static boolean ready() {
         return view == MAIN_MENU && key && alive && car && ourController != null && shown == 1;
@@ -455,8 +460,24 @@ public final class Menu implements Runnable {
             if (shown != 1 || front == id) {
                 return;
             }
+            turned(front, id);
             front = id;
             write();
+        }
+    }
+
+    /** How far that was, among the entries that are to be seen. */
+    private static void turned(int from, int to) {
+        int n = 0, a = -1, b = -1;
+        for (int i = 0; ids != null && i < ids.length; i++) {
+            if ((states[i] & VISIBLE) != 0) {
+                a = ids[i] == from ? n : a;
+                b = ids[i] == to ? n : b;
+                n++;
+            }
+        }
+        if (a >= 0 && b >= 0) {
+            Knob.went((b - a + n) % n, n);
         }
     }
 

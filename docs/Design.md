@@ -193,6 +193,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.36 | the logs are kept in the car as well: `: >` on a read-only folder ends the function in the unit's shell, the stand-in was always writable | not tried |
 | 0.37 | the logs of the last three runs are kept, not only of one (the user's yes) | not tried |
 | 0.38 | backgrounds in one pass, "My car" rests as the menu does, backgrounds prepared while nothing is on, nothing drawn while the display is off; the menu's Car shows the drive mode that is set | not tried |
+| 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | not tried |
 
 ## Pictures (outside this repo)
 
@@ -588,6 +589,12 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   brings on the unit is not measured. Lists 0 to 3 and the players' are the same to the bit; those done in one go differ by about
   0.12 of 255 on average, more only at single points on edges. Coming near the station still draws the whole car for 2.2 s, then 13
   pictures/s. The log says for each background how long, how many pictures and the slowest one.
+- **Which way the rings turn (0.39)**: in Audi's menus the light always goes with the knob. Our ring turns itself, and in the main menu a
+  right turn brought the entry on the right to the front: what one saw went against the hand (the user). Now all our rings go with
+  the hand, "Normal"; `MMIRESKIN_TURN=1`, "Reversed" ("Knob direction" on our page, green menu 11) turns all of them the other way: main
+  menu, drive select, "My car", sound, telephone, media. Lists and Audi's own menu stay, also a list open at a ring and a
+  button held to set a value: right is more. Inside, Audi's flat rings count the other way round than our order in the main menu (`Flat`).
+  How the 3D engine counts is nowhere written: `Knob.went` sees it from the answer to a single click and says so in the java log.
 - **One pass (0.38)**. Points per picture, counted on the computer: the radio painted the screen 1.9 times, main menu and drive select 3 to 4
   times. All lights behind a list only add to what is there, so car, dark and "what the car hides" are made one picture with an alpha
   (`bake`, `lay`): 1.0 times and a little. All but the players (lights before and behind the car). Eight of the thirteen the same to the
@@ -630,7 +637,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 
 ### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
-  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU` (1 or 0).
+  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0).
 - **One way in**: `set.sh KEY VALUE`, for our page, the green menu's scripts and the phone.
 - The program looks at the file once a second and follows, the car included. `_LOOK`, `_MENU` and `_SMOOTH` need a restart of the unit.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.

@@ -39,7 +39,7 @@ The installer refuses every other version and changes nothing there.
 - **Lists, sound, phone, media, navigation, settings**: a new look, the car behind them.
 - **Audi drive select** with the same car and ring; the body follows the car's height.
 - **My car** (main menu, lower right key): model, colour, reflections, smooth
-  edges, 3D menu off. Smooth edges change with the next restart, the others at once.
+  edges, knob direction, 3D menu off. Smooth edges change with the next restart, the others at once.
 - The other car pages keep Audi's own live 3D car.
 
 ## Install

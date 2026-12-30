@@ -347,6 +347,7 @@ final class Rings {
             badge(s, (AbstractWidget) calls, (AbstractWidget) list);
         }
         add(s, turning.before);
+        before(s, ring, new Flat(ring));
         List with = new ArrayList((List) on.get(s, "children"));
         with.add(turning.after);
         on.set(s, "children", with);
@@ -420,6 +421,27 @@ final class Rings {
         List with = new ArrayList((List) on.get(s, "children"));
         with.add(0, part);
         on.set(s, "children", with);
+    }
+
+    /** Right before the part the ring is in: what gets the knob before the ring still does. */
+    private void before(Screen s, Object ring, Object part) throws Exception {
+        List with = new ArrayList((List) on.get(s, "children"));
+        for (int i = 0; i < with.size(); i++) {
+            if (holds(with.get(i), ring)) {
+                with.add(i, part);
+                on.set(s, "children", with);
+                return;
+            }
+        }
+    }
+
+    private boolean holds(Object w, Object ring) throws Exception {
+        List c = w == ring ? null : (List) on.get(w, "children");
+        boolean is = w == ring;
+        for (int i = 0; !is && c != null && i < c.size(); i++) {
+            is = holds(c.get(i), ring);
+        }
+        return is;
     }
 
     /** Drawn after all the others, so what it moves stays where it put it. */
