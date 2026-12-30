@@ -19,7 +19,9 @@ Never:
 
 Always:
 - Picture or film first, build once it is liked.
-- `tests/all.sh` with `failures 0` before a build is committed or sent. A failure is explained before it is run away.
+- **After a change run only the tests it touches, if any; not `tests/all.sh`, and no build to send.** Changes are collected. When the
+  user says the iteration is done: build, then `tests/all.sh` once (the user, 2026-12-31: waiting 15 minutes per change wastes time).
+- Then `tests/all.sh` with `failures 0` before that build is committed or sent. A failure is explained before it is run away.
   If the test itself was at fault and the zip is unchanged, repeat only that part (the user's yes, 2026-12-30); a changed build: all of it.
 - Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
 - Push this repo after each version that passed; look first that it is still private.
