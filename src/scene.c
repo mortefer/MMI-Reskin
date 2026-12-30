@@ -179,7 +179,8 @@ static const char *FS_MAP = PREC "varying vec2 T;uniform vec4 col,k;float R(floa
     "float g=(R(Y+.01)-R(Y-.01))*50.,d=abs(X-R(Y))/sqrt(1.+g*g);c=mix(vec3(.043,.31,.816),c,smoothstep(.0125,.0145,d));c=mix(vec3(.30,.61,1.),c,smoothstep(.008,.010,d));"
     "if(T.y>.88)c=vec3(.05,.067,.09);gl_FragColor=vec4(c*col.a,1.);}";
 typedef struct { GLuint p; GLint m, vp, eye, col, k, rim, tex, lp, lc, lamps; } Prog;
-static Prog pCar, pFast, pDay, pLow, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap;
+static Prog pCar, pFast, pDay, pLow, pBeam, pGlow, pBack, pFloor, pText, pCol, pTint, pDisc, pRoute, pMap, pStill;
+static const char *FS_STILL = PREC "varying vec2 T;uniform vec4 col;uniform sampler2D tex;void main(){gl_FragColor=vec4(texture2D(tex,T*.5+.5).rgb*col.a,1.);}";
 static const char *FS_NONE = PREC "void main(){gl_FragColor=vec4(0.);}";
 static GLuint shader(GLenum t, const char *s, char *err, int n) { GLuint o = glCreateShader(t); GLint ok = 0; glShaderSource(o, 1, &s, NULL); glCompileShader(o); glGetShaderiv(o, GL_COMPILE_STATUS, &ok); if (!ok) { char l[200] = ""; glGetShaderInfoLog(o, sizeof l, NULL, l); snprintf(err, n, "%s shader: %.150s", t == GL_VERTEX_SHADER ? "vertex" : "fragment", l); glDeleteShader(o); return 0; } return o; }
 static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
@@ -371,7 +372,7 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
  * The first STAGE are needed for the empty stage, the others wait until it is on the screen. */
 static const struct { Prog *g; const char **v, **f, *name; } P[] = {
     { &pBack, &VS_FLAT, &FS_BACK, "background" }, { &pBeam, &VS_FLAT, &FS_BEAM, "beam" }, { &pFloor, &VS_FLAT, &FS_FLOOR, "floor" }, { &pGlow, &VS_FLAT, &FS_GLOW, "glow" }, { &pCol, &VS_FLAT, &FS_COL, "colour" }, { &pDisc, &VS_FLAT, &FS_DISC, "disc" }, { &pText, &VS_FLAT, &FS_TEXT, "text" },
-    { &pCar, &VS_CAR, &FS_CAR, "car" }, { &pFast, &VS_FAST, &FS_FAST, "fast car" }, { &pDay, &VS_DAY, &FS_FAST, "car without lamp" }, { &pLow, &VS_LOW, &FS_LOW, "car in the floor" }, { &pTint, &VS_FLAT, &FS_TINT, "tint" }, { &pRoute, &VS_FLAT, &FS_ROUTE, "route" }, { &pMap, &VS_FLAT, &FS_MAP, "map" } };
+    { &pCar, &VS_CAR, &FS_CAR, "car" }, { &pFast, &VS_FAST, &FS_FAST, "fast car" }, { &pDay, &VS_DAY, &FS_FAST, "car without lamp" }, { &pLow, &VS_LOW, &FS_LOW, "car in the floor" }, { &pTint, &VS_FLAT, &FS_TINT, "tint" }, { &pRoute, &VS_FLAT, &FS_ROUTE, "route" }, { &pMap, &VS_FLAT, &FS_MAP, "map" }, { &pStill, &VS_FLAT, &FS_STILL, "still" } };
 enum { STAGE = 7, NPROG = sizeof P / sizeof *P };
 static int nprog, goodprogs;
 static void program(void) {
@@ -472,6 +473,7 @@ int scene_more(char *err, int errlen) {
     done = finish(&load_car, err, errlen); kzb_free(&load_car); if (!done) return -7;
     printf("car read in %.2f s, prepared in %.2f s, all there after %.2f s\n%.1f MB on the graphics chip, %d corners\n", load_t1 - load_t0, load_t2 - load_t1, clock_() - load_t0, scene_gpu_bytes / 1048576., scene_corners); return 1;
 }
+static void station_free(void);
 void scene_free(void) {
 #define DROP(x) do { if (x.p) glDeleteProgram(x.p); memset(&x, 0, sizeof x); } while (0)
     if (threaded) { TELL(quit_, 1); pthread_join(load_th, NULL); threaded = 0; if (load_rc != 5) kzb_free(&load_car); }
@@ -482,7 +484,7 @@ void scene_free(void) {
     if (tWhite) glDeleteTextures(1, &tWhite);
     if (tFloor) glDeleteTextures(1, &tFloor);
     if (tLamps) glDeleteTextures(1, &tLamps);
-    DROP(pCar); DROP(pFast); DROP(pDay); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap);
+    station_free(); DROP(pCar); DROP(pFast); DROP(pDay); DROP(pLow); DROP(pBeam); DROP(pGlow); DROP(pBack); DROP(pFloor); DROP(pText); DROP(pCol); DROP(pTint); DROP(pDisc); DROP(pRoute); DROP(pMap); DROP(pStill);
     nbuf = nit = nlow = nparcel = nsent = later = loaded_ = stage_up = 0; memset(&seat, 0, sizeof seat); tCar = tFont = tWhite = tFloor = tLamps = 0;
 }
 
@@ -581,6 +583,8 @@ static void bar(float h, float *c) {    /* the equaliser's colour for a height: 
 static V3 turned(const float *p, float th) { float x = p[0] - .165f, z = p[2] - CZ; return v3(x * cosf(th) + z * sinf(th), p[1], z * cosf(th) - x * sinf(th)); }
 static V3 mixv(V3 a, V3 b, float t) { return v3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t); }
 static float angle(const Anim *a, float pos) { return (215 - pos * 360 / a->n) * PI / 180; }
+#define AERIAL v3(2.3f, 2.25f, -.34f)
+static int calm, aside, up;     /* the station: no swaying, and the picture so many pixels to the right and up */
 static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
     const V3 hp = v3(0, 2.55f, -15.2f), hl = v3(0, .62f, 0); float H = atan2f(hp.x, hp.z), R = 15.2f, tot = 0, nm, A = 0, r = 0, Y = 0, z3 = a->Z[K_PHONE], t = a->t; int i, k; V3 l = hl; *fov = 24;
     for (k = 0; k < NKIND; k++) if (k != K_PHONE) tot += a->Z[k];
@@ -590,7 +594,7 @@ static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
         if (k == K_PLAIN) own = angle(a, a->plain);     /* there may be several of these */
         p = turned(KIND[k].eye, own); q = turned(KIND[k].at, own); d = atan2f(p.x, p.z) - H; d -= 2 * PI * floorf(d / (2 * PI) + .5f);
         A += z * d; r += z * (sqrtf(p.x * p.x + p.z * p.z) - R); Y += z * (p.y - hp.y); *fov += z * (KIND[k].fov - 24); l.x += (q.x - hl.x) * z; l.y += (q.y - hl.y) * z; l.z += (q.z - hl.z) * z; }
-    tot = cl(tot); A += tot * .035f * sinf(t * .8f); Y += tot * .1f * sinf(t * .55f);
+    tot = cl(tot); if (!calm) { A += tot * .035f * sinf(t * .8f); Y += tot * .1f * sinf(t * .55f); }
     *eye = v3((R + r) * sinf(H + A), hp.y + Y, (R + r) * cosf(H + A));
     if (z3 > 1e-4f) {                   /* in through the rear window */
         static const float m[3] = { 5.2f, 1.95f, CZ }; float u = 1 - z3; V3 q = turned(m, th), p = turned(KIND[K_PHONE].eye, th);
@@ -653,6 +657,13 @@ static void wave(M4 px, float x, const float *C, float al) {
     RX = v3(1, 0, 0); UY = v3(0, 1, 0); for (i = 0; i < 26; i++) { float u = sinf((i + .5f) / 26 * PI); glow(v3(x, 90 + i * 11.f, 0), 15 + 14 * u, W, .30f * u); }
     glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, px, al); flat(&pCol, rect(x, 235, 1.2f, 150), W[0], W[1], W[2], .75f * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE); unit();
 }
+/* what comes out of the aerial */
+static void waves(M4 body, M4 vp, float t, float e) {
+    const float *c = KIND[K_RADIO].c; float W[3]; int i; V3 p = at(&body, AERIAL); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+    for (i = 0; i < 5; i++) { float u = frac(t * .6f + i / 5.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.06f + u * 1.7f) * (.5f + .5f * e))), c, e * powf(1 - u, 1.3f)); }
+    glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * (.7f + .3f * sinf(t * 9)));
+}
 void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     float there = loaded_ ? a->there : 0, edge = 60 + 680 * there; int coming = there > 0 && there < 1;
     float C[3], t = a->t, th = angle(a, a->car), fov, op = a->E[K_CAR] < .004f ? 0 : a->E[K_CAR], X = a->E[K_SOUND] < .004f ? 0 : a->E[K_SOUND], z3 = a->Z[K_PHONE], in = a->E[K_PHONE] > z3 ? a->E[K_PHONE] : z3, near, win, tot = 0, back, e; M4 body, mir, vp, px = ident(); V3 eye, look_, lp; int i, k; const float *K = a->E;
@@ -664,14 +675,14 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     for (i = 0; i < K_PLAIN; i++) if (i != K_PHONE) tot += a->Z[i];
     e = cl(cl(tot) + z3); back = 1 - ease(e, 0, .5f); win = (1 - .7f * K[K_TEL]) * (1 - .86f * in);
 
-    glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glDepthMask(1); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | (scene_covers ? 0x8000 : 0) /* GL_COVERAGE_BUFFER_BIT_NV */); glColorMask(1, 1, 1, 0);
+    glViewport(aside * w / 800, up * h / 480, w, h); glColorMask(1, 1, 1, 1); glDepthMask(1); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | (scene_covers ? 0x8000 : 0) /* GL_COVERAGE_BUFFER_BIT_NV */); glColorMask(1, 1, 1, 0);
     glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2); glDisable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, tLamps); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, tFont);
     if (scene_parts & PART_EMPTY) { glColorMask(1, 1, 1, 1); return; } }
     { V3 rx = RX, uy = UY;
     /* behind the car */
     glDisable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND); if (scene_parts & PART_BACK) { flat(&pBack, rect(400, 205, 450, 450), C[0], C[1], C[2], 1); unit(); }
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (back > .01f) { ring(px, 1, C, back); for (i = 0; i < a->n; i++) if (sinf(place(a, i)) < 0) button(px, a, i, back, C); }
+    if (back > .01f && !aside) { ring(px, 1, C, back); for (i = 0; i < a->n; i++) if (sinf(place(a, i)) < 0) button(px, a, i, back, C); }
     RX = rx; UY = uy; }
     glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND);
     /* one lamp in or at the car, in the colour of the scene that is strongest */
@@ -743,12 +754,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
         }
         glBlendFunc(GL_SRC_ALPHA, GL_ONE); dyndraw(&pTint, mul(vp, body), e * .8f);
     }
-    if ((e = K[K_RADIO]) > .004f) {
-        const float *c = KIND[K_RADIO].c; float W[3]; V3 p = at(&body, v3(2.3f, 2.25f, -.34f)); for (i = 0; i < 3; i++) W[i] = c[i] * .6f + .4f;
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-        for (i = 0; i < 5; i++) { float u = frac(t * .6f + i / 5.f); shape(&pCol, HOOP, GL_TRIANGLES, mul(vp, facing(p, (.06f + u * 1.7f) * (.5f + .5f * e))), c, e * powf(1 - u, 1.3f)); }
-        glBlendFunc(GL_ONE, GL_ONE); glow(p, .275f, W, 1); dyndraw(&pGlow, vp, e * (.7f + .3f * sinf(t * 9)));
-    }
+    if ((e = K[K_RADIO]) > .004f) waves(body, vp, t, e);
     if (X > 0) {
         static const float S[7][5] = { { -.62f, .78f, .70f, 1, .17f }, { -.62f, .78f, -1.37f, -1, .17f }, { .98f, .8f, .70f, 1, .17f }, { .98f, .8f, -1.37f, -1, .17f }, { -1.15f, 1.42f, .35f, 2, .1f }, { -1.15f, 1.42f, -1.02f, 2, .1f }, { 3.f, .95f, CZ, 0, .24f } }; const float *c = KIND[K_SOUND].c; float W[3], b = beat(t, 6.2f, 3);
         for (i = 0; i < 3; i++) W[i] = c[i] * .7f + .3f;
@@ -772,4 +778,48 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     }
     glDepthMask(1); glColorMask(1, 1, 1, 1);
+}
+
+/* The radio's scene behind the station: the car stands to the right. Once the camera has arrived, the car is drawn no
+ * more: a copy of the picture stays, and only the waves move over it. A second copy, white where the waves are not
+ * behind the car, keeps them out of the roof. */
+static GLuint tStill[2]; static int still_; static M4 stBody, stVp; static V3 stRX, stUY;
+static int copied(int i, int w, int h) {
+    if (!tStill[i]) glGenTextures(1, &tStill[i]);
+    while (glGetError()) ;
+    glBindTexture(GL_TEXTURE_2D, tStill[i]); glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 0, 0, w, h, 0);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    return !glGetError();
+}
+static void over(int i) { flat(&pStill, ident(), 1, 1, 1, 1); glUniform1i(pStill.tex, 0); glBindTexture(GL_TEXTURE_2D, tStill[i]); unit(); }
+static void station_free(void) { if (tStill[0] || tStill[1]) glDeleteTextures(2, tStill); tStill[0] = tStill[1] = 0; still_ = 0; }
+void scene_station_new(void) { still_ = 0; }
+int scene_station(int w, int h, const Anim *a) {
+    static const Words none = { NULL, NULL, NULL, NULL, "" }; int parts = scene_parts, there = a->there >= 1 && a->Z[K_RADIO] > .9995f && a->E[K_RADIO] > .9995f;
+    if (!there) still_ = 0;
+    calm = 1; aside = 215; up = 36; scene_parts &= ~PART_FRONT;
+    if (!still_ && there && pStill.p) scene_parts |= PART_LIGHTS;
+    if (!still_) scene_draw(w, h, a, &none);
+    if (!still_ && there && pStill.p) {
+        float th = angle(a, a->car), fov; V3 eye, to, p;
+        still_ = copied(0, w, h) ? 1 : -1;
+        stBody = mul(rotY(th), move(-.165f, 0, -CZ)); camera(a, th, &eye, &to, &fov); stVp = mul(persp(fov, (float)w / h, nearest(eye, th), 60.f), look(eye, to, &stRX, &stUY));
+        RX = stRX; UY = stUY; p = at(&stBody, AERIAL);
+        glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); glEnable(GL_DEPTH_TEST); glDepthMask(0); glDisable(GL_BLEND);
+        flat(&pStill, mul(stVp, facing(p, 1.9f)), 1, 1, 1, 1); glUniform1i(pStill.tex, 0); glBindTexture(GL_TEXTURE_2D, tWhite); unit();
+        if (still_ > 0 && !copied(1, w, h)) still_ = -1;
+        glDepthMask(1);
+    }
+    scene_parts = parts & ~PART_FRONT;
+    if (still_ < 0) scene_draw(w, h, a, &none);         /* no room for the copies: all of it, every time */
+    if (still_ > 0) {
+        glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | (scene_covers ? 0x8000 : 0)); glColorMask(1, 1, 1, 0);
+        glDisable(GL_DEPTH_TEST); glDepthMask(0); glEnable(GL_BLEND); RX = stRX; UY = stUY;
+        glViewport(aside * w / 800, up * h / 480, w, h); waves(stBody, stVp, a->t, 1);
+        glViewport(0, 0, w, h); glBlendFunc(GL_ZERO, GL_SRC_COLOR); over(1); glBlendFunc(GL_ONE, GL_ONE); over(0);
+        glDepthMask(1); glColorMask(1, 1, 1, 1);
+    }
+    glColorMask(1, 1, 1, 1); glEnable(GL_SCISSOR_TEST); glScissor(0, 0, w, 49 * h / 480); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT); glDisable(GL_SCISSOR_TEST);     /* the bar with the clock */
+    scene_parts = parts; calm = aside = up = 0; return still_ > 0;
 }

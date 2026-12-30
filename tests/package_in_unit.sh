@@ -177,10 +177,11 @@ menu)
     inst; sh $D/menu_on.sh > /dev/null; awk '/^on -p/ { print "# added later" } { print }' $L > /tmp/a; cat /tmp/a > $L; rm $D/menu_off.sh $D/common.sh; sh $D/uninstall.sh > /dev/null; ok "what others changed since stays" "1 0 1" "`grep -c 'added later' $L` `grep -c MmiReskin $L` `grep -c ClusterMapStart $L`"
     grep -v "lsd.jxe\"" $L > /tmp/a; cat /tmp/a > $L; inst; tree > /tmp/one; ok "another start file: refused" MMIRESKIN_FAILED "`sh $D/menu_on.sh | tail -1`"; tree > /tmp/two; ok "and left alone" "`cat /tmp/one`" "`cat /tmp/two`"
     ;;
-broken)
+ssh-?|card-?|hand-?)
     # Whatever is wrong with the copy on the unit, each way takes all of it off.
     # c: what is broken; w: ssh = its own script, card = the card's, hand = the line in the README.
-    for w in ssh card hand; do for c in whole nocommon nostop garbage half empty hanging; do
+    w=${PART%-?}; case $PART in *-a) C="whole nocommon nostop garbage" ;; *) C="half empty hanging" ;; esac
+    for c in $C; do
         inst
         case $c in
         nocommon) rm $D/common.sh ;;
@@ -201,7 +202,7 @@ broken)
         ok "$w, $c: removed, unit as before" "MMIRESKIN_REMOVED `cat /tmp/stock`" "$R `cat /tmp/now`"
         if [ $w != hand ]; then ok "$w, $c: picture back" 76 "`cat /tmp/ctx`"; fi
         if [ -f $T.busy ]; then sleep 1; rm -f $T.busy; fi
-    done; done
+    done
     ;;
 esac
 echo "$PART: failures $F"

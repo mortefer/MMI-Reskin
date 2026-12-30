@@ -50,6 +50,7 @@ public final class Menu implements Runnable {
     private static RandomAccessFile out;
 
     private static volatile boolean alive;
+    private static volatile boolean car;               /* and it has the car: a station may show it */
     private static volatile boolean coming;            /* mmi3d is on its way */
     private static final long WAIT = Long.getLong("mmireskin.dark", 40000L).longValue();
     private static volatile int opened;                 /* looks until the second try */
@@ -94,6 +95,8 @@ public final class Menu implements Runnable {
             } else if (this.job == 1) {
                 stock();
                 repaint();
+            } else if (this.job == 6) {
+                Screens.live(car);
             } else if (this.job >= 4) {
                 takeOver(this.job == 4);                /* 5: the menu is about to be drawn anyway */
             } else if ((alive || coming) && view == MAIN_MENU) {
@@ -105,7 +108,7 @@ public final class Menu implements Runnable {
             }
         } catch (Throwable t) {
             log("stopped", t);
-            if (this.job > 1) {
+            if (this.job > 1 && this.job < 6) {
                 stock();                                /* not half of it */
             }
         }
@@ -199,6 +202,11 @@ public final class Menu implements Runnable {
             same = now.length() == 0 || last.length() == 0 ? GONE : now.equals(last) ? same + 1 : 0;
             last = now;
             boolean ok = same < GONE && !cardSaysOff(), news = ok && !alive;
+            boolean there = ok && now.indexOf('c') > 0;
+            if (there != car) {
+                car = there;
+                onHmi(new Menu(6));
+            }
             if (ok != alive) {
                 alive = ok;
                 log(ok ? "the program is there" : "the program is gone");
@@ -308,8 +316,10 @@ public final class Menu implements Runnable {
         }
         view = -1;
         synchronized (LOCK) {
-            shown = 0;
-            write();
+            if (shown == 1) {
+                shown = 0;
+                write();
+            }
         }
     }
 
@@ -342,9 +352,24 @@ public final class Menu implements Runnable {
         }
     }
 
+    static boolean hasCar() {
+        return car;
+    }
+
+    /** A playing station is on the screen, with the program's picture behind it, or no longer. */
+    static void station(boolean on) {
+        synchronized (LOCK) {
+            int now = on ? 2 : shown == 2 ? 0 : shown;
+            if (now != shown) {
+                shown = now;
+                write();
+            }
+        }
+    }
+
     static void focus(int id) {
         synchronized (LOCK) {
-            if (shown == 0 || front == id) {
+            if (shown != 1 || front == id) {
                 return;
             }
             front = id;
@@ -355,7 +380,7 @@ public final class Menu implements Runnable {
     static void press(boolean down) {
         synchronized (LOCK) {
             pressed = down ? 1 : 0;
-            if (shown != 0) {
+            if (shown == 1) {
                 write();
             }
         }
@@ -373,7 +398,7 @@ public final class Menu implements Runnable {
             for (int i = 0; i < ids.length; i++) {
                 if (ids[i] == id && states[i] != s) {
                     states[i] = s;
-                    if (shown != 0) {
+                    if (shown == 1) {
                         write();
                     }
                 }
@@ -424,7 +449,7 @@ public final class Menu implements Runnable {
         if (!isMainMenu(s)) {
             return;
         }
-        if (view != MAIN_MENU || shown == 0) {
+        if (view != MAIN_MENU || shown != 1) {
             Object w = ring(s);
             if (w == null) {
                 throw new IllegalStateException("no ring in the menu");
@@ -476,7 +501,7 @@ public final class Menu implements Runnable {
         method(w, "setCompositesDirty", new Class[] {Boolean.TYPE}).invoke(w, new Object[] {Boolean.TRUE});
     }
 
-    private static Method method(Object o, String name, Class[] t) throws Exception {
+    static Method method(Object o, String name, Class[] t) throws Exception {
         for (Class c = o.getClass(); c != null; c = c.getSuperclass()) {
             try {
                 Method m = c.getDeclaredMethod(name, t);

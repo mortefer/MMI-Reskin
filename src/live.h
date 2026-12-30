@@ -5,7 +5,7 @@
 #define MENU_SIZE 2048
 typedef struct {
     long number;                    /* counts up with every change */
-    int shown, front, pressed, night, n;    /* front: the id of the entry in front */
+    int shown, station, front, pressed, night, n;    /* front: the id of the entry in front; station: a playing station is on instead */
     int id[MAXITEMS], usable[MAXITEMS]; char name[MAXITEMS][96];
 } Menu;
 int menu_parse(const char *text, int len, Menu *m);     /* 0: not whole, *m is as it was */

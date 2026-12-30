@@ -167,6 +167,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.19 | the stations' logos in the FM list and on the playing station's screen | seen in the car; Audi's font stayed: the bold font's kind was wrong, fixed in 0.20 |
 | 0.20 | sound, phone, media: rings that turn like the main menu, lit knob, lists over the car, now playing, info card | not tried |
 | 0.21 | pictures behind navigation, online, traffic, settings, bluetooth and the radio's settings; all knobs; car pages in our style with the live car untouched | not tried |
+| 0.22 | pictures behind the smartphone, system and picture navigation screens; icons before the rows of menus; messages on a card; grey genre; chevrons; the live car behind the playing station | not tried |
 
 ## Pictures (outside this repo)
 
@@ -482,3 +483,24 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   Found so far: both are small PNGs (16x256, 128x32) that could be exchanged in place; but the file's header holds 16 bytes at 0x1c
   that look like a checksum (not a plain MD5 of the file or of what follows). Whether the engine checks them is not known.
 - The radio: only its settings have a picture, the station lists were approved without.
+
+### Icons, cards and the live station (0.22, not tried in the car yet)
+- **Icons before rows** (`Rows`, `Marks`): `tools/rows.py` finds a fitting icon for a row by its text number, from the unit's
+  own texts at build time, and writes `rows.bin` and the pictures. The texts are Audi's: neither they nor the table go in
+  here. Groups, and menus showing the speech numbers or running right to left, get none. The car's own pages neither.
+- **Messages** (`Note`): one card in the middle, its colour and icon from what the message says (warning, delete, wait,
+  help ...), its height from the number of lines. Never over a map, a video or the live car.
+- **Genre** (`Genre`): grey, at the right, white in the chosen row (`Cursor` knows which that is).
+- **The live car behind the playing station** (screen 10053). The screen gets a window list of its own
+  (`DisplayControllerWidget`) with our context 99, a clear background, and picture 10017, which is the shade alone.
+  The interface compares contexts at every paint, so changing the number is enough to go to the program's window or away.
+  - Which of the two: the program puts a `c` behind its count in the alive file once the car is loaded. No `c`, or the
+    count stands still: the still picture 9992 and context 0, about a second later at the most.
+  - `Menu.station()` writes 2 for "shown". The program then plays the radio's scene, 215 to the right and 36 up, no swaying.
+  - **It must stay cheap**, ClusterMap's map runs on the same chip. When the camera has arrived (2 s) the car is copied into a
+    texture once, a second copy says where the car hides the waves, and from then on only the waves are drawn, about 15
+    times a second (`scene_station()`). No room for the copies: the whole scene each time. `tests/station.sh` compares both.
+  - The screen for storing a station shares its parts with this one: everything goes back whenever any other screen comes,
+    pop-ups included.
+- To look at in the car: is the waves' movement smooth, does the cockpit map lose pictures while a station is on, does the
+  still picture ever flash when the station opens.

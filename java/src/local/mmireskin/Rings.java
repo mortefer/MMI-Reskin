@@ -15,9 +15,9 @@ import java.util.List;
  */
 final class Rings {
     static final int SOUND = 9997, PHONE = 9998, LIBRARY = 9999, KNOB = 10000, NEEDLE = 10004, HAND = 10005, FACE = 10006, MUSIC = 10001, CALLS = 10002, TONE = 10003,
-        ROUTE = 10007, ONLINE = 10008, SETUP = 10009, RADIO = 10010, HANDS = 10011;
-    /* The knobs' colours by HANDS and on: red, white, blue, green. */
-    private static final int[] LIT = {0xffff4a42, 0xffe6ebf2, 0xff50a0ff, 0xff5adcaa}, PALER = {0xffffb0ac, 0xffffffff, 0xffbcdcff, 0xffb8f2de};
+        ROUTE = 10007, ONLINE = 10008, SETUP = 10009, RADIO = 10010, HANDS = 10011, SMART = 10016;
+    /* The knobs' colours by HANDS and on: red, white, blue, green, the settings' pale blue. */
+    private static final int[] LIT = {0xffff4a42, 0xffe6ebf2, 0xff50a0ff, 0xff5adcaa, 0xff96bcff}, PALER = {0xffffb0ac, 0xffffffff, 0xffbcdcff, 0xffb8f2de, 0xffd6e4ff};
     private static final int SIZE = 112;                /* of our buttons' pictures */
     private static final float GROWN = 1.2f;            /* the small knobs among them, to match */
     /* pictures of Audi's ring buttons that ours are drawn for: from, to */
@@ -31,6 +31,10 @@ final class Rings {
         {28464, 28466}, {28467, 28469}};
     /* The radio's settings, from and to: only they have a picture behind them, the lists of stations have not. */
     private static final int[][] RADIO_SETUP = {{10036, 10045}, {10093, 10093}, {10102, 10110}, {10120, 10121}, {10132, 10132}};
+    /* The unit's own notes, by the area they speak of: from, to, picture. Not here: the car's, and what has to stay dark. */
+    private static final int[][] SYSTEM = {{5, 5, SETUP}, {6, 6, ROUTE}, {7, 8, CALLS}, {10, 10, RADIO}, {11, 15, MUSIC}, {16, 16, ROUTE}, {17, 17, RADIO},
+        {18, 18, CALLS}, {19, 19, ROUTE}, {21, 21, ROUTE}, {24, 24, SETUP}, {26, 26, SETUP}, {28, 29, SETUP}, {37, 37, SETUP}, {38, 38, TONE}, {39, 39, ONLINE},
+        {44, 44, ROUTE}, {58, 58, ROUTE}, {64, 65, SETUP}, {66, 66, SMART}, {67, 67, MUSIC}};
     private static final String[] LOUD = {"DisplayController", "MapController", "PictureNavController", "TMCDetail", "Speller", "Matrix", "KeyPanel", "OSD", "TextEditor", "Recording", "BalanceFader", "3D"};
     private final Screens on;
 
@@ -40,6 +44,12 @@ final class Rings {
 
     void put(Screen s) throws Exception {
         int area = s.getID() / 10000;
+        if (area == 11) {
+            pale(s);
+        }
+        if (area != 6 && !s.getClass().getName().endsWith("3D")) {
+            rows(s, s, area);
+        }
         if (area == 10 || area == 3 || area == 2) {
             Object ring = on.find(s, "wizard");
             if (ring != null && ring.getClass().getName().endsWith(".WizardWidgetD4") && on.at(ring, 58, 132, 684, 229)) {
@@ -60,7 +70,7 @@ final class Rings {
                 knob(s, knob, HAND, 0xffff9632, 0xffffc489);
                 return;
             }
-            int c = area == 6 ? 0 : area == 11 ? 1 : area == 4 || area == 5 || area == 23 ? 2 : area == 3 || area == 18 ? 3 : -1;
+            int c = area == 6 ? 0 : area == 11 ? 4 : area == 4 || area == 5 || area == 23 ? 2 : area == 3 || area == 18 ? 3 : -1;
             if (c >= 0) {
                 knob(s, knob, HANDS + c, LIT[c], PALER[c]);
             }
@@ -79,6 +89,128 @@ final class Rings {
         }
     }
 
+    /** Audi's settings are white: their frame, bar and corners get a pale blue, the words stay white. */
+    private void pale(Object w) throws Exception {
+        String is = w.getClass().getName();
+        int[][] c = (int[][]) on.get(w, "colors");
+        if (c != null && c.length == 1 && c[0].length > 3 && c[0][1] == -1 && (w instanceof Screen || is.endsWith(".CursorBarWidgetD4") || is.endsWith(".ScrollBarWidgetD4"))) {
+            int[] n = new int[c[0].length];
+            System.arraycopy(c[0], 0, n, 0, n.length);
+            n[1] = LIT[4];
+            on.set(w, "colors", new int[][] {n});
+        }
+        List in = (List) on.get(w, "children");
+        for (int i = 0; in != null && i < in.size(); i++) {
+            pale(in.get(i));
+        }
+    }
+
+    /** The icons before the rows, and a message on its card, wherever Audi has an ordinary menu. */
+    private void rows(Screen s, Object w, int area) throws Exception {
+        List in = (List) on.get(w, "children");
+        if (in == null) {
+            return;
+        }
+        String is = w.getClass().getName();
+        if (!is.endsWith(".MenuWidgetD4") && !is.endsWith(".MenuWidgetSDSD4")) {
+            for (int i = 0, n = in.size(); i < n; i++) {
+                rows(s, in.get(i), area);
+            }
+            return;
+        }
+        if (number(w, "x") != 79 || number(w, "width") != 607 || field(w, "cursorBar").get(w) == null) {
+            return;
+        }
+        int[] icon = new int[in.size()];
+        AbstractWidget[] row = new AbstractWidget[icon.length];
+        int n = 0, texts = 0, others = 0;
+        AbstractWidget text = null;
+        for (int i = 0; i < icon.length; i++) {
+            AbstractWidget r = (AbstractWidget) in.get(i);
+            String kind = r.getClass().getName();
+            if (kind.endsWith(".MultilineLabelWidget")) {
+                if (++texts == 1 && n == 0 && others == 0) {
+                    text = r;
+                }
+                continue;
+            }
+            int a = kind.endsWith(".CursorBarWidgetD4") || kind.endsWith(".ScrollBarWidgetD4") ? -2 : label(r);
+            if (a >= 0 && (a = Rows.icon(a)) >= 0 && Skin.ours.containsKey(new Integer(Marks.GLYPH + 2 * a + 1))) {
+                icon[n] = a;
+                row[n++] = r;
+            } else if (a != -2) {
+                others++;
+            }
+        }
+        if (area == 0) {
+            int p = picture(0, s.getID());
+            area = p == MUSIC || p == RADIO || p == TONE ? 1 : p == CALLS || p == SMART ? 3 : p == SETUP ? 0 : 5;
+        }
+        int colour = area == 1 || area == 2 || area == 10 ? 1 : area == 3 || area == 7 || area == 18 || area == 22 || area == 24 ? 4 : area == 11 || area == 0 ? 5 : 3;
+        if (n > 0 && ((Integer) enumeration(w)).intValue() == -1) {
+            AbstractWidget[] r = new AbstractWidget[n];
+            int[] k = new int[n];
+            System.arraycopy(row, 0, r, 0, n);
+            System.arraycopy(icon, 0, k, 0, n);
+            last(s, new Marks(w, r, k, colour));
+        }
+        if (texts == 1 && others == 0 && text != null && number(text, "alignmentH") == 1 && text.isLtr()
+                && on.get(text, "colors") == null && field(s, "displayController").get(s) == null) {
+            Object title = on.find(s, "subTitle");
+            if (title != null && (!title.getClass().getName().endsWith(".SubtitleWidgetD4") || on.get(title, "children") == null || ((List) on.get(title, "children")).size() != 1)) {
+                title = null;
+            }
+            last(s, new Note(on, w, text, title, kind(label(text), icon, n), colour));
+        }
+    }
+
+    /** What a message is about, by its words or by the answers one may give. */
+    private static int kind(int text, int[] icon, int n) {
+        int says = Rows.says(text);
+        if (says == Note.WARNING) {
+            return says;
+        }
+        boolean yes = false, no = false;
+        for (int i = 0; i < n; i++) {
+            String a = Rows.name(icon[i]);
+            if (a.equals("delete")) {
+                return Note.DELETE;
+            }
+            if (a.equals("refresh")) {
+                return Note.WARNING;
+            }
+            if (a.equals("download") || a.equals("system_update_alt")) {
+                return Note.LOAD;
+            }
+            yes |= a.equals("check");
+            no |= a.equals("close");
+        }
+        return says >= 0 ? says : yes && no ? Note.HELP : Note.INFO;
+    }
+
+    private static Object enumeration(Object menu) throws Exception {
+        try {
+            return field(menu, "enumerationStyle").get(menu);
+        } catch (NoSuchFieldException e) {
+            return new Integer(-1);
+        }
+    }
+
+    /** The number of a row's text; -1: it has none of its own. */
+    private static int label(Object row) throws Exception {
+        String[] names = {"labelId0", "labelId", "labelTextId", "labelTextId0", "labelID", "textId"};
+        for (int i = 0; i < names.length; i++) {
+            try {
+                return field(row, names[i]).getInt(row);
+            } catch (NoSuchFieldException e) {
+                // the next one then
+            } catch (IllegalArgumentException e) {
+                // not a number: a list of them
+            }
+        }
+        return -1;
+    }
+
     private static int picture(int area, int id) {
         switch (area) {
             case 1:
@@ -90,7 +222,15 @@ final class Rings {
                 return 0;
             case 2: return MUSIC;
             case 3: case 7: case 18: case 22: return CALLS;
-            case 4: case 5: return ROUTE;
+            case 4: case 5: case 12: return ROUTE;
+            case 24: return SMART;
+            case 0:
+                for (int i = 0; i < SYSTEM.length; i++) {
+                    if (id >= SYSTEM[i][0] && id <= SYSTEM[i][1]) {
+                        return SYSTEM[i][2];
+                    }
+                }
+                return 0;
             /* 6, the car: never. Its live 3D model is drawn below the screen and must be seen. */
             case 10: return TONE;
             case 11: return SETUP;
@@ -271,6 +411,13 @@ final class Rings {
     private void add(Screen s, Object part) throws Exception {
         List with = new ArrayList((List) on.get(s, "children"));
         with.add(0, part);
+        on.set(s, "children", with);
+    }
+
+    /** Drawn after all the others, so what it moves stays where it put it. */
+    private void last(Screen s, Object part) throws Exception {
+        List with = new ArrayList((List) on.get(s, "children"));
+        with.add(part);
         on.set(s, "children", with);
     }
 

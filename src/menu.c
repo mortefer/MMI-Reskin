@@ -19,7 +19,7 @@ int menu_parse(const char *text, int len, Menu *m) {
     if (strncmp(p, "MR1 ", 4)) return 0;
     p += 4; for (i = 0; i < 6; i++) if (!num(&p, i == 5 ? '\n' : ' ', &v[i])) return 0;
     if (v[5] < 0 || v[5] > 16) return 0;
-    r.number = v[0]; r.shown = v[1] == 1; r.front = (int)v[2]; r.pressed = v[3] == 1; r.night = v[4] == 1;
+    r.number = v[0]; r.shown = v[1] == 1; r.station = v[1] == 2; r.front = (int)v[2]; r.pressed = v[3] == 1; r.night = v[4] == 1;
     for (i = 0; i < v[5]; i++) {
         if (!num(&p, ' ', &a) || !num(&p, ' ', &u) || !(e = strchr(p, '\n'))) return 0;
         if (r.n < MAXITEMS) { size_t k = e - p; if (k > sizeof r.name[0] - 1) { k = sizeof r.name[0] - 1; while (k && (p[k] & 0xC0) == 0x80) k--; } memcpy(r.name[r.n], p, k); r.id[r.n] = (int)a; r.usable[r.n++] = u == 1; }

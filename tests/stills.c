@@ -34,7 +34,7 @@ static void from(int k, const float *colour, const float *eye, const float *at, 
 
 int main(int argc, char **argv) {
     static const int SCENES[] = { K_CAR, K_TEL, K_MEDIA, K_RADIO, K_SOUND, K_NAV, K_CONNECT, K_PHONE };
-    static const char *const NAMES[] = { "car", "tel", "media", "radio", "sound", "nav", "connect", "phone" };
+    static const char *const NAMES[] = { "car", "tel", "media", "radio", "sound", "nav", "connect", "phone", "smart" };
     static Car car;
     static Anim a;
     const Words words = { NULL, NULL, NULL, NULL, "V6 TDI" };
@@ -54,8 +54,9 @@ int main(int argc, char **argv) {
     scene_covers = COVERS(smooth);
     scene_parts &= ~PART_FRONT;
     anim_init(&a, SCENES, 8, 0);
-    for (i = 0; i < 8; i++) {
-        if (i) anim_to(&a, i);
+    for (i = 0; i < 9; i++) {
+        if (i == 8) from(K_PHONE, V(.24f, .86f, .58f), V(.36f, 1.66f, CZ), V(-1.08f, 1.36f, CZ), 37);  /* the smartphone's own: the same in green */
+        else if (i) anim_to(&a, i);
         for (n = 0; n < 1300; n++) anim_step(&a, 1 / 240.f);
         scene_draw(W, H, &a, &words);
         if (!save(argv[2], NAMES[i])) { puts("could not write"); return 1; }

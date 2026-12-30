@@ -222,6 +222,11 @@ public final class MenuCheck {
         check("the program ends by itself: the stock menu comes back sooner", sw != null && sw == 24 && ms < 700); close(1);
         program(true); paintsAtOnce = true; open(1); Integer s1 = switched(), s2 = switched(); check("drawn before we could switch: put right a moment later", s1 != null && s2 != null && s1 == 24 && s2 == 99 || s1 != null && s1 == 99); close(1); paintsAtOnce = false;
         switches.clear(); onHmi(() -> { IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.enterView(1); int[] st = new int[9]; Arrays.fill(st, 615); terminal.get3DWizard().initializeWizard(true, IDS, st, NAMES, IDS[engineAt]); e.exitView(1); current = null; return null; }); Thread.sleep(500); check("left again at once: nothing is switched", switches.isEmpty());
+        open(1);
+        Method on = Class.forName("local.mmireskin.Menu").getDeclaredMethod("station", boolean.class); on.setAccessible(true); on.invoke(null, false); check("no station: the open menu stays", head()[1] == 1);
+        close(1);
+        on.invoke(null, true); check("a playing station: the file says so", head()[1] == 2); on.invoke(null, false); check("and when it is over", head()[1] == 0);
+        on.invoke(null, true); open(1); on.invoke(null, false); check("from a station to the menu", head()[1] == 1); close(1);
         Files.delete(tmp.resolve("r.menu")); Files.createDirectory(tmp.resolve("r.menu")); open(1); check("no file to write: the menu goes on", switched() != null); close(1);
         check("the engine got every kind of call", engineGot.containsAll(List.of(1, 3, 4, 5, 7, 14, 10000, 10004, 10005, 10007)));
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);

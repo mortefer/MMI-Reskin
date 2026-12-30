@@ -96,8 +96,8 @@ face(10006); hand(10005, ORANGE)
 low(10002, "tel", .74, 190, -14, .72, 320.)
 low(10003, "sound", .84, 170, -6, .60, 300.)
 low(10007, "nav", .80, 170, 0, .66, 300.); low(10008, "connect", .80, 175, 10, .66, 300.)
-low(10009, "phone", .90, 120, 0, .74, 260.); low(10010, "radio", .80, 170, 0, .74, 320.)
-for n, c in ((10011, (255, 74, 66)), (10012, (230, 235, 242)), (10013, (80, 160, 255)), (10014, (90, 220, 170))): hand(n, np.array(c, float))
+low(10009, "phone", .90, 120, 0, .74, 260.); low(10016, "smart", .90, 120, 0, .66, 260.); low(10010, "radio", .80, 170, 0, .74, 320.)
+for n, c in ((10011, (255, 74, 66)), (10012, (230, 235, 242)), (10013, (80, 160, 255)), (10014, (90, 220, 170)), (10015, (150, 188, 255))): hand(n, np.array(c, float))
 
 # ---- small icons, in Audi's sizes and kinds (4th argument: Audi's own pictures) ----
 AUDI = {int(p.stem): p for p in pathlib.Path(sys.argv[4]).glob("HMI*High3D/*.png") if p.stem.isdigit()}
@@ -149,7 +149,7 @@ icon((8261,), "call_end", solid=1, size=32); icon((8262,), "call", solid=1, size
 icon(228000, "folder", solid=1); icon(228003, "mail", size=27); icon(228006, "check", size=26); icon(228009, "reply", size=27); icon(228012, "stacked_email"); icon(228015, "sms"); icon(228018, "arrow_forward", size=24); icon(228021, "cancel"); icon(228024, "mark_email_unread"); icon(228025, "attach_email"); icon(228026, "help")
 icon(228027, "mark_email_read"); icon(228028, "sms"); icon(228029, "alternate_email"); icon(228034, "attach_file", size=25); icon(228058, "sms", "star"); icon(228059, "alternate_email", "star")
 # menus
-icon((8248,), "chevron_right", size=26); icon(8117, "chevron_right", size=24); icon(8211, "check", size=24); icon(8170, "touch_app")
+icon((8248, 8260, 8218), "chevron_right", size=26); icon(8206, "expand_more", size=24); icon(8117, "chevron_right", size=24); icon(8211, "check", size=24); icon(8170, "touch_app")
 def tile(numbers, name):
     """The buttons of a ring Audi keeps for what plays or who calls: a pill of the size it had."""
     for n, state in zip(numbers, ("as is", "off", "on", "on", "on")):

@@ -14,6 +14,10 @@ int  scene_stage(char *err, int errlen);
 int  scene_more(char *err, int errlen);
 int  scene_init(Car *c, char *err, int errlen);
 void scene_draw(int w, int h, const Anim *a, const Words *t);
+/* The radio's scene behind the playing station, for an Anim with K_RADIO alone. 1: only the waves were drawn, which costs
+ * little. scene_station_new: the station has just been opened. */
+int  scene_station(int w, int h, const Anim *a);
+void scene_station_new(void);
 void scene_free(void);
 /* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */
 enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64, PART_LIGHTS = 256 /* set: the lights of the scene are left out */, PART_EMPTY = 512 /* set: a cleared picture and no more */, PART_WHOLE = 128 /* also what is off the screen */ };

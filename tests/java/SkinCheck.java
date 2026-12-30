@@ -31,7 +31,8 @@ public final class SkinCheck {
     static void unit(String fonts) throws Exception {
         LogChannel no = blank(NullLogChannel.class); EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> nothing(m));
         AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> { switch (m.getName()) { case "getDispatcherManager": return stand(m.getReturnType(), (q, k, w) -> k.getName().startsWith("create") ? clock(w) : nothing(k)); case "getLogChannel": return no; case "getHMIService": return AbstractWidget.hmiService; case "getLanguageMgr": return stand(m.getReturnType(), (q, k, w) -> k.getName().matches("is(Ltr|LTR|LeftToRight).*") ? (Object) true : k.getName().equals("getTextDirection") ? (Object) 0 : nothing(k)); case "getBundleCxt": return bundle(); case "getMonotonicTimeSource": return stand(m.getReturnType(), (q, k, w) -> k.getReturnType() == long.class ? (Object) (System.nanoTime() / 1000000) : nothing(k)); default: return nothing(m); } });
-        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getEventDispatcher": return ed; case "getHMITerminal": return terminal; case "getModel": return MODELS.containsKey(v[0]) ? MODELS.get(v[0]) : stations;
+        de.audi.atip.hmi.view.IDisplayManager windows = stand(de.audi.atip.hmi.view.IDisplayManager.class, (p, m, v) -> nothing(m));
+        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getDisplayManager": return windows; case "getEventDispatcher": return ed; case "getHMITerminal": return terminal; case "getModel": return MODELS.containsKey(v[0]) ? MODELS.get(v[0]) : stations;
             case "getImage": { Object got = ((ImageLoader) HMITerminalImpl.imageLoader).getHybridImageFromCache((Integer) v[0], (Integer) v[3], 0); if (got != null) return got; }
             case "getUncachedImage": return HMITerminalImpl.imageLoader.loadHybridImage((Integer) v[0], path((Integer) v[0]), false, false, (Integer) v[2], (Integer) v[3], 0); default: return nothing(m); } });
         for (Field x : AbstractWidget.class.getDeclaredFields()) if (x.getType() == LogChannel.class && Modifier.isStatic(x.getModifiers())) { x.setAccessible(true); x.set(null, no); }
@@ -59,6 +60,17 @@ public final class SkinCheck {
     static final int[] LIST = cat(range(8081, 8106)), CAR = cat(range(68371, 68381), new int[] { 8092, 8093, 8094, 8095, 8047, 8047, 68358, 68358, 68358, 68358 }, range(8102, 8106));
     static void show(AbstractWidget w, int... colours) throws Exception { w.setColors(new int[][] { colours }); w.connected(context); draw(w); }
     static void draw(AbstractWidget w) throws Exception { RedrawContext c = terminal.getRedrawContext(); c.setColors((int[][]) f(AbstractWidget.class, "colors").get(w)); w.setCompositesDirty(true); w.render(c); }
+    /** With our program there, its window is behind the station; without it, the still picture of the same. */
+    static void live(ScreenWidget play, ScreenWidget other, String out) throws Exception {
+        Field car = f(Class.forName("local.mmireskin.Menu"), "car"); Method say = Class.forName("local.mmireskin.Screens").getDeclaredMethod("live", boolean.class); say.setAccessible(true);
+        check("without our program: the still picture, and no other window", behind(play).equals("9992 0"));
+        car.setBoolean(null, true); say.invoke(null, true); check("it comes while the station is on: its window", behind(play).equals("10017 99"));
+        BufferedImage p = screen(play, "station-live", out); check("which can be seen through the picture", (p.getRGB(620, 200) & 0xffffff) == 0 && Graphics.read.stream().anyMatch(x -> x.endsWith("/10017.png")));
+        car.setBoolean(null, false); say.invoke(null, false); check("it goes: the still picture at once", behind(play).equals("9992 0"));
+        car.setBoolean(null, true); terminal.getWidgetRegistry().newScreenConnected(other); check("another screen: no window of ours", play.getDisplayController() == null); say.invoke(null, true); check("and none comes there", play.getDisplayController() == null);
+        terminal.getWidgetRegistry().newScreenConnected(play); check("the station again: with the window from the start", behind(play).equals("10017 99")); terminal.getWidgetRegistry().screenDisconnected(play); check("closed: as Audi has it", play.getDisplayController() == null); car.setBoolean(null, false);
+        terminal.getWidgetRegistry().newScreenConnected(play); }
+    static String behind(ScreenWidget s) throws Exception { return ((int[]) f(AbstractWidget.class, "bitmapIndices").get(find(s, "iconTuner")))[0] + " " + (s.getDisplayController() == null ? "none" : s.getDisplayController().getTargetContextID()); }
     static CursorBarWidgetD4 bar(int row, int rows, int lines, int accent, boolean car) throws Exception {
         CursorBarWidgetD4 b = new CursorBarWidgetD4(45, 79 - 25 * (lines - 5), 735, 85 + 50 * (lines - 1)); b.setBitmaps(car ? CAR : LIST); if (car) { b.setRenderMode(1); b.setScrollBarLineXOffset(8); }
         b.setColors(new int[][] { { -16777216, accent, 0x4dffffff, -1 } }); b.connected(context); f(b.getClass(), "showCursor").setBoolean(b, true); b.setLineNumbers(lines); b.setPosition(row, rows, false); b.setArrowDown(true); draw(b); return b; }
@@ -172,6 +184,7 @@ public final class SkinCheck {
         String ours = places(play); terminal.getWidgetRegistry().newScreenConnected(play); check("twice is the same", ours.equals(places(play)));
         terminal.getWidgetRegistry().newScreenConnected(store); check("the screen that shares its parts gets them as they were", was.equals(places(find(store, "infoboxD4"))));
         terminal.getWidgetRegistry().newScreenConnected(play); check("and ours again after it", ours.equals(places(play)));
+        live(play, store, out);
         f(Class.forName("de.audi.tghu.tuner.app.Utilities"), "singlePiMode").setBoolean(null, false); terminal.getWidgetRegistry().newScreenConnected(store); SAYS.put("line2", "FM 98,50 MHz"); SAYS.put("line3", "THE EXAMPLES"); SAYS.put("line4", "Northern Lights"); screen(play, "station-frequency", out);
         /* another build of the radio, whose picture has another size: everything goes back and stays there */
         ScreenWidget odd = make("3", "tunFmNowPlayingScreen"); terminal.getWidgetRegistry().newScreenConnected(store); AbstractWidget box = find(odd, "infoboxD4"); String before = places(box); AbstractWidget icon = find(odd, "iconTuner"); int w = icon.getWidth(); icon.setWidth(w + 1); String then = places(box);

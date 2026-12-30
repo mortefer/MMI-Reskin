@@ -6,7 +6,8 @@
  *   /tmp/mmi-reskin.go      from menu.sh: the window has its place in the screen setup
  *   /tmp/mmi-reskin.menu    from our Java: what the menu shows
  *   /tmp/mmi-reskin.alive   from here, ten times a second: when it stops counting, the stock menu comes back
- * It draws only while the menu is on. */
+ *                           with a c behind the number once the car is there: from then on a station may show it
+ * It draws only while the menu or a radio station is on. */
 #include "live.h"
 #include "scene.h"
 #include "window.h"
@@ -37,8 +38,8 @@ static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; fl
 static int list_changed(const Menu *a, const Menu *b) { return a->n != b->n || memcmp(a->id, b->id, sizeof a->id); }
 
 int live(int w, int h, int smooth, const char *kzb) {
-    static Anim an; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
-    double last, t, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
+    static Anim an, st; static Menu m, was; Words tx = { NULL, NULL, NULL, NULL, "V6 TDI" }; char err[256] = "?"; int got = 0, i, rc = 0, beat = -1, car = 0; pthread_t th;
+    double last, t, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
@@ -61,12 +62,25 @@ int live(int w, int h, int smooth, const char *kzb) {
     last = now();
     while (!stopping) {
         turns++; t = now();
-        if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u\n", ++count); if (pwrite(beat, b, 11, 0) != 11) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
+        if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u%c\n", ++count, car ? 'c' : ' '); if (pwrite(beat, b, 12, 0) != 12) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; } }
         if (!car) {                     /* a menu opened this early sees the empty stage first */
             if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
             if (car) { an.coming = 1; if (!m.shown) an.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
         was = m; look(&m);
+        if (was.shown && !m.shown) closed = t;
+        if (m.station && car) {         /* behind the playing station */
+            static const int radio[] = { K_RADIO };
+            if (!was.station || !st.n) {
+                anim_init(&st, radio, 1, 0); scene_station_new(); last = t;
+                if (t - closed < 2 && menu_kind(was.shown ? was.front : m.front) == K_RADIO) st.E[K_RADIO] = st.Z[K_RADIO] = 1;    /* from the menu: it stands there already */
+                printf("station, unit on for %.1f s\n", t); fflush(stdout); }
+            anim_step(&st, (float)(t - last)); last = t;
+            i = scene_station(w, h, &st);
+            if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
+            while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
+            if (i) { int k; for (k = 0; k < 3; k++) usleep(20000); }        /* the waves need no more than a dozen pictures a second */
+            continue; }
         if (!m.shown) {
             if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); }
             if (car) an.there = 1;

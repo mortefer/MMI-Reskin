@@ -169,13 +169,16 @@ if len(sys.argv) > 2:
     f = np.full((H, 1100, 3), BG); im = np.asarray(Image.open(sys.argv[2]).convert("RGB").resize((800, 480), Image.LANCZOS)).astype(float); f[:, 215:1015] = im[36:36 + H]; f = f[:, :W]
     y = np.arange(H)[:, None] + .5; x = np.arange(W)[None, :] + .5
     down = np.interp(y, [0, 90, 300, 435], [.85, 0, 0, 1]); side = np.interp(x, [215, 330, 560], [1, .86, 0])
+    cover = 1 - (1 - (down + 0 * x)) * (1 - (side + 0 * y))         # 10017: the same with the live car behind it: only the shade
     for v in (down + 0 * x, side + 0 * y): f = f * (1 - v[..., None]) + BG * v[..., None]
     from PIL import ImageDraw, ImageFont
-    m = Image.fromarray(np.uint8(np.clip(f + np.random.default_rng(1).random(f.shape) - .5, 0, 255) + .5)); g = ImageDraw.Draw(m)
+    m = Image.fromarray(np.uint8(np.clip(f + np.random.default_rng(1).random(f.shape) - .5, 0, 255) + .5))
+    shade = Image.fromarray(np.uint8(np.dstack([np.full((H, W, 3), BG), np.clip(cover * 255 + np.random.default_rng(1).random(cover.shape) - .5, 0, 255) + .5])), "RGBA")
     fonts = pathlib.Path(sys.argv[3]); s = ImageFont.truetype(str(fonts / "symbols/MaterialSymbolsRounded.ttf"), 23); s.set_variation_by_axes([1, 0, 24, 500])
     code = dict(l.split() for l in (fonts / "symbols/names.codepoints").read_text().splitlines())["radio"]
     bold = ImageFont.truetype(str(fonts / "roboto/Roboto-Bold.ttf"), 19)
-    g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
+    for i in (m, shade): g = ImageDraw.Draw(i); g.text((176, 103), chr(int(code, 16)), font=s, fill=(255, 150, 50), anchor="lm"); g.text((207, 103), "FM", font=bold, fill=(255, 150, 50), anchor="lm")
+    shade.crop((4, 0, W, H)).save(OUT / "10017.png")
     # 9994, 9996: a station whose logo we do not know, in the list and on its own screen.
     for n, size, r, glyph in ((9994, 42, 21, 22), (9996, 112, 20, 58)):
         k = 4; t = Image.new("RGBA", (size * k, size * k)); q = 4 if n == 9994 else 0

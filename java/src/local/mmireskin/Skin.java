@@ -85,6 +85,11 @@ final class Skin {
         } catch (Exception e) {
             Menu.log("inner screens: no station logos", e);
         }
+        try {
+            Rows.load();
+        } catch (Exception e) {
+            Menu.log("inner screens: no icons for rows", e);
+        }
         String c = VIEW.concat("HMITerminalImpl");
         Field f = Menu.field(c, "widgetRegistry");
         Object old = f.get(t), moves = Menu.field(c, "animationController").get(t);

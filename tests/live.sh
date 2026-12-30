@@ -26,6 +26,10 @@ for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep
 printf "MR1 99 0 1003 0 0 1\n1003 1 Half" > $T.menu; sleep .3; C=$(pics); sleep .4; ok "a half-written file is not followed" yes "$([ $(pics) -gt $C ] && echo yes)"
 say 0 1008; sleep .4; C=$(pics); sleep .5; ok "stops drawing when the menu closes" "$C" "$(pics)"; A=$(beat); sleep .4; ok "but goes on counting" yes "$([ "$A" != "$(beat)" ] && echo yes)"
 say 1 1010; sleep 1; ok "opens again" yes "$([ $(pics) -gt $C ] && echo yes)"
+station() { N=$((N + 1)); printf "MR1 %d 2 1009 0 0 0\nEND %d\n" $N $N > $T.menu; }
+ok "it says that the car is there" yes "$(beat | grep -q c && echo yes)"
+say 0 1009; sleep .4; C=$(pics); station; sleep 4; ok "a playing station is drawn" yes "$([ $(pics) -gt $((C + 5)) ] && echo yes)"
+say 1 1009; sleep .4; station; sleep 1; say 1 1008; sleep .4; station; sleep .4; say 0 1009; sleep .5; C=$(pics); sleep .5; ok "and no more when it is left" "$C" "$(pics)"
 kill -TERM $P; wait $P; ok "ends when asked" 0 $?; ok "and stops counting" "" "$(beat)"
 ok "how it ended" STOPPED "$(tail -1 /tmp/log)"; ok "no errors, no leaks" 0 "$(grep -cE "ERROR|Sanitizer|runtime error|HUNG" /tmp/log)"; grep -E "ERROR|Sanitizer|runtime|shown for" /tmp/log | head
 # opened while the car is still being read: the empty stage at once, then the car
