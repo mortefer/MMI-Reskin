@@ -187,6 +187,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.30 | as 0.29; the testers' card starts the update by itself, once (`setup.sh` renames the file first of all); licence in the package | not tried |
 | 0.31 | says that it is free: loading screen (gone before the car comes), a code to scan on "My car", green menu page, instructions; licence PolyForm Noncommercial | not tried |
 | 0.32 | the dark over the car is drawn by our program: it went missing on leaving a screen, and once on "Please connect a mobile phone"; more room for the interface's pictures | not tried |
+| 0.33 | a pop-up over the playing station no longer gives its texts back to Audi (seen in the car after a restart: title and artist in Audi's look, name and logo gone, our car behind) | not tried |
 
 ## Pictures (outside this repo)
 

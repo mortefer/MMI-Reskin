@@ -20,8 +20,16 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **0.28 (2026-12-30): the lists are new and the car is behind all of those the user looked at**; the cockpit map with a list open "seems fine".
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
-## To look at with 0.32
+## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
+While the MMI hung, the car showed ACC and brake guard faults; then it restarted by itself. Version not confirmed (the user attached the
+0.30 zip), 3D menu presumably on, no logs from before the restart (`/tmp` is gone with it). **Cause unknown; do not rule ours out.** The 3D program
+hung in the graphics once before (0.27, "HUNG: ended by the guard", at a change of smooth edges), and the chip is shared with the whole
+interface. Until it is understood: 3D menu off when driving, no new release, nothing to testers.
+
+## To look at with 0.32 and 0.33
+
+- 0.33: restart with the radio on; change the volume while a station plays: do name, logo, title and artist stay ours?
 - Radio, station playing, then Menu: the texts go, the car behind stays dark until the menu is there?
 - Main menu, then a list: is the menu's last picture seen brightly behind the list's texts for a moment? (The other way round; our program
   needs a moment for the new scene, Audi's screen too. Not measured in the car.)

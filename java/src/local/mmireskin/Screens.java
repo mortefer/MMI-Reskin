@@ -64,8 +64,8 @@ final class Screens extends WidgetRegistry {
         if (!off) {
             try {
                 boolean now = s.getID() == STATION;
-                if (!now) {
-                    back(station);                      /* the screen for storing a station shares its parts */
+                if (!now && whole(s)) {
+                    back(station);                      /* the screen for storing a station shares its parts; a pop-up does not */
                 }
                 notes = all;
                 walk(s, 0, 0);
