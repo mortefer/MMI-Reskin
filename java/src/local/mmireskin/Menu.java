@@ -39,6 +39,7 @@ import java.util.List;
 public final class Menu implements Runnable {
     static final int MAIN_MENU = 1, MODES = 60138;      /* the screens we stand in for; MODES: Audi drive select */
     static final int STOCK_CONTEXT = 24, CONTEXT = 99, DARK = 0, LABELS_OFF = 3;
+    static final int NOT_YET = 0, NO_MODE = -1;
     static final int VISIBLE = 1, ENABLED = 4, SIZE = 2048, MOST = 16;
     static final String TMP = System.getProperty("mmireskin.tmp", "/tmp/mmi-reskin");
     static final String DIR = System.getProperty("mmireskin.dir", "/mnt/app/mmi-reskin");
@@ -58,6 +59,8 @@ public final class Menu implements Runnable {
     private static int[] pageIds;                       /* our page is on instead of the menu; null: it is not */
     private static String[] pageLabels;
     private static int pageFront, pageActive;
+    private static int mode = NOT_YET;                  /* the drive mode that is set, for the main menu: its number in drive select */
+    private static boolean dark;                        /* the display is off: nobody sees what we draw */
 
     static int type, line;                              /* the car; 0: not known */
     private static volatile boolean alive;
@@ -248,6 +251,7 @@ public final class Menu implements Runnable {
                     log("drive select", t);
                 }
             }
+            state();
             if (ok != alive) {
                 alive = ok;
                 log(ok ? "the program is there" : "the program is gone");
@@ -492,6 +496,7 @@ public final class Menu implements Runnable {
     }
 
     private static final Class[] NO = new Class[0], INT = new Class[] {Integer.TYPE};
+    private static final Object[] NO_ARGS = new Object[0];
 
     private static void set(Object o, String m, int v) throws Exception {
         call(o, m, INT, new Object[] {new Integer(v)});
@@ -783,6 +788,101 @@ public final class Menu implements Runnable {
         }
     }
 
+    /* ---------- the drive mode for the main menu, and whether the display is on ---------- */
+
+    /* Where the unit keeps the mode: 0 offroad, 1 allroad, 2 efficiency, 3 comfort, 4 auto, 5 dynamic, 6 individual, -1 none. The car
+     * tells it by itself, from the start and whatever screen is on (CharismaProcessor.updateCharismaActiveProfile). */
+    private static final int MODE_MODEL = 60124, FIRST_MODE = 60138002;
+    private static final int SURE = 34, WAITED = 200;   /* looks: some 5 s, some 30 s */
+    private static Object modeModel, power;
+    private static Method modeValue, powerName;
+    private static int modeLooks, modeSame, modeLast = -2;
+    private static boolean modeSure, modeOff, powerOff, wasOn;
+
+    private static void state() {
+        int now = modeOff ? NO_MODE : NOT_YET;
+        if (!modeOff) {
+            try {
+                now = chosen();
+            } catch (Throwable t) {
+                modeOff = true;
+                now = NO_MODE;
+                log("the drive mode cannot be read", t);
+            }
+        }
+        boolean off = false;
+        if (!powerOff) {
+            try {
+                off = black();
+            } catch (Throwable t) {
+                powerOff = true;
+                log("whether the display is on cannot be read", t);
+            }
+        }
+        synchronized (LOCK) {
+            if (now != mode || off != dark) {
+                if (off != dark) {
+                    log(off ? "the display is off: nothing is drawn" : "the display is on again");
+                }
+                if (now != mode) {
+                    log("drive mode ".concat(String.valueOf(now)));
+                }
+                mode = now;
+                dark = off;
+                write();
+            }
+        }
+    }
+
+    /** Before the car has told its mode Audi's code puts in a guess, the first one the car has: a value counts once it stayed for
+     * a while, and from then on every one at once. No word for long: a car without drive select. */
+    private static int chosen() throws Exception {
+        if (modeModel == null) {
+            Object hmi = field(WIDGET, "hmiService").get(null);
+            Object m = hmi == null ? null : method(hmi, "getModel", INT).invoke(hmi, new Object[] {new Integer(MODE_MODEL)});
+            if (m != null) {
+                modeValue = method(m, "getValue", NO);
+                modeModel = m;
+            }
+        }
+        int v = modeModel == null ? 0 : ((Integer) modeValue.invoke(modeModel, NO_ARGS)).intValue();
+        if (v < 0 || v > 6) {
+            return NO_MODE;
+        }
+        modeSame = v == modeLast ? modeSame + 1 : 0;
+        modeLast = v;
+        if (!modeSure && v > 0 && modeSame >= SURE) {
+            modeSure = true;
+        }
+        if (modeSure) {
+            return FIRST_MODE + 2 * v;
+        }
+        if (modeLooks < WAITED) {
+            modeLooks++;
+            return NOT_YET;
+        }
+        modeOff = modeModel == null;                    /* nothing to be asked: not again and again */
+        return NO_MODE;
+    }
+
+    /** Is the display dark? Only after it was on: before that the unit is starting. */
+    private static boolean black() throws Exception {
+        if (power == null) {
+            Object f = field(WIDGET, "framework").get(null), p = f == null ? null : method(f, "getPowerMgr", NO).invoke(f, NO_ARGS);
+            if (p == null) {
+                return false;
+            }
+            powerName = method(p, "getCurrentPowerStateName", INT);
+            power = p;
+        }
+        String s = (String) powerName.invoke(power, new Object[] {new Integer(0)});
+        if ("HMI_ON".equals(s) || "HMI_ON_MUTE".equals(s)) {
+            wasOn = true;
+            return false;
+        }
+        return wasOn && s != null && (s.indexOf("BLACKSCREEN") > 0 || s.indexOf("NO_DISPLAY") > 0 || "HMI_STANDBY".equals(s));
+    }
+
     static void onHmi(Runnable r) throws Exception {
         Object hmi = field(WIDGET, "hmiService").get(null);
         Object d = Class.forName("de.audi.atip.hmi.HMIService").getMethod("getEventDispatcher", NO).invoke(hmi, new Object[0]);
@@ -800,7 +900,7 @@ public final class Menu implements Runnable {
      * so that a half-written one is seen:
      *   MR2 number shown front pressed night active arrows level entries, then "id usable name"
      * per visible entry, then END number. shown: 0 no, 1 the menu, 4 the menu with a key to our page, 3 our page, 2 a
-     * screen of the unit with a scene behind it.
+     * screen of the unit with a scene behind it. While the display is off it is 0. active: in the main menu the drive mode, 0 not known yet.
      */
     private static void write() {
         if (out == null) {
@@ -826,8 +926,8 @@ public final class Menu implements Runnable {
             }
             seq++;
             StringBuffer h = new StringBuffer(64);
-            h.append("MR2 ").append(seq).append(' ').append(page ? 3 : shown == 1 && key && view == MAIN_MENU ? 4 : shown).append(' ').append(page ? pageFront : front).append(' ')
-                    .append(pressed).append(' ').append(night).append(' ').append(page ? pageActive : active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
+            h.append("MR2 ").append(seq).append(' ').append(dark ? 0 : page ? 3 : shown == 1 && key && view == MAIN_MENU ? 4 : shown).append(' ').append(page ? pageFront : front).append(' ')
+                    .append(pressed).append(' ').append(night).append(' ').append(page ? pageActive : shown == 1 && view == MAIN_MENU ? mode : active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
             byte[] text = h.append(b.toString()).append("END ").append(seq).append('\n').toString().getBytes("UTF-8");
             byte[] all = new byte[SIZE];
             System.arraycopy(text, 0, all, 0, Math.min(text.length, SIZE));

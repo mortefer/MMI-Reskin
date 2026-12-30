@@ -12,7 +12,7 @@ gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
 N=0
 # say <shown> <front>: a menu of nine, Garsas last
-say() { N=$((N + 1)); { printf "MR2 %d %d %d 0 0 -1 0 0 9\n" $N $1 $2; printf "%s\n" "1003 1 Automobilis" "1004 1 Telefonas" "1005 1 Audi connect" "1014 1 Android Auto" "1007 1 Navigacija" "1008 1 Medija" "1009 1 Radijas" "1010 1 Garsas ąčę" "1006 1 Informacija"; printf "END %d\n" $N; } > $T.menu; }
+say() { N=$((N + 1)); { printf "MR2 %d %d %d 0 0 ${3:--1} 0 0 9\n" $N $1 $2; printf "%s\n" "1003 1 Automobilis" "1004 1 Telefonas" "1005 1 Audi connect" "1014 1 Android Auto" "1007 1 Navigacija" "1008 1 Medija" "1009 1 Radijas" "1010 1 Garsas ąčę" "1006 1 Informacija"; printf "END %d\n" $N; } > $T.menu; }
 beat() { cat $T.alive 2>/dev/null; }
 pics() { ls /out | grep -c "ppm$"; }
 seen() { grep -c "$1" /tmp/log; }
@@ -30,11 +30,13 @@ till "[ -f $T.ready ]"
 ok "ready" yes "$([ -f $T.ready ] && echo yes)"; sleep .4; ok "says nothing before it has its place" "" "$(beat)"
 : > $T.go; beats > /dev/null; ok "then it counts" yes "$(beats)"
 ok "nothing is drawn while no menu is on" 1 "$(pics)"
+says 13 "^prepared "; ok "every background is prepared, unseen, all but the players the short way" "13 11 1" "$(seen "^prepared ") $(seen "^prepared .* way 1") $(pics)"
 say 1 1007; ok "drawn while it is on" yes "$(grew 5)"; there 1
 for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep .05; done; grew 20 > /dev/null
 printf "MR2 99 0 1003 0 0 -1 0 0 1\n1003 1 Half" > $T.menu; ok "a half-written file is not followed" yes "$(grew 10)"
 say 0 1008; ok "stops drawing when the menu closes" yes "$(still)"; ok "but goes on counting" yes "$(beats)"
 say 1 1010; ok "opens again" yes "$(grew 5)"
+D=; for x in 0 60138002 60138004 60138006 60138008 60138010 60138012 60138014 -1; do say 1 1003 $x; D=$D$(grew 4); done; ok "the car in every drive mode" yesyesyesyesyesyesyesyesyes "$D"
 # drive <front> <set> <arrows> <level>: Audi drive select
 drive() { N=$((N + 1)); { printf "MR2 %d 1 %d 0 0 %d %d %d 7\n" $N $1 $2 $3 $4; printf "%s\n" "60138002 1 Offroad" "60138004 1 Allroad" "60138006 0 Efficiency" "60138008 1 Comfort" "60138010 1 Auto" "60138012 1 Dynamic" "60138014 1 Individual"; printf "END %d\n" $N; } > $T.menu; }
 station() { N=$((N + 1)); printf "MR2 %d 2 ${1:-10017} 0 0 -1 0 0 0\nEND %d\n" $N $N > $T.menu; }
@@ -59,7 +61,7 @@ paints() { page $1 9200 "9200 1 Silver	In use	silver	" "9201 1 White	Press to ke
 cars() { page $1 $2 "9106 1 A6 allroad	In use	a6allroad	A6 AR" "9107 1 A7	Press to keep it	a7	A7" "9109 1 RS 7	Press to keep it	rs7	RS 7"; }
 rm -f $T.go $T.ready /out/*.ppm; : > $T.go; ASAN_OPTIONS=detect_leaks=1 LSAN_OPTIONS=suppressions=/w/tests/mesa.supp FRAMES=1 /tmp/live live 800 480 0 /k/content.kzb 572 4 > /tmp/log 2>&1 & P=$!; top 9001; there 1
 ok "our page is drawn" "yes 1" "$(grew 5) $(seen "^our page")"
-for id in 9002 9003 9004 9005 9006 9001; do top $id; sleep .1; done; paints 9200; grew 2 > /dev/null; paints 9205; grew 4 > /dev/null; sleep 1; paints 9200; grew 2 > /dev/null; ok "a colour looked at is not kept" 0 "$(seen "^now ")"
+for id in 9002 9003 9004 9005 9006 9001; do top $id; sleep .1; done; paints 9200; grew 2 > /dev/null; paints 9205; grew 4 > /dev/null; sleep 1; paints 9200; grew 2 > /dev/null; sleep 3; C=$(pics); sleep 2; C=$(($(pics) - C)); ok "nobody turns: our page rests as well ($C pictures in 2 s)" yes "$([ $C -gt 2 ] && [ $C -le 34 ] && echo yes)"; ok "a colour looked at is not kept" 0 "$(seen "^now ")"
 cars 9106 9106; grew 2 > /dev/null; cars 9107 9106; sleep .1; cars 9109 9106; sleep .1; cars 9106 9106; sleep 1.2; ok "turned past the others: none is read" 0 "$(seen "^another car")"
 cars 9109 9106; there 2; grew 3 > /dev/null; ok "looked at for a moment: it comes" "1 2" "$(seen "^another car: rs7") $(seen "^the car is there")"
 top 9001; there 3; grew 3 > /dev/null; ok "not kept: the old one again" "1 3" "$(seen "^another car: a6allroad") $(seen "^the car is there")"

@@ -35,6 +35,12 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
+## To look at with 0.38
+- Main menu, Car: the mode that is set? Change it with the car's own button while looking. Right after a start: the car alone for some seconds?
+- Never a wrong mode? If so: the java log, lines `drive mode ...`, with their time.
+- Logs: `prepared <number>: ms, way`: which took long, and is it way 1 (but 9999 and 10001: 2)? Are the first pictures (`behind ...`) quicker now?
+- Display off with a station playing, on again: do the waves go on? The log says `the display is off: nothing is drawn`.
+
 ## To look at with 0.36
 - After a restart: is `last.txt` there (app, "Get logs")? With 0.37 after more of them: `last2.txt`, `last3.txt`?
 

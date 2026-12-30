@@ -246,7 +246,15 @@ public final class MenuCheck {
     static final Map<String, Byte> coding = new HashMap<>();
     static Object sysapp() { return stand(de.audi.atip.sysapp.ISysApp.class, (p, m, v) -> m.getName().equals("getDiagnosisCOD") ? stand(de.audi.atip.sysapp.carcoding.Coding.class, (q, n, w) -> coding.containsKey(n.getName()) ? coding.get(n.getName()) : nothing(n)) : nothing(m)); }
 
+    /** The unit's own keeper of the drive mode, and what it says of its display. */
+    static final de.audi.atip.hmi.model.ChoiceModel drive = new de.audi.atip.hmi.model.ChoiceModel(60124);
+    static volatile String display = "HMI_STANDBY";
+    interface Named { String getCurrentPowerStateName(int n); }     /* only the unit's class has it, not its interface */
+    static void drives(int v) throws Exception { f(drive.getClass(), "value").setInt(drive, v); }
+    static boolean mode(int id) throws Exception { return until(() -> head()[6] == id, 1500); }
+
     static KanziApplication setup(String[] a, String script) throws Exception {
+        final Object pw = java.lang.reflect.Proxy.newProxyInstance(MenuCheck.class.getClassLoader(), new Class<?>[] { de.audi.atip.power.IPowerManager.class, Named.class }, (p, m, v) -> m.getName().equals("getCurrentPowerStateName") && v[0].equals(0) ? display : nothing(m));
         if (a.length > 1 && a[1].equals("comes")) { coding.put("getCarClass", (byte) 5); coding.put("getCarGeneration", (byte) 7); coding.put("getCarDerivate", (byte) 3); coding.put("getCarDerivateSupplement", (byte) 5); }
         tmp = Path.of(a[0]); ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
         System.setProperty("platform", "WIN32"); System.setProperty("tcpPort", "" + ss.getLocalPort());
@@ -260,8 +268,8 @@ public final class MenuCheck {
         EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> {
             if (m.getName().equals("postEvent")) { if (v[0] instanceof RunnableEvent) hmi.submit(((RunnableEvent) v[0]).getRunnable()); else if (v[0] instanceof Engine3DCallbackEvent) { Engine3DCallbackEvent e = (Engine3DCallbackEvent) v[0]; answers.add(new int[] { e.getCallbackFunction(), e.getParam1(), e.getParam2() }); } }
             return nothing(m); });
-        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> m.getName().equals("getLogChannel") ? no : m.getName().equals("getSysApp") && !coding.isEmpty() ? sysapp() : nothing(m));
-        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getRootWindow": return root; case "getEventDispatcher": return ed; case "getDisplayManager": return dm; default: return nothing(m); } });
+        AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> m.getName().equals("getLogChannel") ? no : m.getName().equals("getSysApp") && !coding.isEmpty() ? sysapp() : m.getName().equals("getPowerMgr") ? pw : nothing(m));
+        AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getRootWindow": return root; case "getEventDispatcher": return ed; case "getDisplayManager": return dm; case "getModel": return v.length == 1 && v[0].equals(60124) ? drive : null; default: return nothing(m); } });
         f(DisplayControllerWidget.class, "logDisplay").set(null, no);
         terminal = blank(HMITerminalImplMIBHigh3D.class); f(terminal.getClass(), "rootWindow").set(terminal, root);
         screen = blank(ScreenWidget3D.class); wizard = blank(WizardWidget3D.class); DisplayControllerWidget dc = blank(DisplayControllerWidget.class);
@@ -287,7 +295,8 @@ public final class MenuCheck {
         open(1); check("program not there: stock screen", switched() == 24 && dc.getTargetContextID() == 24 && wizard.getTooltipMode() == 1);
         close(1); program(true);
         engineAt = 0; open(1); check("program there: our screen, stock labels off", switched() == 99 && wizard.getTooltipMode() == 3);
-        String[] l = file(); int[] h = head();
+        String[] l = file(); int[] h = head(); check("the drive mode: not known yet, the display was never on: nothing is held back", h[6] == 0 && h[1] == 1);
+        drives(2); Thread.sleep(700); check("a first word may be a guess: it is not taken at once", head()[6] == 0); drives(5); display = "HMI_ON";
         check("entries are told, the hidden one not", h[1] == 1 && h[2] == 1003 && h[5] == 8 && l.length == 10 && l[1].equals("1003 1 Automobilis") && l[4].equals("1012 0 Android Auto") && l[8].equals("1010 1 Garsas ąčę"));
         answers.clear(); int seq = head()[0]; long t0 = System.nanoTime();
         int turns = 200, at = 0, lost = 0; Random r = new Random(4);
@@ -320,6 +329,11 @@ public final class MenuCheck {
         close(1);
         on.invoke(null, 10017); check("a playing station: the file says so", head()[1] == 2); on.invoke(null, 0); check("and when it is over", head()[1] == 0);
         on.invoke(null, 10017); open(1); on.invoke(null, 0); check("from a station to the menu", head()[1] == 1); close(1);
+        /* the car's own menu shows the drive mode that is set */
+        open(1); check("the drive mode, after it stayed for a while", until(() -> head()[6] == 60138012, 8000)); drives(1); check("changed while one looks: at once", mode(60138004)); drives(-1); check("none", mode(-1)); drives(3); check("comfort", mode(60138008));
+        for (String s : new String[] { "HMI_ON_BLACKSCREEN", "HMI_ON_NO_DISPLAY", "HMI_STANDBY", "HMI_ON_MUTE_BLACKSCREEN" }) { display = s; check(s + ": nothing is drawn", until(() -> head()[1] == 0, 1500)); display = "HMI_ON"; check("and again when it is on", until(() -> head()[1] == 1 && head()[2] == IDS[engineAt], 1500)); }
+        display = "HMI_ON_MUTE"; Thread.sleep(400); check("only quiet: goes on", head()[1] == 1); display = "HMI_ON"; close(1);
+        on.invoke(null, 10017); display = "HMI_ON_BLACKSCREEN"; check("dark behind a list", until(() -> head()[1] == 0, 1500)); on.invoke(null, 0); on.invoke(null, 10010); check("another list meanwhile: still dark", head()[1] == 0); display = "HMI_ON"; check("then that one", until(() -> head()[1] == 2 && head()[2] == 10010 && head()[6] == -1, 1500)); on.invoke(null, 0);
         Files.delete(tmp.resolve("r.menu")); Files.createDirectory(tmp.resolve("r.menu")); open(1); check("no file to write: the menu goes on", switched() != null); close(1);
         check("the engine got every kind of call", engineGot.containsAll(List.of(1, 3, 4, 5, 7, 14, 10000, 10004, 10005, 10007)));
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);

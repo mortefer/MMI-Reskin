@@ -29,7 +29,7 @@ start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by 
 wait
 # These two end with 0 also when the program complained: look at what it said.
 grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"
-[ "$(grep -c "shaders: 17 of 17" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
+[ "$(grep -c "shaders: 18 of 18" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
 grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a full run.rc"
 BAD=0
 for r in "$T"/*.rc; do

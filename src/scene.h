@@ -9,6 +9,7 @@ typedef struct {
     int off;                /* a bit for each entry that cannot be chosen */
     int arrows;             /* the car's height: 1 it is up, 2 going down, 3 going up */
     const char *key;        /* what the lower right key does; may be NULL */
+    int car;                /* the entry of the car's own menu + 1: it keeps its icon whichever drive mode is seen there; 0: none */
 } Words;
 /* The empty stage comes first and the car while one looks at it:
  *   scene_read     starts reading the car in a second thread; needs no context yet
@@ -34,6 +35,8 @@ enum { SCENE_STATION = 10017 };                         /* the playing station *
 int  scene_behind_kind(int number);                     /* -1: no such scene */
 int  scene_behind(int w, int h, int number, const Anim *a);
 void scene_behind_new(void);
+int  scene_behind_number(int i);                        /* of the i-th scene, -1 after the last */
+int  scene_behind_way(void);                            /* how the last one was drawn: 1 lights and one picture over them, 2 the slower way, 0 all of it */
 /* Our own page "My car": the car as it would be, and a ring of choices before it. */
 typedef struct { const char *icon, *text, *paint; } Button;      /* one of them: a letter of the icons, a short text or a paint's name */
 typedef struct { const char *head, *title, *line, *back; int active; } Page;     /* active: the choice that is set, as entry + 1; 0: none */

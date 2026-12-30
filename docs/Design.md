@@ -29,7 +29,7 @@ Tried as pictures first: cards, tiles, list with a live panel, 3D. 3D won.
 
 | Entry | Icon | Colour (RGB) | What happens | While the knob rests |
 |---|---|---|---|---|
-| Car | directions_car | 214 222 235 | the bonnet opens, a V6 TDI under it | light runs along the pipes |
+| Car | directions_car | that of the mode | since 0.38 the drive mode that is set, as in drive select, its name below (the user: "not only about the engine but mostly about the suspension, handling, lights"). A car without drive select: the bonnet opens, a V6 TDI under it | as in drive select; light runs along the pipes |
 | Telephone | call | 60 205 130 | camera to the driver's window, waves at the seat | waves go on |
 | Audi connect | public | 70 150 255 | a globe of points rises over the antenna | it turns, data runs up |
 | Android Auto | smartphone | 90 220 170 | flight along the side and in through a front door's window to the MMI screen rising from the dash | the map on it drives on |
@@ -192,6 +192,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.35 | the same look with less work, after the hang: car and dark in one go, no depth where none is needed, the radio's list searched only when something changed; the main menu draws 15 pictures/s once the knob rests for 2.5 s; closes also when Audi's engine fails while it does; the log's last lines are kept, and how long each background took | **one drive of 16 minutes with radio and cockpit map: no freeze** (smooth edges off); calmer menu not noticed, dark stays when the radio is left; the logs were NOT kept |
 | 0.36 | the logs are kept in the car as well: `: >` on a read-only folder ends the function in the unit's shell, the stand-in was always writable | not tried |
 | 0.37 | the logs of the last three runs are kept, not only of one (the user's yes) | not tried |
+| 0.38 | backgrounds in one pass, "My car" rests as the menu does, backgrounds prepared while nothing is on, nothing drawn while the display is off; the menu's Car shows the drive mode that is set | not tried |
 
 ## Pictures (outside this repo)
 
@@ -587,6 +588,18 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   brings on the unit is not measured. Lists 0 to 3 and the players' are the same to the bit; those done in one go differ by about
   0.12 of 255 on average, more only at single points on edges. Coming near the station still draws the whole car for 2.2 s, then 13
   pictures/s. The log says for each background how long, how many pictures and the slowest one.
+- **One pass (0.38)**. Points per picture, counted on the computer: the radio painted the screen 1.9 times, main menu and drive select 3 to 4
+  times. All lights behind a list only add to what is there, so car, dark and "what the car hides" are made one picture with an alpha
+  (`bake`, `lay`): 1.0 times and a little. All but the players (lights before and behind the car). Eight of the thirteen the same to the
+  bit; phone, sound and tone differ where lights were cut off at full white. Needs 8 bits of alpha in the window, else the old way: the
+  log says it (`prepared 10017: 40 ms, way 1`; 2 is the old one).
+- **Prepared (0.38)**: each background is drawn once, unseen, one every 0.3 s while no screen of ours is on. The first ones took 0.6 to
+  0.7 s in the car; that it is the driver getting its shaders ready is a guess, these lines will tell.
+- **The display is off (0.38)**: `Menu.black()` asks the unit's power manager by name (`HMI_ON_BLACKSCREEN`, `HMI_ON_NO_DISPLAY`, `HMI_STANDBY`
+  ...), only after it was on once. The file then says that nothing is shown. The reversing camera is not covered: not known yet.
+- **The drive mode (0.38)**: choice model 60124, told by the car itself on every screen (`Menu.chosen`). Before its first word Audi's code puts in
+  a guess (the first mode the car has): a value counts after 5 s without a change, then every one at once. Until then the car
+  just stands there; after 30 s without any, or with -1, bonnet and engine as before. In the menu's file it is the field `active`.
 - **Logs over a restart (0.34)**: `menu.sh` writes both programs' logs to `now.txt` in our folder once a minute, if there is something new;
   the next start makes it `last.txt` (0.37: that one `last2.txt`, then `last3.txt`; the unit's clock starts at 1970, so how long it was off is not known), which goes with the phone app's and the card's logs. The last minute before a hang may be missing.
   Installing again takes both away.

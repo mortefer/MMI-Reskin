@@ -13,6 +13,15 @@ int menu_kind(int id) {
     case 60138010: return K_AUTO; case 60138012: return K_DYNAMIC; case 60138014: return K_OWN;
     default: return K_PLAIN; }
 }
+/* The car's own menu is about springs, steering and lights: it shows the drive mode that is set (the user, 2026-12-30). Bonnet and engine
+ * are left for cars without drive select; until the car has told its mode it just stands there. */
+int menu_scene(const Menu *m, int i) {
+    int k = menu_kind(m->id[i]), d; if (k != K_CAR) return k;
+    if (!m->active) return K_PLAIN;
+    d = m->active > 0 ? menu_kind(m->active) : K_CAR; return d >= K_OFFROAD && d < K_PLAIN ? d : K_CAR; }
+const char *menu_mode(const Menu *m) {
+    static const char *const N[] = { "Offroad", "Allroad", "Efficiency", "Comfort", "Auto", "Dynamic", "Individual" };
+    int d = m->active > 0 ? menu_kind(m->active) : K_CAR; return d >= K_OFFROAD && d < K_PLAIN ? N[d - K_OFFROAD] : NULL; }
 int menu_entry(const Menu *m) { int i; for (i = 0; i < m->n; i++) if (m->id[i] == m->front) return i; return 0; }
 /* a whole number and the character after it */
 static int num(char **p, char after, long *v) { char *e; if ((**p < '0' || **p > '9') && **p != '-') return 0; *v = strtol(*p, &e, 10); if (e == *p || *e != after) return 0; *p = e + 1; return 1; }
