@@ -1,0 +1,57 @@
+# In the car: what ran, what to look at
+
+As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_1 (MU1425), English.
+
+## What the car has shown
+
+- **Last version seen running there: 0.19** (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
+  "good job". Radio lists, station screen and logos liked; the font was still Audi's.
+- 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
+- **0.20 to 0.24 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
+
+## To look at with 0.24
+
+Drive select (new in 0.24):
+1. Does it open without a flash of Audi's page or a jump?
+2. Pressing a mode: is it set, does the tick go there? Is a mode the car refuses shown fainter?
+3. Does the body stand as high as the car, and follow it up and down? **Level 2 as the normal height is a guess**; if it stands too
+   high or low, change `(level - 2) * .055` in `anim_height()` (`src/anim.c`).
+4. Height bars, corner buttons, title and messages over our picture: all there and readable?
+5. Into "Individual" (Audi's live car) and back. Back to the main menu.
+
+From before:
+6. Text in our font everywhere, large enough on every screen (0.20).
+7. Rings on sound, phone and media turn like the main menu (0.20).
+8. The other car pages still show Audi's moving 3D car (0.21).
+9. Icons before rows fit what the row says; messages on their card (0.22).
+10. A playing station: waves smooth, the still picture never flashes, the cockpit map as smooth as without it (0.22).
+11. The flight to Android Auto from Sound and from Car goes through the side window (0.23).
+12. The log names the right car: "the car: 572 4" (0.23).
+13. Radio and reversing camera there as early as before after a start (since 0.15, never answered).
+
+## Turning things on and off
+
+| Green menu, MmiReskin | Over SSH, in `/mnt/app/mmi-reskin` | |
+|---|---|---|
+| 1, 2 | `run.sh`, `run.sh smooth` | speed test, about a minute, parked |
+| 3 | `result.sh` | its last result |
+| 4 | `menu_on.sh` | the menu on, from the next restart |
+| 5 | `menu_off.sh` | everything stock |
+| 6 | `look.sh` | only the inner look, off or on, from the next restart; drive select goes with it |
+| 7 | `uninstall.sh` | removed, the unit as before |
+
+- **Installing with the phone app turns the menu off**: green menu 4 and a restart after it.
+- The first start after turning it on is a trial: restarted within a minute, it is stock again. After that it stays.
+- On the card: an empty `MmiReskin/OFF` keeps the stock menu, `MmiReskin/UNINSTALL` plus the software update removes it.
+- Restart with the unit's own keys or the phone app. **Never `mib2_ioc_flash`**: its reboot left the car's screen dark.
+
+## When something is wrong
+
+`/tmp` is empty after a start, so read before restarting. The command and what each file means: Design.md, "When the menu does not
+show". For drive select, `/tmp/mmi-reskin.java.log`:
+- "drive select: ..." with a reason: one of its parts was not found; Audi's page stays.
+- "could not put drive select back": should never be there; report it.
+- `/tmp/mmi-reskin.menu`, first line: `MR2 number shown front pressed night active arrows level entries`. The last but one is the level
+  the car tells: with the page open, compare it with Audi's bars.
+
+Do not use the user's drives for more than one question when it can be answered on the computer.

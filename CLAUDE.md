@@ -1,0 +1,24 @@
+# MMI-Reskin: start here
+
+A modern 3D main menu and new inner screens for the Audi A6/A7 C7.5 head unit. Private repo, a project of its own:
+nothing of it goes into clusterMapPrj, and nothing of ClusterMap's into here.
+
+Read, in this order:
+1. `docs/InTheCar.md`: which version ran in the car, what is still to be looked at, how to read what went wrong.
+2. `docs/Working.md`: building, checking, sending; tools; traps.
+3. `docs/Design.md`: the look, the user's rules, how the unit works, how each version does it.
+
+Never:
+- Put anything of Audi's in here (3D files, pictures, fonts, jars, texts, decompiled code, tables made from them), nor the
+  station logos. They are in `../Tooling/mmi-reskin/`, on this computer only. The zips hold some: for the user's car only.
+- Put names, numbers or messages from the car's screenshots in here, in tests or in pictures: invent some.
+- Cover Audi's live 3D car on the car pages. The one exception is drive select (0.24), by the user's own wish.
+- Let the installer take another train than K3663 without the user's yes. A zip for others must be without the logos.
+- Leave something out of an approved picture without asking first. Show finished pictures only, no working sheets.
+
+Always:
+- Picture or film first, build once it is liked.
+- `tests/all.sh` with `failures 0` before a build is committed or sent. A failure is explained before it is run away.
+- Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
+- Push this repo after each version that passed; look first that it is still private.
+- Say plainly what has not been tried in the car.

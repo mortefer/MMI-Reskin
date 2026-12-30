@@ -67,6 +67,14 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
     a later one.
 13. A part of an approved picture that a version leaves out is asked about before, not told after (0.18 had no logos).
 14. Only finished pictures are shown, never working sheets of the unit's own pieces.
+15. Backgrounds behind the inner screens: liked, but well faded, so they never fight with the text.
+16. What is chosen is never boxed as Audi does it (the user hates that): rings as in the main menu, lit rows.
+17. Audi's live 3D car stays on the car pages, with all it does. Drive select is the one exception (0.24): there our car and
+    ring stand in for it, and everything else on that page stays.
+18. Nothing stands still: drive select has a camera angle for each mode and wanders slowly.
+19. The model does what the car does where the car tells us (height, since 0.24).
+20. The camera flies into the car through a side window, never through the windscreen.
+21. Screens nobody photographed get the look too, found through the firmware.
 
 ## Ideas not built
 
@@ -74,8 +82,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Bars that follow the real music: not known whether the unit lets us hear it.
 - Live second line: song, station, phone's name, next turn.
 - Other platforms (A3, A4, Q7): their 3D files not looked at.
+- Offered 2026-12-30, not chosen yet: the menu's car mirrors the real one (doors, lights), its paint and wheels, a welcome scene, a
+  glow in the drive mode's colour elsewhere, a glow from the album cover, an evening look.
+- Small rings with a boxed name over a playing title and during a call: still Audi's way, not done.
 - Info and breakdown call: a scene of their own; for now they get the grille, like all unknown ones.
-- Later the inner menus: about 3,500 plain pictures in the unit.
 
 ## The steps
 
@@ -83,9 +93,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 2. Make heavy scenes lighter: goes on, see Speed.
 3. The knob add-on, one line in the unit's `lsd.sh`: done, runs in the car.
 4. The live menu over the stock one: **done, comes by itself in the car since 0.14** (2026-12-29).
-5. Now: 0.15 in the car (no stock menu at the start), then 0.16, a faster start (see From the start). To be asked: are
-   radio and camera there as soon as before? To be measured: what the stock 3D beneath ours costs.
-6. Next, from 2026-12-30: radio, media and the other screens behind the menu (see The next screens).
+5. The inner screens and the other eight cars: made (0.17 to 0.23). Drive select with our car: made (0.24).
+6. **Now: the user drives 0.24.** What to look at: [InTheCar.md](InTheCar.md).
+7. After that, only with the user's yes: a zip for P3634 and K3341 with all nine cars and without the logos (widen `trains.txt`,
+   another zip name, `tools/package.py all`). K1006 needs a Chinese font first.
 
 ## How the unit does it
 
@@ -539,6 +550,8 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - "Individual" (60139) is a list beside Audi's live car and stays Audi's; so does the hybrids' page (60134).
 
 ### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
+- Again after each version: `tests/train.sh`. 0.24 on P3634: nothing missing, all 1,781 screens open. Drive select itself was only
+  tried on K3663's classes.
 - **P3634** (Europe): 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.
 - **K3341** (US): 3D file, fonts, start-up file the same, the compiler takes our shaders, all its 1,777 screens open. Texts are worded
   differently but the numbers mean the same.

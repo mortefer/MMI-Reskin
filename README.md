@@ -8,7 +8,9 @@ new look too: lists, corner buttons, windows, status bar, colours and font.
 A project of its own: it shares nothing with MIB Cluster Map, in the car or on
 the card.
 
-The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/Design.md).
+- [docs/InTheCar.md](docs/InTheCar.md): what ran in the car, what to look at next, turning things on and off
+- [docs/Working.md](docs/Working.md): building, checking, looking at scenes, traps
+- [docs/Design.md](docs/Design.md): the look, the scenes, the user's rules and how the unit works
 
 ## Where it stands
 
@@ -17,7 +19,7 @@ The look, the scenes, the ideas and how the unit works: [docs/Design.md](docs/De
    menu showing first (seen 2026-12-29).
 3. **The inner screens**: radio, stations and lists seen in the car; sound,
    phone and media (0.20), all the others (0.21), and the row icons, message
-   cards and live car behind the radio station (0.22) the other eight cars (0.23) and Audi drive
+   cards and live car behind the radio station (0.22), the other eight cars (0.23) and Audi drive
    select with our car and ring (0.24) not tried there yet. All other car pages
    keep Audi's live 3D car. Green menu 6 (or `look.sh`) switches this
    look alone off and on, from the next restart.
@@ -76,7 +78,7 @@ on the card in the slot keeps the stock menu too.
 By hand, our line stays in the interface's start file if the menu was on. It does
 nothing without the folder.
 
-or green menu, MmiReskin, 6; or put an empty file named `UNINSTALL` in the
+or green menu, MmiReskin, 7; or put an empty file named `UNINSTALL` in the
 `MmiReskin` folder on the card and run the software update again.
 
 What it puts on the unit: the folder `/mnt/app/mmi-reskin` and the menu page
@@ -99,7 +101,7 @@ menu is turned on.
 ## Building and checking
 
     ./build.sh                                  # program and card package, in out/
-    tests/all.sh                                # every check below at once, about a minute
+    tests/all.sh                                # every check below, some five minutes
     gcc tests/anim_check.c src/anim.c -lm       # the menu's movement by itself
     tests/draw.sh <content.kzb> <folder>        # the same program on a computer: pictures, memory, leaks
     tests/same.sh <content.kzb> <folder>        # every scene against how 0.5 drew it
@@ -109,6 +111,8 @@ menu is turned on.
     tests/memory.sh <content.kzb>               # memory over a run of the real length
     tests/libs.py <unit's files>                # does the program find every library in the unit
     tests/shaders.sh <folder>                   # every shader, with the unit's own compiler
+    tests/train.sh <HMI jar> <runtime> <asm.jar>  # does our Java fit another train
+    tools/look.sh                               # drive select and the flight, to look at
     tests/package.sh                            # installs and removes the package in a stand-in unit
 
 `tests/` needs the images `mmi-reskin-mesa:1` (tests/Dockerfile) and
