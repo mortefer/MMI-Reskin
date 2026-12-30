@@ -1,5 +1,10 @@
 # MMI-Reskin
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-optional-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/mortefer)
+
+This project is free. If you like it, you can buy me a coffee. A donation does not
+buy support or a guarantee.
+
 A modern main menu for the Audi A6/A7 C7.5 head unit (MIB2 High), private.
 The car stands in the middle of a ring of icons and turns with the knob, with
 its own light and scene for each item. Since 0.17 the screens behind it have a
