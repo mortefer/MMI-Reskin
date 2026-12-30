@@ -7,7 +7,7 @@
 #include <string.h>
 static void save(const char *n, const unsigned char *b) { char p[80]; FILE *f; int y; snprintf(p, sizeof p, "/out/%s.ppm", n); if (!(f = fopen(p, "wb"))) return; fprintf(f, "P6 800 480 255\n"); for (y = 479; y >= 0; y--) for (int x = 0; x < 800; x++) fwrite(b + (y * 800 + x) * 4, 3, 1, f); fclose(f); }
 int main(int c, char **v) {
-    static Car car; static Anim a; static unsigned char p[3][800 * 480 * 4]; static const int R[] = { K_CAR, K_TEL, K_CONNECT, K_PHONE, K_NAV, K_MEDIA, K_RADIO, K_SOUND, K_OFFROAD, K_ALLROAD, K_ECO, K_COMFORT, K_AUTO, K_DYNAMIC, K_OWN }; char e[256], n[40]; int g, i, k, j, bad = 0; Words w = { "Navigation", "second line", NULL, NULL, "V6 TDI", 1, 0, 0 }; (void)c;
+    static Car car; static Anim a; static unsigned char p[3][800 * 480 * 4]; static const int R[] = { K_CAR, K_TEL, K_CONNECT, K_PHONE, K_NAV, K_MEDIA, K_RADIO, K_SOUND, K_OFFROAD, K_ALLROAD, K_ECO, K_COMFORT, K_AUTO, K_DYNAMIC, K_OWN }; char e[256], n[40]; int g, i, k, j, bad = 0; Words w = { "Navigation", "second line", NULL, NULL, "V6 TDI", 1, 0, 0, NULL }; (void)c;
     if (!kzb_load(v[1], "/Scenes/AU572_Allroad_PA_Geometry/", "/Resource Files/Images/Texture_Car/Atlas_A6_PA_Allroad_1024.png", &car, e, sizeof e) || !window_open(800, 480, 5, 0, &g, e, sizeof e) || !scene_init(&car, e, sizeof e)) { puts(e); return 1; }
     for (i = 0; i < 30; i++) { double sum = 0; int far = 0;
         anim_init(&a, R, 15, i / 2); for (k = 0; k < (i & 1 ? 900 : 60); k++) anim_step(&a, 1 / 240.f);       /* early, and settled */

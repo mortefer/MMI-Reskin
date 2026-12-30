@@ -7,18 +7,27 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 - **Last version seen running there: 0.19** (photos of 2026-12-29, 22:45). The 3D menu is there from the start without the stock one,
   "good job". Radio lists, station screen and logos liked; the font was still Audi's.
 - 3D speed: 19 to 22 pictures a second in the menu (0.14), 20 to 39 in the speed test.
-- **0.20 to 0.25 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
+- **0.20 to 0.26 have not been driven.** One install brings them all: whatever is seen first may come from any of them.
 
-## To look at with 0.25
+## To look at with 0.26
 
-New in 0.25, the car's own 3D model behind the lists and the settings:
+New in 0.26, our own page:
+- A. Main menu, lower right: "My car", once the car is there. Does the lower right key open it? (Audi's own menu does nothing with that key
+  in this car as far as its code says; the car has the last word.)
+- B. Turning, pressing, Back and the lower left key: right, and never through to Audi's menu behind it?
+- C. Colour: does the car change while turning? Press: does it stay, also after a restart?
+- D. Car model: how many seconds until another one is there? Does anything else stutter meanwhile (map in the cockpit, sound)?
+- E. Radio, Media and the other keys while the page is open: do they leave it as they leave the menu? Reversing camera, a call?
+- F. "3D menu" off: Audi's menu comes back at once, and is there after a restart? On again: green menu 4.
+- G. The other package's "Add-on settings" page: no "MMI Reskin" row any more, its own rows as before.
+
+New in 0.25, the car's own 3D model behind the lists:
 - a. Lists, sound, phone, media, navigation, settings: is the car behind them, does its light move, is all text easy to read?
 - b. **The cockpit map (ClusterMap) while such a list is open: as smooth as without?** The program now draws on many more screens.
 - c. Opening a list: does the scene come at once, or does one see the one before for a moment? After a message has closed: is it
   still moving? (If not, the interface did not tell us the list is back.)
 - d. Before the car has loaded, and with the 3D menu off: dark behind the lists, no car. That is meant to be so.
-- e. "Add-on settings" page: is "MMI Reskin" there with five rows? Colour, reflections: at once; car: after some seconds.
-- f. Main menu with reflections and flares: as quick as before? If not, turn them off there.
+- e. Main menu with reflections and flares: as quick as before? If not, turn them off there.
 
 Drive select (new in 0.24):
 1. Does it open without a flash of Audi's page or a jump?
@@ -52,7 +61,7 @@ From before:
 | 10 | `uninstall.sh` | removed, the unit as before |
 | | `set.sh MMIRESKIN_CAR rs7` | any choice by name (Design.md, "The user's choices") |
 
-- All five choices are also on the "Add-on settings" page, if that package is in the unit.
+- Our own page has all five choices too: main menu, lower right key, "My car". Only while the 3D menu is on.
 - Installing with the phone app: since 0.25 the menu comes back by itself if it was on, as a new trial.
 - The first start after turning it on is a trial: restarted within a minute, it is stock again. After that it stays.
 - On the card: an empty `MmiReskin/OFF` keeps the stock menu, `MmiReskin/UNINSTALL` plus the software update removes it.

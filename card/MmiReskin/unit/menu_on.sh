@@ -27,7 +27,7 @@ turn_on() {
     fi
     if [ ! -f $DIR/GOOD ]; then echo 1 > $DIR/TRY; fi
     remember MENU 1
-    register
+    tidy
     if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi
     echo 1 > $DIR/ON && sync
 }

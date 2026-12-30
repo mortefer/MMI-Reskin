@@ -32,6 +32,8 @@ import java.util.List;
  * Audi drive select is the same kind of screen and gets the same, but never the dark: without mmi3d and its car it is
  * Audi's own. There mmi3d is also told which mode is set, and how high the car stands.
  *
+ * The menu's lower right key opens our own settings page (Page.java): mmi3d draws it in the menu's place.
+ *
  * Off: no file ON, or a card in with a file MmiReskin/OFF.
  */
 public final class Menu implements Runnable {
@@ -52,6 +54,10 @@ public final class Menu implements Runnable {
     private static int[] ids = new int[0], states = new int[0];
     private static String[] labels = new String[0];
     private static RandomAccessFile out;
+    private static boolean key;                         /* the lower right key opens our page */
+    private static int[] pageIds;                       /* our page is on instead of the menu; null: it is not */
+    private static String[] pageLabels;
+    private static int pageFront, pageActive;
 
     static int type, line;                              /* the car; 0: not known */
     private static volatile boolean alive;
@@ -333,6 +339,7 @@ public final class Menu implements Runnable {
     }
 
     static void enter(int id) {
+        Page.shut();
         view = id;
         if (id != MAIN_MENU && id != MODES) {
             return;
@@ -357,6 +364,7 @@ public final class Menu implements Runnable {
         if (id != MAIN_MENU && id != MODES) {
             return;
         }
+        Page.shut();
         view = -1;
         synchronized (LOCK) {
             if (shown == 1) {
@@ -411,6 +419,22 @@ public final class Menu implements Runnable {
             }
             write();
         }
+    }
+
+    /** Our page, as it is to be shown; null: closed. */
+    static void page(int[] id, String[] label, int focused, int set) {
+        synchronized (LOCK) {
+            pageIds = id;
+            pageLabels = label;
+            pageFront = focused;
+            pageActive = set;
+            write();
+        }
+    }
+
+    /** May our page open? */
+    static boolean ready() {
+        return view == MAIN_MENU && key && alive && car && ourController != null && shown == 1;
     }
 
     static void focus(int id) {
@@ -588,6 +612,12 @@ public final class Menu implements Runnable {
         if (id == MODES && ourLift == null) {
             dressed(s, w);
         }
+        if (!alive) {
+            Page.shut();
+        }
+        if (id == MAIN_MENU) {
+            page(s);
+        }
         labels(w, LABELS_OFF);
         set(c, "setStaticContext", alive ? CONTEXT : DARK);
         if (id == MODES) {
@@ -595,7 +625,29 @@ public final class Menu implements Runnable {
         }
     }
 
+    private static void page(Object menu) {
+        boolean can = false;
+        try {
+            can = Page.put(menu);
+        } catch (Throwable t) {
+            log("no key for our page", t);
+        }
+        synchronized (LOCK) {
+            if (key != can) {
+                key = can;
+                write();
+            }
+        }
+    }
+
     private static void stock() {
+        Page.shut();
+        synchronized (LOCK) {
+            if (key) {
+                key = false;
+                write();
+            }
+        }
         Object c = ourController, w = ourWizard;
         ourController = null;
         ourWizard = null;
@@ -617,7 +669,7 @@ public final class Menu implements Runnable {
     }
 
     /** The program went away while the menu is on: the stock picture at once. */
-    private static void repaint() throws Exception {
+    static void repaint() throws Exception {
         if (view != MAIN_MENU && view != MODES) {
             return;
         }
@@ -640,7 +692,7 @@ public final class Menu implements Runnable {
     private static Object ourLift, bars, frames;        /* Audi's arrows at the wheels, and its small bars: the car's height */
     private static Object marks;                        /* the pictures of the frame round the mode that is set */
 
-    private static Object part(Object parent, String name) throws Exception {
+    static Object part(Object parent, String name) throws Exception {
         List all = (List) field(WIDGET, "children").get(parent);
         for (int i = 0; all != null && i < all.size(); i++) {
             Object o = all.get(i), in = name.equals(field(WIDGET, "widgetName").get(o)) ? o : part(o, name);
@@ -680,7 +732,7 @@ public final class Menu implements Runnable {
         }
     }
 
-    private static void faint(Object w, float o) throws Exception {
+    static void faint(Object w, float o) throws Exception {
         field(WIDGET, "opacity").setFloat(w, o);
         Object[] c = (Object[]) field(WIDGET, "composites").get(w);
         for (int i = 0; c != null && i < c.length; i++) {
@@ -722,7 +774,7 @@ public final class Menu implements Runnable {
         }
     }
 
-    private static void onHmi(Runnable r) throws Exception {
+    static void onHmi(Runnable r) throws Exception {
         Object hmi = field(WIDGET, "hmiService").get(null);
         Object d = Class.forName("de.audi.atip.hmi.HMIService").getMethod("getEventDispatcher", NO).invoke(hmi, new Object[0]);
         Object e = Class.forName("de.audi.atip.hmi.event.RunnableEvent")
@@ -738,7 +790,8 @@ public final class Menu implements Runnable {
      * One record of a fixed size, written in one go, its number first and last,
      * so that a half-written one is seen:
      *   MR2 number shown front pressed night active arrows level entries, then "id usable name"
-     * per visible entry, then END number.
+     * per visible entry, then END number. shown: 0 no, 1 the menu, 4 the menu with a key to our page, 3 our page, 2 a
+     * screen of the unit with a scene behind it.
      */
     private static void write() {
         if (out == null) {
@@ -747,7 +800,11 @@ public final class Menu implements Runnable {
         try {
             StringBuffer b = new StringBuffer(512);
             int n = 0;
-            for (int i = 0; i < ids.length && n < MOST; i++) {
+            boolean page = shown == 1 && pageIds != null;
+            for (int i = 0; page && i < pageIds.length && n < MOST; i++, n++) {
+                b.append(pageIds[i]).append(" 1 ").append(pageLabels[i]).append('\n');
+            }
+            for (int i = 0; !page && i < ids.length && n < MOST; i++) {
                 if ((states[i] & VISIBLE) != 0) {
                     String s = labels[i] == null || labels[i].equals("no tooltip") ? "" : labels[i];
                     if (s.length() > 40) {
@@ -760,8 +817,8 @@ public final class Menu implements Runnable {
             }
             seq++;
             StringBuffer h = new StringBuffer(64);
-            h.append("MR2 ").append(seq).append(' ').append(shown).append(' ').append(front).append(' ')
-                    .append(pressed).append(' ').append(night).append(' ').append(active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
+            h.append("MR2 ").append(seq).append(' ').append(page ? 3 : shown == 1 && key && view == MAIN_MENU ? 4 : shown).append(' ').append(page ? pageFront : front).append(' ')
+                    .append(pressed).append(' ').append(night).append(' ').append(page ? pageActive : active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
             byte[] text = h.append(b.toString()).append("END ").append(seq).append('\n').toString().getBytes("UTF-8");
             byte[] all = new byte[SIZE];
             System.arraycopy(text, 0, all, 0, Math.min(text.length, SIZE));

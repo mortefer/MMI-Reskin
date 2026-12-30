@@ -1,6 +1,6 @@
 #!/bin/sh
-# One of the user's choices: set.sh MMIRESKIN_<key> <value>. The "Add-on settings" page calls it, the green menu's
-# scripts and the phone may too. The last line says how it went. The page waits 10 s at the most.
+# One of the user's choices: set.sh MMIRESKIN_<key> <value>. Our page "My car" calls it, the green menu's
+# scripts and the phone too. The last line says how it went.
 . /mnt/app/mmi-reskin/common.sh
 no() { echo "$1"; exit 1; }
 KEY=${1#MMIRESKIN_}

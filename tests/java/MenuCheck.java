@@ -121,6 +121,51 @@ public final class MenuCheck {
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }
 
+    /** Knob and keys as ScreenWidget gives them on, to its parts in their order until one takes it (AbstractWidget.keyPressed);
+     * true: taken. Not through ScreenWidget itself: it wants pop-ups and an idle timer. */
+    static void parts(java.util.function.Consumer<AbstractWidget> give, KeyEvent e) throws Exception { onHmi(() -> { List<?> in = (List<?>) f(AbstractWidget.class, "children").get(screen); for (int i = 0, n = in.size(); i < n && !e.isConsumed(); i++) give.accept((AbstractWidget) in.get(i)); return null; }); }
+    static boolean key(int code, boolean down) throws Exception { KeyEvent e = blank(KeyEvent.class); f(KeyEvent.class, "keyCode").setInt(e, code); parts(w -> { if (down) w.keyPressed(e); else w.keyReleased(e); }, e); return e.isConsumed(); }
+    static boolean press(int code) throws Exception { boolean a = key(code, true), b = key(code, false); return a && b; }
+    static boolean turn(int clicks) throws Exception { WheelButtonEvent e = blank(WheelButtonEvent.class); f(WheelButtonEvent.class, "direction").setInt(e, clicks > 0 ? 0 : 1); f(WheelButtonEvent.class, "clickCount").setInt(e, Math.abs(clicks)); parts(w -> w.keyTurned(e), e); return e.isConsumed(); }
+    /** The entry in front, as our page tells it: name, line, value, button. */
+    static String front() throws Exception { int[] h = head(); for (String l : file()) if (l.startsWith(h[2] + " 1 ")) return l.substring(l.indexOf(" 1 ") + 3); return "?"; }
+    static boolean at(int shown, int front, int entries, int set) throws Exception { int[] h = head(); return h[1] == shown && h[2] == front && h[5] == entries && h[6] == set; }
+    static void setter(String more) throws Exception { Path c = Path.of(tmp + ".conf"); Files.writeString(tmp.resolve("set.sh"), "echo \"$1 $2\" >> " + tmp + "/asked\n" + more + "\n( grep -v \"^$1=\" " + c + "; echo \"$1=$2\" ) > " + c + ".new\nmv " + c + ".new " + c + "\necho \"$1 is $2\"\n"); }
+    static float seen(String name) throws Exception { return f(AbstractWidget.class, "opacity").getFloat(named(screen, name)); }
+
+    /** Our own page in Audi's own main menu. */
+    static void page() throws Exception {
+        Path conf = Path.of(tmp + ".conf"); Files.writeString(conf, "MMIRESKIN_MENU=1\nMMIRESKIN_LOOK=1\nMMIRESKIN_CAR=auto\nMMIRESKIN_COLOUR=blue\nMMIRESKIN_SHINE=1\n"); setter("");
+        AbstractWidget se = named(screen, "skSE"); Class<?> menu = Class.forName("local.mmireskin.Menu"); int kids = ((List<?>) f(AbstractWidget.class, "children").get(screen)).size();
+        check("page: the key is Audi's while it is to be seen", head()[1] == 1 && se.isVisible());
+        IEngine3D en = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); DisplayControllerWidget dc = screen.getDisplayController();
+        Callable<Object> again = () -> { en.exitView(1); current = null; en.enterView(1); Method m = WizardWidget3D.class.getDeclaredMethod("initialize3DEngine"); m.setAccessible(true); m.invoke(wizard); current = screen; return null; };
+        se.setVisible(false); onHmi(again); onHmi(() -> { dc.switchToTargetContext(); return null; }); check("page: free: ours, the program is told", until(() -> head()[1] == 4, 1500));
+        check("page: no part of Audi's moved, one of ours before them", ((List<?>) f(AbstractWidget.class, "children").get(screen)).size() == kids + 1);
+        hasCar = false; Thread.sleep(700); check("page: it stays closed until the car is there", !key(12, true) && head()[1] == 4); hasCar = true; Thread.sleep(700);
+        int was = head()[2]; engineGot.clear(); check("page: opens, with the release of the key", press(12) && at(3, 9001, 5, -1)); check("page: Audi's title and corners are away", seen("title") == 0f && seen("skSWLabelInfo") == 0f && seen("sKSW") == 0f);
+        String[] l = file(); check("page: its five rows", l.length == 7 && l[1].equals("9001 1 Car model\tAs the car is coded") && l[2].equals("9002 1 Colour\tBlue") && l[3].equals("9003 1 Reflections and flares\tOn") && l[5].equals("9005 1 3D menu\tOn"));
+        check("page: the knob moves it, round as well", turn(1) && at(3, 9002, 5, -1) && turn(-3) && at(3, 9004, 5, -1) && turn(8) && at(3, 9002, 5, -1));
+        check("page: the colours, from the one that is set", press(17) && at(3, 9204, 8, 9204) && front().equals("Blue\tIn use\tblue\t"));
+        check("page: another is only looked at", turn(1) && at(3, 9205, 8, 9204) && front().equals("Red\tPress to keep it\tred\t") && !Files.exists(tmp.resolve("asked"))); check("page: back: as it was", press(15) && at(3, 9002, 5, -1) && front().equals("Colour\tBlue"));
+        setter("sleep 0.5"); press(17); turn(1); check("page: kept: it says so, and waits", press(17) && at(3, 9205, 8, 9204) && front().startsWith("Red\tSaving\t") && turn(1) && press(17) && at(3, 9205, 8, 9204)); check("page: written, and only then back", until(() -> at(3, 9002, 5, -1), 3000) && front().equals("Colour\tRed") && Files.readString(conf).contains("MMIRESKIN_COLOUR=red") && Files.readString(tmp.resolve("asked")).equals("MMIRESKIN_COLOUR red\n"));
+        setter(""); turn(-1); press(17); check("page: the cars, ten of them", at(3, 9100, 10, 9100) && front().equals("As the car is coded\tIn use\tauto\tAuto")); turn(-1); check("page: an RS 7", front().equals("RS 7\tPress to keep it\trs7\tRS 7")); press(17); check("page: kept", until(() -> at(3, 9001, 5, -1), 3000) && front().equals("Car model\tRS 7"));
+        turn(2); press(17); check("page: the lamps off", until(() -> front().equals("Reflections and flares\tOff"), 3000)); press(17); check("page: and on", until(() -> front().equals("Reflections and flares\tOn"), 3000));
+        turn(1); boolean look = Class.forName("local.mmireskin.Skin").getDeclaredField("on") != null; press(17); check("page: the lists: says when", look && until(() -> !front().endsWith("Saving"), 3000)); System.out.println("      " + front()); press(17); until(() -> !front().endsWith("Saving"), 3000);
+        setter("echo no; exit 1"); turn(-1); press(17); check("page: refused: it says so", until(() -> front().endsWith("\tCould not be saved"), 3000)); turn(1); turn(-1); check("page: and shows what is true", front().equals("Reflections and flares\tOn")); setter("");
+        Files.delete(tmp.resolve("asked")); turn(2); press(17); check("page: the 3D menu goes only when asked twice", at(3, 9005, 5, -1) && front().contains("Press again") && !Files.exists(tmp.resolve("asked"))); press(15); check("page: back takes the question away", at(3, 9005, 5, -1) && front().equals("3D menu\tOn")); press(17); turn(1); turn(-1); check("page: turning too", front().equals("3D menu\tOn"));
+        check("page: the other keys do nothing, the car's own go through", press(9) && press(11) && press(12) && at(3, 9005, 5, -1) && !key(2, true)); check("page: Audi's ring got nothing of it", !engineGot.contains(10004) && !engineGot.contains(10005));
+        check("page: closed", press(10) && head()[1] == 4 && head()[2] == was && seen("title") == 1f && seen("sKSW") == 1f); check("page: the knob is Audi's again", until(() -> { terminal.get3DWizard(); turn(1); Thread.sleep(50); return engineGot.contains(10004); }, 1500));
+        press(12); setter("sleep 0.4"); turn(2); press(17); onHmi(again); check("page: the menu left meanwhile: closed, nothing hidden", head()[1] != 3 && seen("title") == 1f); Thread.sleep(700); check("page: what comes back late changes nothing", head()[1] == 4 && Files.readString(conf).contains("MMIRESKIN_SHINE=0")); setter("");
+        press(12); setter("sleep 0.4"); press(17); press(17); /* the car that is set */ press(12); turn(2); press(17); press(15); turn(-1); Thread.sleep(900); check("page: did not wait for it: shown all the same", at(3, 9002, 5, -1) && file()[3].endsWith("\tOn")); setter("");
+        beating = false; Integer s = switches.poll(3, TimeUnit.SECONDS); check("page: the program dies: closed, nothing of Audi's stays hidden", s != null && until(() -> head()[1] != 3, 1000) && seen("title") == 1f && !key(12, true)); beating = true; switches.poll(3, TimeUnit.SECONDS);
+        se.setVisible(true); f(AbstractWidget.class, "terminal").set(se, terminal); key(12, true); key(12, false); check("page: Audi wants its key back: it gets it", head()[1] == 4); se.setVisible(false); check("page: and ours again", press(12) && head()[1] == 3 && press(15) && head()[1] == 4);
+        /* the same names everywhere: here, for set.sh and for the program */
+        String common = Files.readString(Path.of(System.getProperty("repo"), "card/MmiReskin/unit/common.sh")), scene = Files.readString(Path.of(System.getProperty("repo"), "src/scene.c"));
+        for (String[] w : new String[][] { { "CAR_LIST", "CARS=\"" }, { "COLOUR_LIST", "COLOURS=\"" } }) { StringBuilder b = new StringBuilder(); boolean known = true; for (String[] c : (String[][]) f(Class.forName("local.mmireskin.Page"), w[0]).get(null)) { b.append(b.length() == 0 ? "" : " ").append(c[0]); known &= c[0].equals("auto") || scene.contains("\"" + c[0] + "\""); } check("page: " + w[0] + " as set.sh and the program have it", known && common.contains(w[1] + b + "\"")); }
+        hasCar = false; Thread.sleep(500); switches.clear();
+    }
+
     /** The main menu as Audi's own SystemScreenFactory builds it, not a copy of ours: is every part where our code looks for it? */
     static void real(String[] a) throws Exception {
         System.setProperty("mmireskin.dark", "15000"); KanziApplication app = setup(a, "while [ ! -f " + a[0] + "/OFFED ]; do sleep 0.2; done");
@@ -145,10 +190,11 @@ public final class MenuCheck {
         Integer s = switched(); check("real: dark while ours comes, labels off", s != null && s == 0 && wizard.getTooltipMode() == 3);
         int[] h = head(); String[] l = file(); check("real: its entries are read", h[1] == 1 && h[2] == 1009 && h[5] > 5 && l[1].equals("1003 1 Entry 1003")); System.out.println("      " + String.join(", ", l));
         beating = true; s = switched(); check("real: ours is on", s != null && s == 99 && wizard.getTooltipMode() == 3);
+        page();
         onHmi(() -> { current = null; ((IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null)).exitView(1); onScreen = 0; return null; }); check("real: left", head()[1] == 0);
         /* opened again the way the ring itself does it */
         onHmi(() -> { IEngine3D e = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); e.enterView(1); Method m = WizardWidget3D.class.getDeclaredMethod("initialize3DEngine"); m.setAccessible(true); m.invoke(wizard); current = screen; return null; });
-        onHmi(() -> { dc.switchToTargetContext(); return null; }); s = switched(); check("real: opened again, ours at once", s != null && s == 99 && head()[1] == 1);
+        onHmi(() -> { dc.switchToTargetContext(); return null; }); s = switched(); check("real: opened again, ours at once", s != null && s == 99 && (head()[1] | 5) == 5);
         beating = false; s = switched(); check("real: the program dies, dark while it is started again", s != null && s == 0 && wizard.getTooltipMode() == 3);
         beating = true; s = switched(); check("real: it is back", s != null && s == 99);
         beating = false; s = switched(); check("real: dark again", s != null && s == 0); Files.writeString(tmp.resolve("OFFED"), "1");      /* only now: menu.sh ending first means stock at once */ s = switched(); check("real: turned off, all as Audi had it", s != null && s == 24 && wizard.getTooltipMode() == mode && dc.getTargetContextID() == 24);

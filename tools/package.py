@@ -19,7 +19,7 @@ if len(look) != 824: sys.exit(f"out/skin: 820 pictures, 2 fonts, the logos and t
 for p in look: shutil.copy(p, PKG / "unit" / p.name)
 shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt")
 for p in CARD.rglob("*"):
-    if p.suffix in (".sh", ".esd", ".txt", ".msd", ".idx"):
+    if p.suffix in (".sh", ".esd", ".txt"):
         d = p.read_bytes()
         if b"\r" in d or any(c > 127 for c in d): sys.exit(f"{p}: must be LF and ASCII")
 unit = sorted(p for p in (PKG / "unit").iterdir())

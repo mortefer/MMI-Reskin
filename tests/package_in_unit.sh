@@ -156,31 +156,29 @@ menu)
     sh $D/menu_off.sh > /dev/null; wait; ok "and turned off after that: nothing left" "0 0" "`programs` `ls /tmp | grep -c '^mmi-reskin.*\(alive\|pid\|keep\)'`"; echo ok > /tmp/how; sh $D/menu_on.sh > /dev/null
     ;;
 settings)
-    P=/mnt/app/eso/hmi/lsd/mibsettings; M=$P/mset.sh; CF=/mnt/app/mmi-reskin.conf
+    P=/mnt/app/eso/hmi/lsd/mibsettings/apps; CF=/mnt/app/mmi-reskin.conf
     has() { echo `sed 's/.*=//' $CF`; }
-    page() { MSET_LOG=/tmp/ms sh $M set mmi-reskin "$@" 2>/dev/null | tail -1; }
     up() { N=0; while [ ! -f $T.alive ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; }
-    # the page of another package, with its own setter
-    mkdir -p $P/apps; cp /t/mset.sh $M; echo other > $P/apps/other.msd; tree > /tmp/stock
-    inst; ok "our rows are on the page" "app mmi-reskin app mmi-reskin" "`echo \`grep -h '^app' $P/apps/mmi-reskin.*\``"; ok "and the choices as they come" "0 1 auto silver 1" "`has`"
+    old() { for f in msd idx; do echo "app mmi-reskin" > $P/mmi-reskin.$f; done; }     # as 0.25 left them
+    # the page of another package: nothing of ours goes there any more, and what 0.25 put there goes away, by every way in
+    mkdir -p $P; echo other > $P/other.msd; tree > /tmp/stock
+    inst; ok "nothing of ours on the other page" other.msd "`ls $P`"; ok "the choices as they come" "0 1 auto silver 1" "`has`"
+    old; upd > /dev/null; cp /t/fake3d $D/mmi3d; ok "0.25's rows: gone by installing, the other one stays" other.msd "`ls $P`"
+    old; sh $D/menu_on.sh > /dev/null; ok "gone by turning the menu on" other.msd "`ls $P`"
+    old; rm $D/ON; start > /dev/null; ok "gone after the phone app's way" other.msd "`ls $P`"
+    old; upd > /dev/null; cp /t/fake3d $D/mmi3d; ok "gone by installing with the menu on" "other.msd yes" "`ls $P` `[ -f $D/ON ] && echo yes`"; sh $D/menu_off.sh > /dev/null
     for q in "" "MMIRESKIN_CAR bus" "MMIRESKIN_COLOUR pink" "MMIRESKIN_SHINE 2" "MMIRESKIN_MENU x" "MMIRESKIN_X 1" 'MMIRESKIN_CAR a6;rm'; do sh $D/set.sh $q > /dev/null; ok "refused: [$q]" 1 $?; done; ok "nothing of it was written" "0 1 auto silver 1" "`has`"
-    page MMIRESKIN_MENU 1 > /tmp/say; ok "the page turns the menu on" "1 1 auto silver 1 yes ours" "`has` `[ -f $D/ON ] && echo yes` `start`"
+    ok "the menu turned on" "MENU is 1 0" "`sh $D/set.sh MMIRESKIN_MENU 1` $?"; ok "it is" "1 1 auto silver 1 yes ours" "`has` `[ -f $D/ON ] && echo yes` `start`"
     sh $D/menu.sh 572 4 & up
-    for q in "COLOUR blue" "CAR rs7" "SHINE 0"; do set -- $q; page MMIRESKIN_$1 $2 > /tmp/say; ok "the page changes $1" "MMIRESKIN_$1 = $2" "`sed 's/^\([^ ]* = [^ ]*\).*/\1/' /tmp/say`"; done; ok "all of it is written" "1 1 rs7 blue 0" "`has`"
-    MSET_LOG=/tmp/ms sh $M set mmi-reskin MMIRESKIN_CAR bus > /dev/null 2>&1; ok "the page refuses what is not in the list" "1 rs7" "$? `sed -n 's/^MMIRESKIN_CAR=//p' $CF`"
-    ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"
-    : > /tmp/another; N=0; while [ -f /tmp/another ] && [ $N -lt 100 ]; do sleep 1; N=`expr $N + 1`; done; sleep 3; up
-    ok "another car: the program is started again, once" "1 2 0" "`programs` `grep -c 'the menu is ready' $T.menu.log` `grep -c 'try [23]' $T.menu.log`"
+    for q in "COLOUR blue" "CAR rs7" "SHINE 0"; do set -- $q; ok "$1 changed" "$1 is $2" "`sh $D/set.sh MMIRESKIN_$1 $2`"; done; ok "all of it is written" "1 1 rs7 blue 0" "`has`"
+    ok "/mnt/app read-only after it" "-ur /mnt/app" "`tail -1 /tmp/mounts`"; ok "the program goes on" "1 1" "`programs` `grep -c 'the menu is ready' $T.menu.log`"
     ok "green menu: next car, and round" "CAR is auto CAR is a6" "`sh $D/next_car.sh` `sh $D/next_car.sh`"; ok "next colour" "COLOUR is red COLOUR is brown COLOUR is green COLOUR is silver" "`sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh` `sh $D/next_colour.sh`"; ok "shine on and off" "SHINE is 1 SHINE is 0" "`sh $D/shine.sh` `sh $D/shine.sh`"
     # The phone app: a new folder in the place of the old one.
-    page MMIRESKIN_LOOK 0 > /dev/null; ok "good by now" good "`good`"; sh $D/stop.sh > /dev/null; cp -R $D /tmp/new; rm -rf $D /tmp/new/ON /tmp/new/GOOD /tmp/new/TRY /tmp/new/NOLOOK /tmp/new/fonts; mv /tmp/new $D
+    sh $D/set.sh MMIRESKIN_LOOK 0 > /dev/null; ok "good by now" good "`good`"; sh $D/stop.sh > /dev/null; cp -R $D /tmp/new; rm -rf $D /tmp/new/ON /tmp/new/GOOD /tmp/new/TRY /tmp/new/NOLOOK /tmp/new/fonts; mv /tmp/new $D
     ok "installed by the app: on again by itself, as a trial" "ours stock stock" "`start` `start` `start`"; ok "the choices are as before" "a6 silver 0 yes" "`has | sed 's/^[^ ]* [^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"
     ok "installed by the card: the choices stay" "0 a6 silver 0 yes" "`upd > /dev/null; has | sed 's/^[^ ]* //'` `[ -f $D/NOLOOK ] && echo yes`"; cp /t/fake3d $D/mmi3d
-    page MMIRESKIN_MENU 0 > /tmp/say; ok "the page turns the menu off" "0 stock" "`has | sed 's/ .*//'` `start`"
-    ok "removed: nothing is left of us, the other rows stay" "MMIRESKIN_REMOVED" "`sh $D/uninstall.sh 2>/dev/null | tail -1`"; same "after it"
-    rm -rf $P; tree > /tmp/stock; inst; ok "without that page: fine too" "no 0" "`[ -d $P ] && echo yes || echo no` `sh $D/set.sh MMIRESKIN_COLOUR red > /dev/null; echo $?`"
-    mkdir -p $P/apps; sh $D/menu_on.sh > /dev/null; rm -f $P/apps/*; sh $D/menu.sh 571 0 & N=0; while [ ! -f $P/apps/mmi-reskin.idx ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; ok "the page came later: our rows get there at the next start" yes "`[ -f $P/apps/mmi-reskin.msd ] && echo yes`"
-    sh $D/menu_off.sh > /dev/null; wait; rm -rf $P; ok "removed again" MMIRESKIN_REMOVED "`sh $D/uninstall.sh 2>/dev/null | tail -1`"; same "after it"
+    ok "the menu turned off" "MENU is 0" "`sh $D/set.sh MMIRESKIN_MENU 0`"; ok "it is" "0 stock" "`has | sed 's/ .*//'` `start`"
+    old; ok "removed: nothing is left of us, the other row stays" "MMIRESKIN_REMOVED" "`sh $D/uninstall.sh 2>/dev/null | tail -1`"; same "after it"
     ;;
 moments)
     inst; sh $D/menu_on.sh > /dev/null

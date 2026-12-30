@@ -180,6 +180,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.23 | all nine cars of the 3D file, chosen by the unit's coding; the flight to the screen goes through a side window | not tried |
 | 0.24 | Audi drive select with our car and ring: a scene for each mode, the car rises and sinks as the real one does | not tried |
 | 0.25 | the car's own model, moving, behind all lists instead of pictures; car, colour, reflections and flares to choose, on the "Add-on settings" page or in the green menu | not tried |
+| 0.26 | our own page "My car" in the main menu for car, colour, reflections, lists and 3D menu, tried on the car itself; another car without a restart; chrome rings in every colour | not tried |
 
 ## Pictures (outside this repo)
 
@@ -560,17 +561,35 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - No program, no car yet, or the 3D menu off: context 0, the shade over black.
 - Never on a screen with windows of its own (map, video, Audi's live car); `tests/java/EveryCheck.java` opens them all.
 
-### The user's choices (0.25, not tried in the car yet)
+### Our own page "My car" (0.26, not tried in the car yet)
+- The user: no settings on another project's page ("Do our own menu"). 0.25 had put them on "Add-on settings"; installing,
+  "menu on" and removing take those two files away again (`tidy`). That package and its own settings are not touched.
+- **Opened** with the lower right key in the main menu: "My car". Audi uses that key there only in cars with rear-seat screens; if its
+  own key (`skSE`) is to be seen, we leave it alone. No program or no car yet: no key.
+- **No screen of the interface**: the main menu stays open and `mmi3d` draws the page in its place. `Page.java` is a part of ours, never
+  seen, put before all others into the main menu's screen. Audi gives knob and keys to the parts in their order until one takes them,
+  so ours is asked first. While the page is open: knob, back, the four corner keys, joystick and touch pad are ours; Radio, Media and
+  so on go through and leave the menu, which closes the page. Audi's title and corner names are made see-through meanwhile.
+- **Never put parts in or out while Audi goes through them** (it counts them first): once, from a job of its own, and it stays in.
+- Menu file: `shown` 4 = the menu with our key, 3 = our page. Entries 9001 to 9005 the page, 9100+ the cars, 9200+ the colours; the
+  name holds, with tabs between: name, line below it, value, what the button says. `active` is the entry that is set (the tick).
+- A colour is on the car as soon as it is in front, a car after 0.7 s without turning (reading takes some seconds). Back: as before.
+  A press runs `set.sh`; the list closes only when that is done, or the old colour would show for a moment.
+- **Another car without a restart** of the program: the window stays, the stage is empty until the new one is read
+  (`scene_next`). Shaders and stage are kept: `Menu` takes the program for gone when it does not count for a second.
+- "3D menu" off is asked twice: after it only the green menu, SSH or the phone bring ours back.
+- The lists of cars and colours are in three places (`Page.java`, `common.sh`, `scene.c`); `MenuCheck` compares them.
+
+### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
   a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_LOOK`, `_MENU` (1 or 0).
-- **One way in**: `set.sh KEY VALUE`. The green menu's scripts, the phone and the "Add-on settings" page (another project's package,
-  mib-settings) all use it. That page finds our rows by `mmi-reskin.msd` (what it shows) and `.idx` (what may be saved) in its
-  `apps` folder; both must name the same. They go there at install, at "menu on", or at a start if the page came later. It waits 10 s
-  at the most for an answer.
-- The program looks at the file once a second. Colour and light change at once. Another car: it ends with 10 and `menu.sh` starts it anew.
+- **One way in**: `set.sh KEY VALUE`, for our page, the green menu's scripts and the phone.
+- The program looks at the file once a second and follows, the car included. `_LOOK` and `_MENU` need a restart of the unit.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.
 - **Reflections and flares**: a small picture of a hall with lamps is mirrored in paint and windows (`FS_HALL`), head and rear lights
   dazzle when they point at the camera (`flares`). Both need more of the chip; how much is not known, so they can be turned off.
+- **The rings at nose and tail are chrome in every colour** (0.26). In the 3D file they are part of the paint; `rings()` finds them:
+  loose pieces, wide, 240 triangles or more. The block that holds them on A6, A7 and S7 is black.
 
 ### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
 - Again after each version: `tests/train.sh`. 0.24 on P3634: nothing missing, all 1,781 screens open. Drive select itself was only

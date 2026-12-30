@@ -1,5 +1,15 @@
 package de.audi.tghu.hmi.view;
+import de.audi.atip.hmi.event.*;
 public abstract class AbstractWidget {
+    public abstract void render(RedrawContext c);
+    public void keyPressed(KeyEvent e) { }
+    public void keyReleased(KeyEvent e) { }
+    public void keyTurned(WheelButtonEvent e) { }
+    public void keyMoved(JoystickEvent e) { }
+    public void touchPadPressed(TouchEvent e) { }
+    public void touchPadReleased(TouchEvent e) { }
+    public void touchPadPositionMoved(TouchEvent e) { }
+    public void touchPadCharactersRecognized(TouchEvent e) { }
     protected HMITerminalImpl terminal;
     protected fi.hybrid.hwg.Bitmap getBitmap(int n) { return null; }
     public boolean isLtr() { return true; }

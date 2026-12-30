@@ -8,6 +8,7 @@ typedef struct {
     int active;             /* the drive mode that is set, as entry + 1; 0: none is marked */
     int off;                /* a bit for each entry that cannot be chosen */
     int arrows;             /* the car's height: 1 it is up, 2 going down, 3 going up */
+    const char *key;        /* what the lower right key does; may be NULL */
 } Words;
 /* The empty stage comes first and the car while one looks at it:
  *   scene_read     starts reading the car in a second thread; needs no context yet
@@ -24,6 +25,7 @@ const Which *scene_named(const char *name);             /* a6 s6 a6avant s6avant
 int  scene_read(const char *file, const Which *which);
 int  scene_stage(char *err, int errlen);
 int  scene_more(char *err, int errlen);
+int  scene_next(const char *file, const Which *which);     /* another car instead, once one is there: then scene_more again */
 int  scene_init(Car *c, char *err, int errlen);
 void scene_draw(int w, int h, const Anim *a, const Words *t);
 /* The scene behind one of the unit's own screens, by the number of the shade over it, for an Anim with its kind alone.
@@ -32,6 +34,10 @@ enum { SCENE_STATION = 10017 };                         /* the playing station *
 int  scene_behind_kind(int number);                     /* -1: no such scene */
 int  scene_behind(int w, int h, int number, const Anim *a);
 void scene_behind_new(void);
+/* Our own page "My car": the car as it would be, and a ring of choices before it. */
+typedef struct { const char *icon, *text, *paint; } Button;      /* one of them: a letter of the icons, a short text or a paint's name */
+typedef struct { const char *head, *title, *line, *back; int active; } Page;     /* active: the choice that is set, as entry + 1; 0: none */
+void scene_page(int w, int h, const Anim *car, const Anim *ring, const Button *b, const Page *p);
 void scene_free(void);
 /* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */
 enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64, PART_LIGHTS = 256 /* set: the lights of the scene are left out */, PART_EMPTY = 512 /* set: a cleared picture and no more */, PART_WHOLE = 128 /* also what is off the screen */ };

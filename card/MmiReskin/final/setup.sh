@@ -61,7 +61,7 @@ install() {
         mount -uw /mnt/app
     else
         # In a shell of its own: these are the unit's functions, not ours. Choices of before stay.
-        ( . $DIR/common.sh; remember MENU 0; register; if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi )
+        ( . $DIR/common.sh; remember MENU 0; tidy; if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi )
     fi
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after the restart."

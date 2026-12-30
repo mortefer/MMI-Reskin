@@ -252,6 +252,7 @@ static void order(uint16_t *ix, int n, int nv) {
  * thirds of the car. */
 typedef struct { GLuint ib; int first, count; float lo[3], hi[3]; } Block;
 static Block block[1200]; static int nblock; static M4 view_;
+static int stage_buf, stage_block; static long stage_bytes; static int stage_corners;    /* so much of it is the stage's own; the rest is the car */
 static void blocks(uint16_t *ix, int n, const Vtx *v, int nv) {
     enum { SIDE = 64 }; int at[SIDE + 1] = { 0 }, i, j, k; uint16_t *t = malloc((n + 1) * sizeof *t); uint8_t *b = malloc(n / 3 + 1);
     if (!t || !b || nblock + SIDE > (int)(sizeof block / sizeof *block)) { free(t); free(b); order(ix, n, nv); return; }   /* then it is drawn whole */
@@ -353,6 +354,21 @@ static void material(Item *i, const char *part, const char *m) {
     else if (strstr(m, "Grill") && !strstr(m, "Grillback")) { set4(i->col, .58f, .61f, .64f, 1); set4(i->k, 1, .9f, 0, 0); }
     else if (strstr(m, "Rear_L")) set4(i->k, 0, .9f, 1, .55f);
 }
+/* The rings at the nose and the tail have the paint's material, but are pieces of their own: the only ones there that are so
+ * wide, touch nothing else and have so many triangles (the bonnet's edge has a few). Behind some is a block that holds them,
+ * a piece of its own or not; one would see it as a lump, so it is black. is[], for each triangle of a painted part:
+ * 1 the rings, 2 the block, 0 neither. */
+static int rings(const Mesh *m, const Sub *u, unsigned char *is) {
+    enum { MOST = 1500 }; int *t = malloc(MOST * sizeof *t), *up = malloc(MOST * sizeof *up), n = 0, i, j, k, c, any = 0; memset(is, 0, u->count / 3); if (!t || !up) { free(t); free(up); oom = 1; return 0; }
+    for (i = 0; i + 2 < u->count && n < MOST; i += 3) { int nose = 1, tail = 1; for (k = 0; k < 3; k++) { const float *p = m->v[m->ix[u->first + i + k]].p; float z = fabsf(p[2] - CZ); nose &= p[0] < -3.38f && p[1] > .82f && p[1] < 1.1f && z < .25f; tail &= p[0] > 3.66f && p[1] > 1.2f && p[1] < 1.5f && z < .2f; } if (nose || tail) { up[n] = n; t[n++] = i; } }
+#define ROOT(a) while (up[a] != a) a = up[a] = up[up[a]]
+    for (i = 0; i < n; i++) for (j = 0; j < i; j++) { int a = i, b = j, hit = 0; ROOT(a); ROOT(b); if (a == b) continue;
+        for (k = 0; k < 9 && !hit; k++) hit = !memcmp(m->v[m->ix[u->first + t[i] + k / 3]].p, m->v[m->ix[u->first + t[j] + k % 3]].p, 12);
+        if (hit) up[a] = b; }
+    for (c = 0; c < n; c++) if (up[c] == c) { float lo = 9, hi = -9, x = 9; int many = 0; for (i = 0; i < n; i++) { j = i; ROOT(j); if (j == c) for (many++, k = 0; k < 3; k++) { const float *p = m->v[m->ix[u->first + t[i] + k]].p; if (p[2] < lo) lo = p[2]; if (p[2] > hi) hi = p[2]; if (p[0] < x) x = p[0]; } }
+        if (hi - lo > .27f && many > 80) for (i = 0; i < n; i++) { j = i; ROOT(j); if (j == c) { int block = many < 200; for (k = 0; k < 3; k++) block |= x < 0 && m->v[m->ix[u->first + t[i] + k]].p[0] > x + .07f; is[t[i] / 3] = 1 + block; any++; } } }
+#undef ROOT
+    free(t); free(up); return any; }
 static void ball(List *l, float r, float X, float Y, float Z) {
     int i, j; for (i = 0; i < 10; i++) for (j = 0; j < 16; j++) { V3 n[4]; int k; for (k = 0; k < 4; k++) { float a = (i + (k > 1)) * PI / 10, b = (j + (k == 1 || k == 2)) * PI / 8; n[k] = v3(sinf(a) * cosf(b), cosf(a), sinf(a) * sinf(b)); }
 #define B(k) v3(X + n[k].x * r, Y + n[k].y * r, Z + n[k].z * r)
@@ -426,6 +442,7 @@ int scene_stage(char *err, int errlen) {
     glGenTextures(1, &tFont); glBindTexture(GL_TEXTURE_2D, tFont); glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, FONT_W, FONT_H, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE, font_px); scene_gpu_bytes += FONT_W * FONT_H;
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     if ((i = glGetError())) { snprintf(err, errlen, "the graphics chip is out of memory (0x%x)", i); return 0; }
+    stage_buf = nbuf; stage_block = nblock; stage_bytes = scene_gpu_bytes; stage_corners = scene_corners;
     later = 1; TELL(stage_up, 1); return 1;
 }
 /* The fin on the roof: where the middle of the car is higher than what is beside it. The body has no name for it. */
@@ -441,7 +458,7 @@ static V3 fin(const Mesh *m) {
 }
 /* The car's shapes, ready for the chip. No graphics call in here: it runs in the second thread. */
 static int prepare(const Car *c, char *err, int errlen) {
-    int i, j, k, bi = -1, bj = 0, inside = 0; memset(lampat, 0, sizeof lampat); memset(lampn, 0, sizeof lampn); List body = { 0 }, bon = { 0 }, e[NENG]; memset(e, 0, sizeof e);
+    int i, j, k, bi = -1, bj = 0, inside = 0; memset(lampat, 0, sizeof lampat); memset(lampn, 0, sizeof lampn); List body = { 0 }, bon = { 0 }, badge = { 0 }, block = { 0 }, e[NENG]; unsigned char *is; uint16_t *rest; memset(e, 0, sizeof e);
     for (i = 0; i < c->nm; i++) for (j = 0; j < c->m[i].nsub; j++) { const Sub *u = &c->m[i].sub[j]; if (!strcmp(u->part, "Body") && strstr(u->mat, "Paint") && (bi < 0 || u->count > c->m[bi].sub[bj].count)) { bi = i; bj = j; } }
     for (i = 0; i < c->nm && !ASK(quit_); i++) {
         const Mesh *m = &c->m[i]; int wheel = 0;
@@ -453,10 +470,18 @@ static int prepare(const Car *c, char *err, int errlen) {
             memset(o, 0, sizeof *o); material(o, u->part, u->mat); o->wheel = wheel; o->axle = !wheel && strstr(u->mat, "Brake"); o->fade = strstr(u->part, "Body") || strstr(u->part, "Rearl") || strstr(u->part, "Frontl") || strstr(u->part, "Scheib"); nit++;
             k = strstr(u->part, "Frontl") ? 0 : strstr(u->part, "Rearl") ? 2 : -1;
             if (k >= 0 && !o->paint) { int e_, g = k; for (e_ = u->first; e_ < u->first + u->count; e_++) { const float *p = m->v[m->ix[e_]].p; k = g + (p[2] < CZ); lampat[k].x += p[0]; lampat[k].y += p[1]; lampat[k].z += p[2]; lampn[k]++; } }
+            is = NULL; rest = NULL;
+            if (o->paint && (!(is = malloc(u->count / 3 + 1)) || !rings(m, u, is))) { free(is); is = NULL; }
+            if (is) for (k = 0; k + 2 < u->count; k += 3) if (is[k / 3]) { int q; for (q = 0; q < 3; q++) pushv(is[k / 3] == 1 ? &badge : &block, &m->v[m->ix[u->first + k + q]]); }
             if (i == bi && j == bj) {   /* the painted body: split in body and bonnet */
-                for (k = u->first; k + 2 < u->first + u->count; k += 3) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
-                o->count = -1; continue;
+                for (k = u->first; k + 2 < u->first + u->count; k += 3) if (!is || !is[(k - u->first) / 3]) { const Vtx *t[3]; t[0] = &m->v[m->ix[k]]; t[1] = &m->v[m->ix[k + 1]]; t[2] = &m->v[m->ix[k + 2]]; cut(t, &body, &bon); }
+                o->count = -1; free(is); continue;
             }
+            if (is) {                   /* a painted part with the rings in it: what is left of it */
+                int n = 0; if ((rest = malloc(u->count * sizeof *rest))) for (k = 0; k + 2 < u->count; k += 3) if (!is[k / 3]) { memcpy(rest + n, m->ix + u->first + k, 3 * sizeof *rest); n += 3; }
+                free(is); if (!rest) { oom = 1; continue; }
+                if (!n) { free(rest); nit--; continue; }
+                o->count = weld(m->v, rest, n, 0, &o->vb, &o->ib); lower(o, m->v, rest, n, .05f, 0); free(rest); continue; }
             /* The file has most corners two or three times. */
             o->count = weld(m->v, m->ix + u->first, u->count, 0, &o->vb, &o->ib);
             /* In the floor: no inside, brakes, grille or pipes, nobody can tell. */
@@ -466,6 +491,9 @@ static int prepare(const Car *c, char *err, int errlen) {
         }
     }
     if (bi >= 0) found = fin(&c->m[bi]);
+    if (badge.n && !oom) { Item *o = &it[nit++]; memset(o, 0, sizeof *o); material(o, "Body", "Chrome"); o->fade = 1; o->count = weld(badge.v, NULL, badge.n, 0, &o->vb, &o->ib); lower(o, badge.v, NULL, badge.n, .05f, 0); }
+    if (block.n && !oom) { Item *o = &it[nit++]; memset(o, 0, sizeof *o); material(o, "Body", "Chrome"); o->col[0] = .02f; o->col[1] = .021f; o->col[2] = .023f; o->k[1] = .15f; o->fade = 1; o->count = weld(block.v, NULL, block.n, 0, &o->vb, &o->ib); }
+    free(badge.v); free(block.v);
     if (!ASK(quit_)) engine(e);
     if (oom || ASK(quit_)) { free(body.v); free(bon.v); for (i = 0; i < NENG; i++) free(e[i].v); snprintf(err, errlen, "out of memory (shapes)"); return 0; }
     for (i = 0; i < nit; i++) if (it[i].count == -1) { it[i].count = body.n; lower(&it[i], body.v, NULL, body.n, .05f, 0); it[i].count = weld(body.v, NULL, body.n, 0, &it[i].vb, &it[i].ib); lower(&it[i], bon.v, NULL, bon.n, .05f, 1); }
@@ -530,6 +558,16 @@ int scene_read(const char *file, const Which *which) {
     {   pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, 512 * 1024);      /* the unit gives a thread little */
         threaded = !pthread_create(&load_th, &a, reader, (void *)file); pthread_attr_destroy(&a); }
     return threaded;
+}
+void scene_behind_new(void);
+/* Another car in the place of one that is there. The stage stays, above all the shaders, which take the unit seconds. */
+int scene_next(const char *file, const Which *which) {
+    int n = (int)(sizeof buf / sizeof *buf) - stage_buf; if (!loaded_ || threaded) return 0;
+    loaded_ = 0; nit = nlow = nhub = nparcel = nsent = cBon = 0; memset(cEng, 0, sizeof cEng); memset(&seat, 0, sizeof seat); memset(lampn, 0, sizeof lampn);
+    glDeleteBuffers(n, buf + stage_buf); glGenBuffers(n, buf + stage_buf); glDeleteTextures(1, &tCar); tCar = 0; scene_behind_new();
+    nbuf = stage_buf; nblock = stage_block; scene_gpu_bytes = stage_bytes; scene_corners = stage_corners;
+    if (!scene_read(file, which)) return 0;
+    TELL(stage_up, 1); return 1;
 }
 int scene_more(char *err, int errlen) {
     int done = ASK(load_done);
@@ -746,6 +784,10 @@ static float place(const Anim *a, int i) {
 #undef G
     return PI / 2 - s * g * PI / 180;
 }
+static void tick(M4 px, float X, float Y, float R, float o) {
+    float q = 8.5f + R * .1f, x = X + R * .74f, y = Y - R * .74f, s = q * 1.5f / 46;
+    flat(&pDisc, rect(x, y, q + 1, q + 1), .95f, .97f, 1, o); glUniform4f(pDisc.k, .05f, .06f, .08f, 1); glUniform3f(pDisc.rim, q, 1.6f, 0); unit();
+    text(mul(px, mul(move(x, y + 18 * s, 0), scale(s, s, 1))), "t", 2, 0, 0, 1, .04f, .05f, .07f, o); }
 static void button(M4 px, const Anim *a, const Words *txt, int i, float al, const float *C) {
     float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
     d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = al * (1 - .3f * ease(d, 1, 2) - .3f * ease(d, 2, 3) - .1f * ease(d, 3, 4)); if (o < .01f) return;     /* chosen and next to it 100 %, then 70, 40 */
@@ -754,9 +796,14 @@ static void button(M4 px, const Anim *a, const Words *txt, int i, float al, cons
     flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, b[0], b[1], b[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();
     s = R * 1.16f / 46; text(mul(px, mul(move(X, Y + 23 * s, 0), scale(s, s, 1))), KIND[a->kind[i]].icon, 2, 0, 0, 1, 1, 1, 1, txt->off >> i & 1 ? o * .3f : o);
     if (i + 1 == txt->active) {         /* the mode that is set: a tick at its button, wherever that is */
-        float q = 8.5f + R * .1f, x = X + R * .74f, y = Y - R * .74f; o = al * (o / al > .75f ? 1 : .75f);
-        flat(&pDisc, rect(x, y, q + 1, q + 1), .95f, .97f, 1, o); glUniform4f(pDisc.k, .05f, .06f, .08f, 1); glUniform3f(pDisc.rim, q, 1.6f, 0); unit();
-        s = q * 1.5f / 46; text(mul(px, mul(move(x, y + 18 * s, 0), scale(s, s, 1))), "t", 2, 0, 0, 1, .04f, .05f, .07f, o); }
+        tick(px, X, Y, R, al * (o / al > .75f ? 1 : .75f)); }
+}
+/* A corner key's name with its short bar at the screen's edge. */
+static void corner(M4 px, const char *s, int right) {
+    static const float C[3] = { .45f, .63f, 1 }; float x = right ? 793 : 7, k = 20 / 34.f; M4 g = rect(x, 402, 16, 24);
+    RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .7f); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    { int i; static const signed char q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; for (i = 0; i < 6; i++) dput(v3(x + q[i][0] * 2, 402 + q[i][1] * 12, 0), C, 1, 0, 0); dyndraw(&pTint, px, 1); }
+    text(mul(px, mul(move(right ? 781 : 20, 409, 0), scale(k, k, 1))), s, 1, 0, 0, right ? 2 : 0, 1, 1, 1, 1);
 }
 static void ring(M4 px, int back, const float *C, float al) { flat(&pCol, px, C[0] * .6f + .4f, C[1] * .6f + .4f, C[2] * .6f + .4f, .6f * al); attribs(vS[RING]); glDrawArrays(GL_TRIANGLES, back ? cS[RING] / 2 : 0, cS[RING] / 2); }
 
@@ -1012,6 +1059,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     if (txt->line) text(px, txt->line, 0, 400, RINGY + 184, 1, .68f, .71f, .76f, e);
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
+    if (txt->key) corner(px, txt->key, 1);
     }
     glDepthMask(1); glColorMask(1, 1, 1, 1);
 }
@@ -1061,7 +1109,7 @@ static void mask(int k, V3 eye) {
     glDepthMask(1);
 }
 int scene_behind(int w, int h, int number, const Anim *a) {
-    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0 }; static int before; int parts = scene_parts, i, k, there, hides; V3 eye, to; From was; float th, fov;
+    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL }; static int before; int parts = scene_parts, i, k, there, hides; V3 eye, to; From was; float th, fov;
     for (i = 0; i < (int)(sizeof BEHIND / sizeof *BEHIND) - 1 && BEHIND[i].number != number; i++) ;
     k = BEHIND[i].kind; memcpy(was.c, KIND[k].c, 12); memcpy(was.eye, KIND[k].eye, 12); memcpy(was.at, KIND[k].at, 12); was.fov = KIND[k].fov; if (BEHIND[i].from) seen_from(k, BEHIND[i].from);
     if (before != number) { before = number; still_ = 0; }
@@ -1097,4 +1145,35 @@ int scene_behind(int w, int h, int number, const Anim *a) {
     }
     glViewport(0, 0, w, h); glColorMask(1, 1, 1, 1); glEnable(GL_SCISSOR_TEST); glScissor(0, 0, w, 49 * h / 480); glClearColor(.018f, .022f, .032f, 1); glClear(GL_COLOR_BUFFER_BIT); glDisable(GL_SCISSOR_TEST);     /* the bar with the clock */
     seen_from(k, &was); scene_parts = parts; calm = 0; size_ = 1; right_ = down_ = 0; return still_ > 0;
+}
+
+/* ---------- our own page: "My car" ---------- */
+/* as the paints look in the hall, in the order of PAINTS */
+static const unsigned char SWATCH[][3] = { { 196, 199, 204 }, { 240, 242, 246 }, { 16, 17, 20 }, { 74, 78, 86 }, { 26, 60, 140 }, { 168, 20, 26 }, { 88, 58, 40 }, { 24, 74, 48 } };
+static void choice(M4 px, const Anim *a, const Button *b, int i, float al, int set, const float *C) {
+    float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], r[3];
+    d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * (b->text ? 14 : 12); o = al * (1 - .3f * ease(d, 1, 2) - .3f * ease(d, 2, 3) - .1f * ease(d, 3, 4)); if (o < .01f) return;
+    for (k = 0; k < 3; k++) { static const float F[3] = { .118f, .133f, .165f }, ON[3] = { .19f, .28f, .5f }, L[3] = { .59f, .62f, .67f }, LON[3] = { .75f, .82f, 1 }; f[k] = F[k] + (ON[k] - F[k]) * u; r[k] = L[k] + (LON[k] - L[k]) * u; }
+    if (b->paint) for (i = 0; i < (int)(sizeof PAINTS / sizeof *PAINTS); i++) if (!strcmp(PAINTS[i].name, b->paint)) for (k = 0; k < 3; k++) { f[k] = SWATCH[i][k] / 255.f; r[k] = .7f + .3f * u; }
+    if (u > 0) { M4 g = rect(X, Y, R + 34, R + 34); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
+    flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, r[0], r[1], r[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();
+    if (b->icon) { s = R * 1.12f / 46; text(mul(px, mul(move(X, Y + 23 * s, 0), scale(s, s, 1))), b->icon, 2, 0, 0, 1, 1, 1, 1, o); }
+    if (b->text) { s = R * .47f / 34; text(mul(px, mul(move(X, Y + 12 * s, 0), scale(s, s, 1))), b->text, 1, 0, 0, 1, 1, 1, 1, o); }
+    if (set) tick(px, X, Y, R, al * (o / al > .75f ? 1 : .75f));
+}
+void scene_page(int w, int h, const Anim *car, const Anim *a, const Button *b, const Page *p) {
+    static const From f = { { .45f, .62f, 1.f }, { -9.f, 3.3f, 7.f }, { -.05f, .62f, CZ }, 27 }; static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL };
+    static const float D[3] = { .02f, .024f, .035f }; From was; int parts = scene_parts, i, k; float e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f), s = 27 / 34.f; M4 px = ident();
+    memcpy(was.c, KIND[K_PLAIN].c, 12); memcpy(was.eye, KIND[K_PLAIN].eye, 12); memcpy(was.at, KIND[K_PLAIN].at, 12); was.fov = KIND[K_PLAIN].fov;
+    seen_from(K_PLAIN, &f); calm = 1; down_ = -44; scene_parts &= ~PART_FRONT; scene_draw(w, h, car, &none); scene_parts = parts; calm = 0; down_ = 0; seen_from(K_PLAIN, &was);
+    if (nprog < NPROG) return;          /* so early that not all shaders are there: the empty stage */
+    glViewport(0, 0, w, h); glColorMask(1, 1, 1, 0); glDepthMask(0); glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
+    shape(&pCol, SHADE, GL_TRIANGLES, px, D, 1); ring(px, 0, f.c, .8f);
+    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float q = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (q < 0 || (d < .7f) != k) continue; choice(px, a, &b[i], i, k ? 1 : ease(q, 0, .25f), i + 1 == p->active, f.c); }
+    if (p->title) text(mul(px, mul(move(400, 400, 0), scale(s, s, 1))), p->title, 1, 0, 0, 1, 1, 1, 1, e);
+    if (p->line) text(px, p->line, 0, 400, 422, 1, .71f, .73f, .78f, e);
+    s = 24 / 34.f; if (p->head) text(mul(px, mul(move(400, 34, 0), scale(s, s, 1))), p->head, 1, 0, 0, 1, 1, 1, 1, 1);
+    if (p->back) corner(px, p->back, 0);
+    glDepthMask(1); glColorMask(1, 1, 1, 1);
 }

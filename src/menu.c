@@ -16,6 +16,10 @@ int menu_kind(int id) {
 int menu_entry(const Menu *m) { int i; for (i = 0; i < m->n; i++) if (m->id[i] == m->front) return i; return 0; }
 /* a whole number and the character after it */
 static int num(char **p, char after, long *v) { char *e; if ((**p < '0' || **p > '9') && **p != '-') return 0; *v = strtol(*p, &e, 10); if (e == *p || *e != after) return 0; *p = e + 1; return 1; }
+const char *menu_part(const char *name, int part, char *to, int size) {
+    int n = 0; while (part > 0 && *name) if (*name++ == '\t') part--;
+    while (*name && *name != '\t' && n < size - 1) to[n++] = *name++;
+    to[n] = 0; return to; }
 int menu_parse(const char *text, int len, Menu *m) {
     char b[MENU_SIZE + 1], *p = b, *e; Menu r; long v[9], a, u; int i;
     if (len < 0 || len > MENU_SIZE) return 0;
@@ -23,7 +27,7 @@ int menu_parse(const char *text, int len, Menu *m) {
     if (strncmp(p, "MR2 ", 4)) return 0;
     p += 4; for (i = 0; i < 9; i++) if (!num(&p, i == 8 ? '\n' : ' ', &v[i])) return 0;
     if (v[8] < 0 || v[8] > 16 || v[6] < 0 || v[6] > 3 || v[7] < 0 || v[7] > 5) return 0;
-    r.number = v[0]; r.shown = v[1] == 1; r.front = (int)v[2]; r.behind = v[1] == 2 ? r.front : 0; r.pressed = v[3] == 1; r.night = v[4] == 1; r.active = (int)v[5]; r.arrows = (int)v[6]; r.level = (int)v[7];
+    r.number = v[0]; r.shown = v[1] == 1 || v[1] == 4; r.key = v[1] == 4; r.page = v[1] == 3; r.front = (int)v[2]; r.behind = v[1] == 2 ? r.front : 0; r.pressed = v[3] == 1; r.night = v[4] == 1; r.active = (int)v[5]; r.arrows = (int)v[6]; r.level = (int)v[7];
     for (i = 0; i < v[8]; i++) {
         if (!num(&p, ' ', &a) || !num(&p, ' ', &u) || !(e = strchr(p, '\n'))) return 0;
         if (r.n < MAXITEMS) { size_t k = e - p; if (k > sizeof r.name[0] - 1) { k = sizeof r.name[0] - 1; while (k && (p[k] & 0xC0) == 0x80) k--; } memcpy(r.name[r.n], p, k); r.id[r.n] = (int)a; r.usable[r.n++] = u == 1; }
@@ -31,7 +35,7 @@ int menu_parse(const char *text, int len, Menu *m) {
     /* The number is there twice: a file half old and half new does not count. */
     if (strncmp(p, "END ", 4)) return 0;
     p += 4; if (!num(&p, '\n', &a) || a != r.number) return 0;
-    if (!r.n) r.shown = 0;
+    if (!r.n) r.shown = r.page = 0;
     *m = r; return 1;
 }
 #ifndef CONF

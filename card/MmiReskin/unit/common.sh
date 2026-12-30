@@ -67,7 +67,6 @@ end_program() {
 
 # ---- the user's choices: one file KEY=VALUE beside our folder, so that installing again keeps them ----
 CONF=/mnt/app/mmi-reskin.conf
-PAGES=/mnt/app/eso/hmi/lsd/mibsettings/apps     # of the "Add-on settings" page, should that be in the unit
 CARS="auto a6 s6 a6avant s6avant rs6avant a6allroad a7 s7 rs7"
 COLOURS="silver white black grey blue red brown green"
 
@@ -85,15 +84,7 @@ remember() {
     done > $CONF.new
     if [ `wc -l < $CONF.new` = 5 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
 }
-# Our rows on the "Add-on settings" page. It may have come into the unit after us; /mnt/app must be writable.
-register() {
-    [ -d $PAGES ] || return 0
-    for F in msd idx; do cp $DIR/mmi-reskin.$F $PAGES/mmi-reskin.$F; done
-}
-registered() {
-    [ -d $PAGES ] || return 0
-    for F in msd idx; do if [ ! -f $PAGES/mmi-reskin.$F ] || [ "`cat $PAGES/mmi-reskin.$F`" != "`cat $DIR/mmi-reskin.$F`" ]; then return 1; fi; done
-    return 0
-}
+# 0.25 put two files of ours among the pages of another package, "Add-on settings": away with them; /mnt/app must be writable.
+tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx; }
 # /mnt/app read-only again
 read_only() { sync; mount -ur /mnt/app 2>/dev/null; }

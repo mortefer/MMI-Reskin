@@ -18,4 +18,7 @@ int main(void) {
     ok("a height that cannot be: not taken", !menu_parse("MR2 4 1 0 0 0 -1 0 6 0\nEND 4\n", 29, &m) && !menu_parse("MR2 4 1 0 0 0 -1 4 1 0\nEND 4\n", 29, &m));
     for (g = 1, i = 0; i < 7; i++) g &= menu_kind(60138002 + 2 * i) != K_PLAIN;
     ok("every drive mode has its scene", g && menu_kind(60138030) == K_PLAIN);
+    p = b + sprintf(b, "MR2 5 4 1009 0 0 -1 0 0 1\n1009 1 Radio\nEND 5\n"); ok("the menu with a key to our page", menu_parse(b, (int)(p - b), &m) && m.shown && m.key && !m.page);
+    p = b + sprintf(b, "MR2 6 3 9201 0 0 9200 0 0 2\n9200 1 Silver\tIn use\tsilver\t\n9201 1 White\tPress to keep it\twhite\t\nEND 6\n"); ok("our page", menu_parse(b, (int)(p - b), &m) && m.page && !m.shown && !m.key && !m.behind && m.active == 9200 && menu_entry(&m) == 1);
+    { char t[96], s[6]; ok("its names in parts", !strcmp(menu_part(m.name[1], 0, t, sizeof t), "White") && !strcmp(menu_part(m.name[1], 1, t, sizeof t), "Press to keep it") && !strcmp(menu_part(m.name[1], 2, t, sizeof t), "white") && !*menu_part(m.name[1], 3, t, sizeof t) && !*menu_part(m.name[1], 9, t, sizeof t) && !*menu_part("", 1, t, sizeof t) && !strcmp(menu_part(m.name[1], 1, s, sizeof s), "Press")); }
     return bad != 0; }
