@@ -129,3 +129,13 @@ car only, never to be shared.
 `tests/` needs the images `mmi-reskin-mesa:1` (tests/Dockerfile) and
 `mib-unit-sim:3` (a stand-in for the unit, not in this repo). The unit's program
 itself cannot run on a computer: how fast it is shows only in the car.
+
+## Licence
+
+Copyright (C) 2026 mortefer. [GPL-3.0](LICENSE): use it, change it, pass it on;
+whoever passes on a changed version passes on its source under the same licence.
+There is no warranty.
+
+Not ours, under their own licences in `thirdparty/`: the fonts Roboto and
+Material Symbols, and the package header from the MIB2 Toolbox. Audi's names and
+files belong to Audi; none of its files are in here.
