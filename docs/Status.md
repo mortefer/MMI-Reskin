@@ -77,6 +77,23 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
    (right after the start, not a clean comparison; the best guess then was 1 ms a picture).
 5. From 0.40: `stalled: ...` and `the interface stood still: ...`: when, on which screen, and was it our own work (processor time) or waiting?
 
+## Planned for Saturday, 2027-01-02: the short stalls (the owner, 2026-12-31)
+
+Nothing of it is written yet. Read from the logs of the 45 minutes with 0.40 (InTheCar.md):
+- The 3D program: 14 stalls, 0.45 s at the most, 5 to 15 ms of our own processor time in the worst of nearly each line (60 ms once): waiting, not computing. On three
+  of the four list screens the slowest picture (0.15 to 0.24 s) was well shorter than the stall (0.37 to 0.44 s): part of the wait is outside drawing.
+- Probable for some, not proven: `keep_logs` (`common.sh`) makes `/mnt/app` writable and writes once a minute if there is a new line, while the loop
+  in `src/live.c` reads `/mnt/app/mmi-reskin.conf` once a second (`settings_read`). Stalls at 448, 509 and 569.5 s fit that beat, and each stall
+  writes the line that makes the next save. The others show no beat, some saves went without a stall, and at 2637 s no save was due.
+- The interface: 15 stalls, 0.35 to 1 s, once 1.5 s; our picture had no stall then, so not the whole unit. One job on its thread, or all of Java
+  (clearing memory)? Not in the log. None of this explains the hang: Audi's guard needs 20 s.
+
+To do:
+1. The 3D program reads its settings from a copy in `/tmp`, not from the flash. Everything that writes the settings (`set.sh`, installer, green
+   menu, phone app) has to reach that copy. The logs go on outlasting a restart.
+2. The log says where a stall was: drawing, waiting for the chip (swap), reading the settings, during a save. For the interface: did all of Java
+   stop (our own thread late as well) or one job only?
+
 ## Offered, waiting for an answer
 
 - Deleting the pre-release v0.32 (it has the pop-up fault).
