@@ -53,12 +53,12 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
    to look as you draw it").
 4. **Everything can be removed cleanly**, with the card, over Wi-Fi, from the
    phone app, also when it is broken.
-5. Run every check, memory too, before a build goes to the car.
+5. Run every check, memory too, before a build goes to the car; but only once, when the iteration is done (2026-12-31).
 6. A picture or video first; build once it is liked.
 7. The zip chosen in the phone app decides which software the app is about, so
-   it can go into the public app later. Nothing of that is pushed before then.
+   it can go into the public app later. It is in the public app since its 0.8.2.
 8. **The stock menu is to be replaced, not shown first.** It is only the way back when ours fails.
-9. A loading screen: the empty stage while the car is loaded. Smooth edges stay on. Icons 1.25 times the first size
+9. A loading screen: the empty stage while the car is loaded. Smooth edges are off unless chosen (after 0.39; "stay on" before the hang). Icons 1.25 times the first size
    (1.5 was too big). More entries to be seen than the two neighbours.
 10. **Entries we do not know** (people add their own, such as MIB custom): the camera goes to the grille, with the
     entry's own name (user's idea, picture approved). There may be several side by side (`Anim.plain`).
@@ -94,9 +94,9 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 3. The knob add-on, one line in the unit's `lsd.sh`: done, runs in the car.
 4. The live menu over the stock one: **done, comes by itself in the car since 0.14** (2026-12-29).
 5. The inner screens and the other eight cars: made (0.17 to 0.23). Drive select with our car: made (0.24).
-6. **Now: the user drives 0.24.** What to look at: [InTheCar.md](InTheCar.md).
-7. After that, only with the user's yes: a zip for P3634 and K3341 with all nine cars and without the logos (widen `trains.txt`,
-   another zip name, `tools/package.py all`). K1006 needs a Chinese font first.
+6. Live car behind every list, our own page, less load on the chip, rings that turn with the hand: made (0.25 to 0.39).
+7. A zip for P3634 and K3341, without the logos: done (0.29); K3341 runs in a car. K1006 needs a Chinese font first.
+8. **Now**: [Status.md](Status.md).
 
 ## How the unit does it
 
@@ -650,7 +650,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **The rings at nose and tail are chrome in every colour** (0.26). In the 3D file they are part of the paint; `rings()` finds them:
   loose pieces, wide, 240 triangles or more. The block that holds them on A6, A7 and S7 is black.
 
-### Other C7 trains (checked on the computer 2026-12-30; nothing tried in such a car)
+### Other C7 trains (checked on the computer 2026-12-30; K3341 runs in a US car since 2026-12-31)
 - Again after each version: `tests/train.sh`. 0.24 on P3634: nothing missing, all 1,781 screens open. Drive select itself was only
   tried on K3663's classes.
 - **P3634** (Europe): 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.
@@ -662,4 +662,4 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
 - **Since 0.29 a package for testers** (the user, 2026-12-30): K3663, P3634, K3341, no logos,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
-- Green menu 12, `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.
+- Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.

@@ -1,0 +1,79 @@
+# Where it stands (2026-12-31)
+
+Read this first in a new session; keep it current. Details are in the other three files of this folder.
+
+## Now
+
+- **Last build: 0.39**, all 13 parts of the check passed, sent to the owner. Not driven in their car yet: the last word from
+  there is 0.35 (16 minutes, no freeze) and "last 3 runs ok" on the evening of 2026-12-30.
+- **A second car: a US C7.5 with K3341**, a friend of the owner, 2026-12-31: "I got working it's super cool, a little laggy
+  sometimes ... no other issues there I just wish I could change the wheels and colors". By their words only: no logs, which
+  version was not said (0.39 was announced), and whether smooth edges were on is not known. The owner has asked them to turn those off.
+- **Changed since 0.39, in no build yet** (the next iteration, 0.40, has begun with it):
+  - Smooth edges are off unless chosen (`src/menu.c`, `Page.java`, `common.sh`). Who has a settings file keeps what it says:
+    installing writes all seven lines, so everybody who has had 0.39 or older in the car keeps them **on** until they turn them off.
+    Related checks passed (menu, live, settings part of the package); not the full run.
+  - READ-ME of the testers' zip and README: it has run in two cars.
+- The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 and 0.39 were not released.
+
+## The open worry: the hang
+
+On 2026-12-30 the owner's MMI froze on the radio screen, with ACC and brake guard faults, and restarted by itself. No logs exist, the
+cause is **unknown** (InTheCar.md). Suspects: smooth edges (on then), the pop-up fault up to 0.32 (mended in 0.33), load on the chip
+that the whole interface shares. Since then: less drawing (0.35, 0.38), logs that outlast a restart (0.36, 0.37), smooth edges off.
+Until it is understood or many drives have gone well:
+- the 3D menu is to be off while driving, for testers without exception; tell every new tester about the hang and the smooth edges.
+  **The READ-ME in the testers' zip does not mention either: offered for 0.40, not answered.**
+- we do not push builds at testers. The owner may hand the C7-test zip to somebody, and has.
+
+## To ask, to read, after the next drive
+
+What to look at is in InTheCar.md, per version. First of all, from the logs of 0.39:
+1. `the knob: right is the next entry` = our assumption was right. `... the entry before` = change the starting value of `next` in
+   `Knob.java`, or the first click after each start goes the wrong way (promised to the owner for the next build).
+2. `prepared <n>: ms, way` and `behind <n>: ...`: what each background costs on the real chip.
+3. `drive mode ...`: is the mode in the menu's Car the one that is set?
+4. From the US car: which screen lags, and is it gone without smooth edges? In the owner's speed test (0.9) they cost 29-39 against 20-26 pictures/s
+   (right after the start, not a clean comparison; the best guess then was 1 ms a picture).
+
+## Offered, waiting for an answer
+
+- **Choosing the wheels** (the US owner's wish; it was on our own list too). First to find out: whether the wheels of the C7 models
+  in the car's own 3D file can be swapped between models. Picture first. New designs would mean drawing our own.
+- A line in the READ-ME that colour and model are chosen in "My car": the US owner had not found it.
+- The hang and smooth edges in the READ-ME (above).
+- A log line whenever drawing or the interface stalls for more than about a third of a second.
+- Saving on the three flat layers of the menus (background, floor, shade).
+- Deleting the pre-release v0.32 (it has the pop-up fault).
+- A GitHub release of 0.38 or 0.39: only when asked.
+
+## Parked: only when the owner says so
+
+- A closer camera in the menu's Telephone scene (35 % fewer triangles).
+- Other platforms, RS3 / A3 8V (P5089) first: see "Other Audis" below.
+- Station logos for everybody. Checked 2026-12-30: public catalogues give a right, usable logo for about one station in five, and
+  the unit maker's set is not ours to ship. Own coloured tiles with the name were offered.
+- Not covered, nobody asked: we go on drawing behind the reversing camera (how to know that it is on, is not known).
+- More ideas: Design.md, "Ideas not built".
+
+Turned down: still pictures or a pre-rendered car behind the lists ("we are advertising that this is our feature"), our settings on
+another project's page.
+
+## Before the repo goes public (the owner decides the day: "when we test everything")
+
+1. GitHub still serves the commits from before the clean-up of 2026-12-30 by their id: delete the repo and create it again under the
+   same name, push, upload the release again. Only with the owner's yes. Never push the old history (a bundle of it lies outside).
+2. "Source: ... (not open yet ...)" in `tools/others/READ-ME-FIRST.txt`.
+3. Read the docs once more for names, places, quotes from chats. `CLAUDE.local.md` is not in the repo and stays out.
+4. Remind the owner of the YouTube text with the link.
+
+## Other Audis (study of 2026-12-30, nothing built, nothing run on a unit)
+
+- A3 8V, Q2, Q7 4M, A4/A5/Q5, TT/R8 have Audi's newer "evo" interface (`de.esolutions.hmi.widgets.audi.evo`); the classes we hook
+  into do not exist there. `java/` would be written anew. The C program, installer and tests are a base to adapt.
+- Its main menu: `evo.widgets.MainWizardController`, with a public `setRenderer`, `getSlots`, `getFocusCursor`; drawn by
+  `MainWizardRendererHigh`. `lsd.sh` takes jars as on K3663. Looks possible, unproven.
+- Eleven trains share that menu class with P5089 (among them ER P5088, P5098, P5099); AUG22 and Q7 differ a little.
+- The car: `CARMENU_AU37x.kzb` are plain A3 bodies, no RS3 found; another tree (`/Prefabs/AU373_PA/...`) and PNG pictures instead
+  of ETC1, so the loader needs both. The shader compiler is another file: check the shaders with it.
+- P5098 shows the whole MMI in the cockpit: another screen, not a copy of the A3's.

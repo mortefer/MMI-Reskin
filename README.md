@@ -18,7 +18,7 @@ light and scene for each item. The screens behind the menu have a new look too:
 lists, corner buttons, windows, colours and font, with the car moving behind them.
 
 **A test version, at your own risk.** It is not made or approved by Audi. So far
-it has run in one car, an A6 allroad.
+it has run in two cars, one in Europe and one in the US.
 
 ## Which cars
 
@@ -28,7 +28,7 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 |---|---|
 | `MHI2_ER_AU57x_K3663_1` | runs in a car |
 | `MHI2_ER_AU57x_P3634` | checked on a computer only |
-| `MHI2_US_AU57x_K3341` | checked on a computer only |
+| `MHI2_US_AU57x_K3341` | runs in a car |
 
 The installer refuses every other version and changes nothing there.
 
@@ -65,7 +65,7 @@ The same steps are in `READ-ME-FIRST.txt` in the zip.
 
 ## Something is wrong
 
-- **Logs first, before any restart**: green menu 12 writes them to
+- **Logs first, before any restart**: green menu 13 (12 up to version 0.38) writes them to
   `MmiReskin/results` on the card. They hold no VIN, phone data or places.
 - **Audi's menu back**: green menu 5, then restart. Or an empty file
   `MmiReskin/OFF` on the card in the slot.
@@ -74,7 +74,7 @@ The same steps are in `READ-ME-FIRST.txt` in the zip.
 
 Any of these:
 
-- green menu, MmiReskin, 11
+- green menu, MmiReskin, 12 (11 up to version 0.38)
 - an empty file `UNINSTALL` in the `MmiReskin` folder on the card, and
   `_Swdlautorun.txt` renamed back to `Swdlautorun.txt`: the card then removes it by itself
 - over SSH: `sh /mnt/app/mmi-reskin/uninstall.sh`

@@ -3,7 +3,8 @@
 A modern 3D main menu and new inner screens for the Audi A6/A7 C7.5 head unit. A project of its own:
 nothing of it goes into clusterMapPrj, and nothing of ClusterMap's into here.
 
-Read, in this order:
+Read, in this order (`CLAUDE.local.md`, if it is there, holds what is about the owner and this computer only):
+0. `docs/Status.md`: where it stands, what is open, offered, parked. Keep it current.
 1. `docs/InTheCar.md`: which version ran in the car, what is still to be looked at, how to read what went wrong.
 2. `docs/Working.md`: building, checking, sending; tools; traps.
 3. `docs/Design.md`: the look, the user's rules, how the unit works, how each version does it.
@@ -25,4 +26,6 @@ Always:
   If the test itself was at fault and the zip is unchanged, repeat only that part (the user's yes, 2026-12-30); a changed build: all of it.
 - Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
 - Push this repo after each version that passed; look first that it is still private.
+- A new or changed test runs by itself first, before it is part of a full run.
+- After a change: a line in `docs/Status.md`, "Changed since".
 - Say plainly what has not been tried in the car.

@@ -21,18 +21,38 @@ In `../Tooling/mmi-reskin/firmware/`: `content.kzb`, `lib/`, `unit/`, `hmi/` (fr
 
 - Docker images: `qnx65-armv7-toolchain:8.5` (the unit's compiler), `mmi-reskin-mesa:1` (`tests/Dockerfile`), `mib-unit-sim:3`
   (clusterMapPrj, `tests/unit_sim`), `mmi-reskin-cgrun:1` (runs the unit's own shader compiler; `tests/shaders.sh`).
-- Python 3 with numpy, Pillow, fontTools (any venv, given as `PYTHON=`); pyelftools and capstone help to read the unit's programs.
+- Python 3 with numpy, Pillow, fontTools: `../Tooling/mmi-reskin/venv/bin/python3`, given as `PYTHON=` (not a venv in a temporary folder: macOS
+  empties those at midnight); pyelftools and capstone help to read the unit's programs.
 - A JDK, ffmpeg, and asm 9.x (`tests/train.sh` only; it lies in Gradle's cache).
 
-## From a change to a build
+## After a change: only what it touches
+
+No full run and no build to send (the user, 2026-12-31). `J=../Tooling/K3663_MU1425/out/MU1425-lsd.jar`, `F=../Tooling/mmi-reskin/firmware`:
+
+| Changed | Run |
+|---|---|
+| Java of the menu, "My car", drive select | `tests/menu.sh $J` (makes the jar itself, about a minute) |
+| Java of the inner screens | `java/build.sh`, then `tests/skin.sh $J $F/hmi <out> ../Tooling/mmi-reskin/pictures/stock-screens` |
+| `live.c`, `menu.c` | `tests/live.sh $F/content.kzb <out>` |
+| scenes, shaders | `tests/station.sh $F/content.kzb <out>`, `tests/draw.sh`, `tests/same.sh`, `tests/shaders.sh $F/lib` |
+| loading the car | `tests/threads.sh $F/content.kzb` |
+| `card/` | the lint below; the part of `tests/package_in_unit.sh` it touches |
+
+The package test takes `out/sdcard`, so it sees a change in `card/` only after a build. Without one: copy `out/sdcard`, `out/sdcard-others`, `tests/fake3d.sh`
+(as `fake3d`) and `tests/package_in_unit.sh` (as `run.sh`) into a folder as `card`, `others`, ..., put the changed script in **and its new size
+into `MmiReskin/unit/files.lst`** (the installer refuses a wrong size, rightly), then
+`docker run --rm --platform linux/amd64 -v <folder>:/t:ro mib-unit-sim:3 sh /t/run.sh settings` (parts: install run trouble ssh menu moments settings others ...).
+They run well side by side. A default is in three places: `settings_read()` in `src/menu.c`, `STANDARD` in `Page.java`, `value()` in `common.sh`.
+
+## When the iteration is done: the build
 
     ./java/build.sh                                 # refuses what the unit's old Java cannot do
     PYTHON=<venv>/bin/python3 ./build.sh            # program, pictures, out/MMI-Reskin-3D-test-<version>-K3663.zip
-    tests/all.sh                                    # 13 parts, some five minutes; logs of failed ones in out/failed/
+    tests/all.sh                                    # 13 parts, 12 to 13 minutes, in the background; logs of failed ones in out/failed/
     python3 ../clusterMapPrj/tools/unit_shell_lint.py card      # no output: fine
 
-1. Version in `card/MmiReskin/unit/version.txt`; a row in Design.md's table of versions, and InTheCar.md.
-2. Build, then all checks **on that build**. Nothing in `src`, `java/src` or `card` may be newer than the zip.
+1. Version in `card/MmiReskin/unit/version.txt`; a row in Design.md's table of versions, InTheCar.md and Status.md.
+2. Build, then all checks **on that build**; change no file while they run. `out/failed/` may hold old logs. Nothing in `src`, `java/src` or `card` may be newer than the zip.
 3. Commit, look that the repo is private, push. Copy the zip to `../Tooling/test-builds/mmi-reskin/`.
 4. Send film or pictures and the zip; say what is untried. Card mounted: copy it there too, after a look at whose `metainfo2.txt`
    is active (another package's is kept under another name). Never eject, never delete on it.

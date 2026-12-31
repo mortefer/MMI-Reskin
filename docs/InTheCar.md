@@ -1,6 +1,6 @@
 # In the car: what ran, what to look at
 
-As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_1 (MU1425), English.
+As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_1 (MU1425), English.
 
 ## What the car has shown
 
@@ -19,6 +19,9 @@ As of 2026-12-30. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
 
 - **0.28 (2026-12-30): the lists are new and the car is behind all of those the user looked at**; the cockpit map with a list open "seems fine".
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
+
+- **A US C7.5 with K3341 (2026-12-31)**, the first car but the user's: works, "a little laggy sometimes", no other issues; no logs. More in Status.md.
+- 0.39 has not been driven in the user's car.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
@@ -120,11 +123,12 @@ From before:
 | 7, 8 | `next_car.sh`, `next_colour.sh` | the next car, the next colour; the script says which |
 | 9 | `shine.sh` | reflections and flares off or on |
 | 10 | `smooth.sh` | smooth edges off or on |
-| 12 | `logs.sh` | our logs on the card (0.29) |
-| 11 | `uninstall.sh` | removed, the unit as before |
+| 11 | `turn.sh` | knob direction of our rings, normal or reversed (0.39) |
+| 12 | `uninstall.sh` | removed, the unit as before (11 until 0.38) |
+| 13 | `logs.sh` | our logs on the card (12 until 0.38) |
 | | `set.sh MMIRESKIN_CAR rs7` | any choice by name (Design.md, "The user's choices") |
 
-- Our own page has all five choices too: main menu, lower right key, "My car". Only while the 3D menu is on.
+- Our own page has all seven choices too: main menu, lower right key, "My car". Only while the 3D menu is on.
 - Installing with the phone app: since 0.25 the menu comes back by itself if it was on, as a new trial.
 - The first start after turning it on is a trial: restarted within a minute, it is stock again. After that it stays.
 - On the card: an empty `MmiReskin/OFF` keeps the stock menu, `MmiReskin/UNINSTALL` plus the software update removes it.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Everything that can be checked without the car, as much as possible at the same time (some five minutes); logs of what failed: out/failed/:
+# Everything that can be checked without the car, as much as possible at the same time (12 to 13 minutes); logs of what failed: out/failed/:
 #   tests/all.sh [folder with the unit's software]
 # The folder (Audi's files, never in here) holds content.kzb, lib/libcgdrv.so and unit/, the unit's libraries.
 # What stays for the car: the graphics chip itself, so how fast it draws.
