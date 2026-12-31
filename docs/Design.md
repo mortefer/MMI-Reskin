@@ -195,7 +195,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.38 | backgrounds in one pass, "My car" rests as the menu does, backgrounds prepared while nothing is on, nothing drawn while the display is off; the menu's Car shows the drive mode that is set | not tried |
 | 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | **a US C7.5 with K3341 (2026-12-31, by the owner's words, no logs): works, now and then a little slow, no other faults**; whether smooth edges were on is not known. Wishes: wheels, colours (colours are in "My car") |
 | 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | 45 minutes in the owner's car without a hang; **Tone, Telephone and Setup MMI with Audi's old pictures** |
-| 0.41 | Audi's old pictures in our places mended; Tone without the driver's side wheels; the route's arrows point to the pin; Android Auto seen from further back; station logos in the testers' package too, with a notice | not tried |
+| 0.41 | Audi's old pictures in our places mended; Tone without the driver's side wheels; the route's arrows point to the pin; Android Auto seen from further back; station logos in the testers' package too, with a notice | the menus are right again in the owner's car; the rest not confirmed |
 
 ## Pictures (outside this repo)
 

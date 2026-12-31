@@ -42,6 +42,9 @@ before a telephone screen (10002) came over the radio for 3 s: most likely the p
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
 ## To look at with 0.41
+
+**In the owner's car (2026-12-31): the menus are fixed.** No logs yet, so the cause is not proven; the other points are still open.
+
 - Tone, Telephone, Setup MMI, media: our pictures everywhere, right after a start too? **Get the logs once after the first start**: does the java log say
   `the interface had asked for a picture before us`? Then that was the cause; if not and all is well, it is not proven.
 - Tone, in the main menu and as a screen: no wheels on the driver's side; do they fade without a jump on the way there and back?

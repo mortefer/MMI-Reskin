@@ -5,10 +5,10 @@ Read this first in a new session; keep it current. Details are in the other thre
 ## Now
 
 - **Last build: 0.41** (2026-12-31), pre-release v0.41. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
-  Nothing of it has been tried in a car.
+  In the owner's car since 2026-12-31: the menus are right again (by their word, no logs yet). The rest of it is not confirmed.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
-- **In the owner's car: 0.40**, one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41.
+- **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
   version was not said (0.39 was announced), whether smooth edges were on is not known. Its owner's wishes: wheels and colours.
 - **New in 0.40**:
