@@ -48,7 +48,7 @@ skipCheckVariant = "true"
 skipCheckRegion = "true"
 FinalScript = "./MmiReskin/final/finalScript.sh"
 FinalScriptChecksum = "{sha1(fin / 'finalScript.sh')}"
-FinalScriptMaxTime = "60"
+FinalScriptMaxTime = "180"
 FinalScriptName = "Final Script"
 
 [MmiReskin\\final\\Dir]
