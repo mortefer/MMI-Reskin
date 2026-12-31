@@ -15,12 +15,15 @@ case "$KEY" in
         esac
         echo "MENU is $VALUE"; exit 0 ;;
     LOOK|SHINE|SMOOTH|TURN) one_of 0 1 || no "$KEY is 0 or 1" ;;
+    HINT) one_of 0 1 2 3 4 5 || no "HINT is 0 to 5" ;;
     CAR) one_of $CARS || no "No such car" ;;
     COLOUR) one_of $COLOURS || no "No such colour" ;;
     *) no "No such setting" ;;
 esac
 mount -uw /mnt/app || no "Could not write in the unit"
 remember $KEY $VALUE
+# Who has chosen a colour needs no word about it.
+if [ $KEY = COLOUR ]; then remember HINT 5; fi
 if [ $KEY = LOOK ]; then if [ $VALUE = 0 ]; then echo 1 > $DIR/NOLOOK; else rm -f $DIR/NOLOOK; fi; fi
 read_only
 [ "`value $KEY`" = "$VALUE" ] || no "Could not write in the unit"

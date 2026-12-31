@@ -212,7 +212,7 @@ typedef struct { GLuint vb, ib; int first, count, glass, fade, wheel, axle, pain
 static Item it[40]; static int nit; static GLuint buf[160]; static int nbuf;
 static V3 lampat[4]; static int lampn[4];   /* the middle of the headlights and of the lights behind, right and left */
 static V3 hub[8]; static int nhub;          /* the middle of each wheel */
-enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, NSHAPE };
+enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, CARD, INCARD, NSHAPE };
 static Item seat;                       /* the inside, simpler, for when it is only seen through the windows */
 static Item low[16]; static int nlow;       /* the car in the floor: fade is 2 for the bonnet */
 static GLuint tCar, tFont, tWhite, tFloor, tLamps, tHall, tQr, tShade, vBon, iBon, vEng[NENG], vUnit, vS[NSHAPE]; static int cBon, cEng[NENG], cS[NSHAPE], shaded_;
@@ -392,6 +392,19 @@ static V3 way(float u) {              /* the route on the ground */
 }
 #define RINGY 259                   /* the menu's clock bar covers 432 and below */
 static void band(List *l, float x0, float x1, float y0, float y1, float a0, float a1) { V3 p = v3(a0, 0, 0), q = v3(a1, 0, 0); quad(l, v3(x0, y0, 0), v3(x1, y0, 0), v3(x1, y1, 0), v3(x0, y1, 0), p, p, q, q); }
+/* A card with round corners, soft at its edge by one point. */
+#define CARD_X0 582
+#define CARD_X1 793
+#define CARD_Y0 338
+#define CARD_Y1 386
+static V3 rim(float x0, float y0, float x1, float y1, float r, int i, float out) {  /* 28 places round it, seven at each corner */
+    float a = (i / 7 % 4 * 6 + i % 7) * PI / 12; int c = i / 7 % 4;
+    return v3((c == 0 || c == 3 ? x1 - r : x0 + r) + (r + out) * cosf(a), (c < 2 ? y1 - r : y0 + r) + (r + out) * sinf(a), 0); }
+static void plate(List *l, float x0, float y0, float x1, float y1, float r) {
+    const V3 on = v3(1, 0, 0), off = v3(0, 0, 0); int i;
+    for (i = 0; i < 28; i++) { V3 a = rim(x0, y0, x1, y1, r, i, -.5f), b = rim(x0, y0, x1, y1, r, i + 1, -.5f);
+        push(l, v3((x0 + x1) / 2, (y0 + y1) / 2, 0), on, 0, 0); push(l, a, on, 0, 0); push(l, b, on, 0, 0);
+        quad(l, a, b, rim(x0, y0, x1, y1, r, i + 1, .5f), rim(x0, y0, x1, y1, r, i, .5f), on, on, off, off); } }
 static void shapes(List *s) {         /* everything that is ours besides the engine */
     int i, k; V3 u = v3(0, 1, 0), w = v3(1, 0, 0), o = v3(0, 0, 0);
     for (i = 0; i < 150; i++) {         /* the light beams behind */
@@ -403,6 +416,8 @@ static void shapes(List *s) {         /* everything that is ours besides the eng
 #define E(a, r) v3(400 + (348 + (r)) * cosf(a), RINGY + (74 + (r)) * sinf(a), 0)
         quad(&s[RING], E(a, r[k]), E(b, r[k]), E(b, r[k + 1]), E(a, r[k + 1]), v3(al[k], 0, 0), v3(al[k], 0, 0), v3(al[k + 1], 0, 0), v3(al[k + 1], 0, 0)); }
 #undef E
+    plate(&s[CARD], CARD_X0, CARD_Y0, CARD_X1, CARD_Y1, 12); plate(&s[INCARD], CARD_X0 + 1, CARD_Y0 + 1, CARD_X1 - 1, CARD_Y1 - 1, 11);
+    push(&s[CARD], v3(743, CARD_Y1, 0), v3(1, 0, 0), 0, 0); push(&s[CARD], v3(757, CARD_Y1, 0), v3(1, 0, 0), 0, 0); push(&s[CARD], v3(750, CARD_Y1 + 7, 0), v3(1, 0, 0), 0, 0);      /* points at the key's name */
     band(&s[SHADE], 0, 800, 300, 399, 0, .82f); band(&s[SHADE], 0, 800, 399, 480, .82f, .96f); band(&s[SHADE], 0, 800, 0, 60, .6f, 0);
     for (i = 0; i < 64; i++) { float a = i * PI / 32, b = (i + 1) * PI / 32; V3 p = v3(cosf(a), sinf(a), 0), q = v3(cosf(b), sinf(b), 0);
         quad(&s[HOOP], v3(p.x * .93f, p.y * .93f, 0), v3(q.x * .93f, q.y * .93f, 0), v3(q.x * .965f, q.y * .965f, 0), v3(p.x * .965f, p.y * .965f, 0), o, o, w, w); quad(&s[HOOP], v3(p.x * .965f, p.y * .965f, 0), v3(q.x * .965f, q.y * .965f, 0), q, p, w, w, o, o);
@@ -820,6 +835,14 @@ static void corner(M4 px, const char *s, int right) {
     { int i; static const signed char q[6][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, -1 }, { 1, 1 }, { -1, 1 } }; for (i = 0; i < 6; i++) dput(v3(x + q[i][0] * 2, 402 + q[i][1] * 12, 0), C, 1, 0, 0); dyndraw(&pTint, px, 1); }
     text(mul(px, mul(move(right ? 781 : 20, 409, 0), scale(k, k, 1))), s, 1, 0, 0, right ? 2 : 0, 1, 1, 1, 1);
 }
+/* Over the lower right key's name: a colour can be chosen there, and which key takes this away (Page.java). */
+static void hint(M4 px) {
+    static const float LINE[3] = { .45f, .63f, 1 }, FILL[3] = { .075f, .095f, .15f }; const float x = CARD_X0, y = CARD_Y0; float s = 20 / 34.f;
+    shape(&pCol, CARD, GL_TRIANGLES, px, LINE, 1); shape(&pCol, INCARD, GL_TRIANGLES, px, FILL, 1);
+    text(mul(px, mul(move(x + 48, y + 21, 0), scale(s, s, 1))), "Choose a colour", 1, 0, 0, 0, 1, 1, 1, 1);
+    s = 17 / 19.f; text(mul(px, mul(move(x + 48, y + 40, 0), scale(s, s, 1))), "BACK: not now", 0, 0, 0, 0, .71f, .73f, .78f, 1);
+    s = 30 / 46.f; text(mul(px, mul(move(x + 25, y + 39, 0), scale(s, s, 1))), "u", 2, 0, 0, 1, .65f, .78f, 1, 1);
+}
 static void ring(M4 px, int back, const float *C, float al) { flat(&pCol, px, C[0] * .6f + .4f, C[1] * .6f + .4f, C[2] * .6f + .4f, .6f * al); attribs(vS[RING]); glDrawArrays(GL_TRIANGLES, back ? cS[RING] / 2 : 0, cS[RING] / 2); }
 
 /* While the car is being read: a light runs round the place where it will stand. */
@@ -1079,6 +1102,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     if (txt->key) corner(px, txt->key, 1);
+    if (txt->hint) hint(px);
     }
     glDepthMask(1); glColorMask(1, 1, 1, 1);
 }
@@ -1184,7 +1208,7 @@ static void mask(int k, V3 eye) {
     glDepthMask(1);
 }
 int scene_behind(int w, int h, int number, const Anim *a) {
-    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL, 0 }; static int before; int parts = scene_parts, i, k, row, there, hides, one = 0, dark = 0; V3 eye, to; From was; float th, fov;
+    static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL, 0, 0 }; static int before; int parts = scene_parts, i, k, row, there, hides, one = 0, dark = 0; V3 eye, to; From was; float th, fov;
     for (i = 0; i < (int)(sizeof BEHIND / sizeof *BEHIND) - 1 && BEHIND[i].number != number; i++) ;
     row = i; k = BEHIND[i].kind; memcpy(was.c, KIND[k].c, 12); memcpy(was.eye, KIND[k].eye, 12); memcpy(was.at, KIND[k].at, 12); was.fov = KIND[k].fov; if (BEHIND[i].from) seen_from(k, BEHIND[i].from);
     if (before != number) { before = number; still_ = 0; }
@@ -1249,7 +1273,7 @@ static void choice(M4 px, const Anim *a, const Button *b, int i, float al, int s
     if (set) tick(px, X, Y, R, al * (o / al > .75f ? 1 : .75f));
 }
 void scene_page(int w, int h, const Anim *car, const Anim *a, const Button *b, const Page *p) {
-    static const From f = { { .45f, .62f, 1.f }, { -9.f, 3.3f, 7.f }, { -.05f, .62f, CZ }, 27 }; static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL, 0 };
+    static const From f = { { .45f, .62f, 1.f }, { -9.f, 3.3f, 7.f }, { -.05f, .62f, CZ }, 27 }; static const Words none = { NULL, NULL, NULL, NULL, "", 0, 0, 0, NULL, 0, 0 };
     static const float D[3] = { .02f, .024f, .035f }; From was; int parts = scene_parts, i, k; float e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f), s = 27 / 34.f; M4 px = ident();
     memcpy(was.c, KIND[K_PLAIN].c, 12); memcpy(was.eye, KIND[K_PLAIN].eye, 12); memcpy(was.at, KIND[K_PLAIN].at, 12); was.fov = KIND[K_PLAIN].fov;
     seen_from(K_PLAIN, &f); calm = 1; down_ = -44; scene_parts &= ~PART_FRONT; scene_draw(w, h, car, &none); scene_parts = parts; calm = 0; down_ = 0; seen_from(K_PLAIN, &was);

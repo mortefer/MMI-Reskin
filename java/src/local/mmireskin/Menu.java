@@ -56,6 +56,7 @@ public final class Menu implements Runnable {
     private static String[] labels = new String[0];
     private static RandomAccessFile out;
     private static boolean key;                         /* the lower right key opens our page */
+    private static boolean hint;                        /* and the menu says that a colour can be chosen there */
     private static int[] pageIds;                       /* our page is on instead of the menu; null: it is not */
     private static String[] pageLabels;
     private static int pageFront, pageActive;
@@ -283,6 +284,7 @@ public final class Menu implements Runnable {
                 onHmi(new Menu(3));
             }
             Pulse.look(ok);
+            Page.seen();
             Thread.sleep(150L);
         }
     }
@@ -675,9 +677,25 @@ public final class Menu implements Runnable {
         } catch (Throwable t) {
             log("no key for our page", t);
         }
+        boolean say = can && Page.hint();
         synchronized (LOCK) {
-            if (key != can) {
+            if (key != can || hint != say) {
                 key = can;
+                hint = say;
+                write();
+            }
+        }
+    }
+
+    /** Is the hint to be seen just now? */
+    static boolean hinted() {
+        return hint && !dark && ready();
+    }
+
+    static void unhint() {
+        synchronized (LOCK) {
+            if (hint) {
+                hint = false;
                 write();
             }
         }
@@ -688,6 +706,7 @@ public final class Menu implements Runnable {
         synchronized (LOCK) {
             if (key) {
                 key = false;
+                hint = false;
                 write();
             }
         }
@@ -928,7 +947,7 @@ public final class Menu implements Runnable {
      * One record of a fixed size, written in one go, its number first and last,
      * so that a half-written one is seen:
      *   MR2 number shown front pressed night active arrows level entries, then "id usable name"
-     * per visible entry, then END number. shown: 0 no, 1 the menu, 4 the menu with a key to our page, 3 our page, 2 a
+     * per visible entry, then END number. shown: 0 no, 1 the menu, 4 the menu with a key to our page, 5 the same with the hint over it, 3 our page, 2 a
      * screen of the unit with a scene behind it. While the display is off it is 0. active: in the main menu the drive mode, 0 not known yet.
      */
     private static void write() {
@@ -955,7 +974,7 @@ public final class Menu implements Runnable {
             }
             seq++;
             StringBuffer h = new StringBuffer(64);
-            h.append("MR2 ").append(seq).append(' ').append(dark ? 0 : page ? 3 : shown == 1 && key && view == MAIN_MENU ? 4 : shown).append(' ').append(page ? pageFront : front).append(' ')
+            h.append("MR2 ").append(seq).append(' ').append(dark ? 0 : page ? 3 : shown == 1 && key && view == MAIN_MENU ? hint ? 5 : 4 : shown).append(' ').append(page ? pageFront : front).append(' ')
                     .append(pressed).append(' ').append(night).append(' ').append(page ? pageActive : shown == 1 && view == MAIN_MENU ? mode : active).append(' ').append(arrows).append(' ').append(level).append(' ').append(n).append('\n');
             byte[] text = h.append(b.toString()).append("END ").append(seq).append('\n').toString().getBytes("UTF-8");
             byte[] all = new byte[SIZE];

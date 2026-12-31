@@ -139,7 +139,7 @@ public final class MenuCheck {
 
     /** Our own page in Audi's own main menu. */
     static void page() throws Exception {
-        Path conf = Path.of(tmp + ".conf"); Files.writeString(conf, "MMIRESKIN_MENU=1\nMMIRESKIN_LOOK=1\nMMIRESKIN_CAR=auto\nMMIRESKIN_COLOUR=blue\nMMIRESKIN_SHINE=1\nMMIRESKIN_TURN=1\n"); setter("");
+        Path conf = Path.of(tmp + ".conf"); Files.writeString(conf, "MMIRESKIN_MENU=1\nMMIRESKIN_LOOK=1\nMMIRESKIN_CAR=auto\nMMIRESKIN_COLOUR=blue\nMMIRESKIN_SHINE=1\nMMIRESKIN_TURN=1\nMMIRESKIN_HINT=5\n"); setter("");
         AbstractWidget se = named(screen, "skSE"); Class<?> menu = Class.forName("local.mmireskin.Menu"); int kids = ((List<?>) f(AbstractWidget.class, "children").get(screen)).size();
         check("page: the key is Audi's while it is to be seen", head()[1] == 1 && se.isVisible());
         IEngine3D en = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); DisplayControllerWidget dc = screen.getDisplayController();
@@ -171,6 +171,20 @@ public final class MenuCheck {
         press(12); setter("sleep 0.4"); press(17); press(17); /* the car that is set */ press(12); turn(2); press(17); press(15); turn(-1); Thread.sleep(900); check("page: did not wait for it: shown all the same", at(3, 9002, 7, -1) && file()[3].endsWith("\tOn")); setter("");
         beating = false; Integer s = switches.poll(3, TimeUnit.SECONDS); check("page: the program dies: closed, nothing of Audi's stays hidden", s != null && until(() -> head()[1] != 3, 1000) && seen("title") == 1f && !key(12, true)); beating = true; switches.poll(3, TimeUnit.SECONDS);
         se.setVisible(true); f(AbstractWidget.class, "terminal").set(se, terminal); key(12, true); key(12, false); check("page: Audi wants its key back: it gets it", head()[1] == 4); se.setVisible(false); check("page: and ours again", press(12) && head()[1] == 3 && press(15) && head()[1] == 4);
+        /* the hint that a colour can be chosen: each line a new start of the car */
+        Class<?> pg = Class.forName("local.mmireskin.Page"); Path asked = tmp.resolve("asked"); setter("");
+        java.util.function.BiFunction<String, String, Boolean> car = (colour, n) -> { try { onHmi(() -> { en.exitView(1); current = null; return null; }); Files.writeString(conf, "MMIRESKIN_COLOUR=" + colour + "\n" + (n.isEmpty() ? "" : "MMIRESKIN_HINT=" + n + "\n")); Files.deleteIfExists(asked);
+            f(menu, "hint").setBoolean(null, false); f(pg, "hint").setInt(null, 0); f(pg, "looks").setInt(null, 0); f(pg, "counted").setBoolean(null, false); onHmi(again); return until(() -> head()[1] == 5, 1200); } catch (Exception e) { throw new RuntimeException(e); } };
+        Callable<String> n = () -> { java.util.regex.Matcher w = java.util.regex.Pattern.compile("HINT=(.*)").matcher(Files.readString(conf)); return w.find() ? w.group(1) : ""; };
+        check("hint: never chosen a colour: it is there", car.apply("silver", "")); check("hint: not counted at once", !Files.exists(asked)); check("hint: seen for a while: counted", until(() -> n.call().equals("1"), 6000)); Thread.sleep(3600); check("hint: once for a start, and it stays", Files.readString(asked).equals("MMIRESKIN_HINT 1\n") && head()[1] == 5);
+        check("hint: the knob goes on turning the menu", way(1) >= 0 && head()[1] == 5); onHmi(again); check("hint: the menu opened again: still there", until(() -> head()[1] == 5, 1500));
+        check("hint: BACK takes it away, and is ours only this once", press(15) && head()[1] == 4 && !key(15, true)); onHmi(again); Thread.sleep(500); check("hint: not again before the next start", head()[1] == 4 && n.call().equals("1"));
+        check("hint: at the next start it is back", car.apply("silver", "1")); check("hint: BACK at once: counted all the same", press(15) && until(() -> n.call().equals("2"), 3000));
+        check("hint: the fifth start: still", car.apply("silver", "4") && until(() -> n.call().equals("5"), 6000)); onHmi(again); check("hint: all through that start", until(() -> head()[1] == 5, 1500)); check("hint: the sixth: no more", !car.apply("silver", "5") && head()[1] == 4);
+        check("hint: another colour: never", !car.apply("black", "0") && head()[1] == 4); check("hint: a number nobody wrote: never", !car.apply("silver", "x"));
+        check("hint: our page visited, nothing chosen", car.apply("silver", "0") && press(12) && at(3, 9001, 7, -1) && until(() -> n.call().equals("5"), 3000)); check("hint: gone behind it", press(15) && head()[1] == 4); check("hint: and at the next start", !car.apply("silver", "5"));
+        car.apply("silver", "0"); Files.writeString(conf, "MMIRESKIN_COLOUR=red\nMMIRESKIN_HINT=5\n"); onHmi(again); Thread.sleep(500); check("hint: a colour from the green menu meanwhile: gone", head()[1] == 4);
+        car.apply("silver", "0"); hasCar = false; Thread.sleep(700); check("hint: no car there, so it is not to be seen: BACK is Audi's", !key(15, true)); hasCar = true; Thread.sleep(700); press(15);
         /* the same names everywhere: here, for set.sh and for the program */
         String common = Files.readString(Path.of(System.getProperty("repo"), "card/MmiReskin/unit/common.sh")), scene = Files.readString(Path.of(System.getProperty("repo"), "src/scene.c"));
         for (String[] w : new String[][] { { "CAR_LIST", "CARS=\"" }, { "COLOUR_LIST", "COLOURS=\"" } }) { StringBuilder b = new StringBuilder(); boolean known = true; for (String[] c : (String[][]) f(Class.forName("local.mmireskin.Page"), w[0]).get(null)) { b.append(b.length() == 0 ? "" : " ").append(c[0]); known &= c[0].equals("auto") || scene.contains("\"" + c[0] + "\""); } check("page: " + w[0] + " as set.sh and the program have it", known && common.contains(w[1] + b + "\"")); }
@@ -266,7 +280,7 @@ public final class MenuCheck {
     static KanziApplication setup(String[] a, String script) throws Exception {
         final Object pw = java.lang.reflect.Proxy.newProxyInstance(MenuCheck.class.getClassLoader(), new Class<?>[] { de.audi.atip.power.IPowerManager.class, Named.class }, (p, m, v) -> m.getName().equals("getCurrentPowerStateName") && v[0].equals(0) ? display : nothing(m));
         if (a.length > 1 && a[1].equals("comes")) { coding.put("getCarClass", (byte) 5); coding.put("getCarGeneration", (byte) 7); coding.put("getCarDerivate", (byte) 3); coding.put("getCarDerivateSupplement", (byte) 5); }
-        tmp = Path.of(a[0]); Files.writeString(Path.of(tmp + ".conf"), "MMIRESKIN_TURN=1\n");       /* right is the next one here; the other way: page() */
+        tmp = Path.of(a[0]); Files.writeString(Path.of(tmp + ".conf"), "MMIRESKIN_TURN=1\nMMIRESKIN_HINT=5\n");       /* right is the next one here; the other way: page() */
         ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
         System.setProperty("platform", "WIN32"); System.setProperty("tcpPort", "" + ss.getLocalPort());
         System.setProperty("mmireskin.tmp", tmp + "/r"); System.setProperty("mmireskin.dir", tmp.toString()); 

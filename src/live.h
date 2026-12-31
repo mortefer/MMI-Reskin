@@ -8,6 +8,7 @@ typedef struct {
     long number;                    /* counts up with every change */
     int shown, behind, front, pressed, night, n;     /* front: the id of the entry in front; behind: one of the unit's own screens is on instead, the number of its scene */
     int key, page;                  /* the menu's lower right key opens our page; that page is on instead of the menu */
+    int hint;                       /* and the menu says that a colour can be chosen there */
     int active;                     /* the id of the drive mode that is set, in the main menu too; -1: none; 0, in the main menu: not known yet */
     int arrows, level;              /* the car's height: 1 it is up, 2 going down, 3 going up; its level 1 to 5, 0: not told */
     int id[MAXITEMS], usable[MAXITEMS]; char name[MAXITEMS][96];

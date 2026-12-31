@@ -71,7 +71,7 @@ static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring,
 }
 
 int live(int w, int h, int smooth, const char *kzb, int type, int line) {
-    static Anim an, st, pg, pr; static Menu m, was; static Settings set, now_set; const Which *which = (settings_read(&set), named(set.car, type, line)), *want; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0, NULL, 0 }; char err[256] = "?", look_[96], paint[96]; int got = 0, looks, i, rc = 0, beat = -1, car = 0, left = 0; long behinds = 0; pthread_t th;
+    static Anim an, st, pg, pr; static Menu m, was; static Settings set, now_set; const Which *which = (settings_read(&set), named(set.car, type, line)), *want; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0, NULL, 0, 0 }; char err[256] = "?", look_[96], paint[96]; int got = 0, looks, i, rc = 0, beat = -1, car = 0, left = 0; long behinds = 0; pthread_t th;
     static Anim wm; int warm = 0; double warmed = 0, took, slow = 0, since = 0, told = 0, touched = 0; long shots = 0;
     double last, t, seen, cpu, c, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
@@ -155,7 +155,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
         if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { if (!opened) { printf("first shown, unit on for %.1f s%s\n", t, car ? "" : ", empty stage"); fflush(stdout); } opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
         for (tx.car = tx.active = tx.off = i = 0; i < m.n; i++) { an.kind[i] = menu_scene(&m, i); if (menu_kind(m.id[i]) == K_CAR) tx.car = i + 1; if (m.id[i] == m.active) tx.active = i + 1; if (!m.usable[i]) tx.off |= 1 << i; }     /* the drive mode may change while one looks */
-        tx.key = m.key && car ? "My car" : NULL; tx.arrows = m.arrows; anim_height(&an, m.level, m.arrows, m.front == m.active);
+        tx.key = m.key && car ? "My car" : NULL; tx.hint = m.hint && car; tx.arrows = m.arrows; anim_height(&an, m.level, m.arrows, m.front == m.active);
         if (frames > 1 && t - last > worst) worst = t - last;
         anim_step(&an, (float)(t - last)); last = t;
         i = anim_front(&an); tx.title = i < m.n ? m.name[i] : NULL; tx.line = i + 1 == tx.car ? menu_mode(&m) : NULL;

@@ -38,6 +38,11 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
+## To look at with 0.40
+- The hint over "My car" (only with the colour silver and "My car" never opened): there once the car is there? BACK takes it away, and only that? What does
+  BACK do in the main menu without it (not known: one press is taken from Audi)? Gone for good after "My car"?
+- Logs: `stalled: ...` and `the interface stood still: ...`.
+
 ## To look at with 0.39
 - A right turn: does the front go to the right in the main menu, drive select, "My car", sound, telephone and media? "My car", Knob direction,
   Reversed: all of them the other way? Tone, a value such as bass: right is more with both. The very first click after a start may go

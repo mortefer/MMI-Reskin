@@ -74,15 +74,16 @@ COLOURS="silver white black grey blue red brown green"
 value() {
     V=
     if [ -f $CONF ]; then V=`sed -n "s/^MMIRESKIN_$1=//p" $CONF | tail -1`; fi
-    if [ -z "$V" ]; then case $1 in CAR) V=auto ;; COLOUR) V=silver ;; MENU|SMOOTH|TURN) V=0 ;; *) V=1 ;; esac; fi
+    if [ -z "$V" ]; then case $1 in CAR) V=auto ;; COLOUR) V=silver ;; MENU|SMOOTH|TURN|HINT) V=0 ;; *) V=1 ;; esac; fi
     echo $V
 }
+# HINT: at so many starts the main menu has said where the colour is chosen; 5: never again
 # remember [<key> <value>]: writes all of them; /mnt/app must be writable
 remember() {
-    for K in MENU LOOK CAR COLOUR SHINE SMOOTH TURN; do
+    for K in MENU LOOK CAR COLOUR SHINE SMOOTH TURN HINT; do
         if [ "$K" = "$1" ]; then echo "MMIRESKIN_$K=$2"; else echo "MMIRESKIN_$K=`value $K`"; fi
     done > $CONF.new
-    if [ `wc -l < $CONF.new` = 7 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
+    if [ `wc -l < $CONF.new` = 8 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
 }
 # 0.25 put two files of ours among the pages of another package, "Add-on settings": away with them; /mnt/app must be writable.
 tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx; }

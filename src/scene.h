@@ -10,6 +10,7 @@ typedef struct {
     int arrows;             /* the car's height: 1 it is up, 2 going down, 3 going up */
     const char *key;        /* what the lower right key does; may be NULL */
     int car;                /* the entry of the car's own menu + 1: it keeps its icon whichever drive mode is seen there; 0: none */
+    int hint;               /* a card over that key's name: a colour can be chosen there */
 } Words;
 /* The empty stage comes first and the car while one looks at it:
  *   scene_read     starts reading the car in a second thread; needs no context yet

@@ -626,7 +626,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   so ours is asked first. While the page is open: knob, back, the four corner keys, joystick and touch pad are ours; Radio, Media and
   so on go through and leave the menu, which closes the page. Audi's title and corner names are made see-through meanwhile.
 - **Never put parts in or out while Audi goes through them** (it counts them first): once, from a job of its own, and it stays in.
-- Menu file: `shown` 4 = the menu with our key, 3 = our page. Entries 9001 to 9005 the page, 9100+ the cars, 9200+ the colours; the
+- Menu file: `shown` 4 = the menu with our key, 5 = the same with the hint over it (0.40, `Page.hint()`), 3 = our page. Entries 9001 to 9005 the page, 9100+ the cars, 9200+ the colours; the
   name holds, with tabs between: name, line below it, value, what the button says. `active` is the entry that is set (the tick).
 - A colour is on the car as soon as it is in front, a car after 0.7 s without turning (reading takes some seconds). Back: as before.
   A press runs `set.sh`; the list closes only when that is done, or the old colour would show for a moment.
@@ -637,7 +637,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 
 ### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
-  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0).
+  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0), `_HINT` (0 to 5: starts with the hint about the colour; 5: never again).
 - **One way in**: `set.sh KEY VALUE`, for our page, the green menu's scripts and the phone.
 - The program looks at the file once a second and follows, the car included. `_LOOK`, `_MENU` and `_SMOOTH` need a restart of the unit.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.

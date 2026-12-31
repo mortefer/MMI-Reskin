@@ -61,7 +61,7 @@ static void costs(int w, int h, Anim *a, Words *t) {
 }
 
 int main(int argc, char **argv) {
-    static Anim an; Words tx = { "", "", "3D test", NULL, "V6 TDI", 0, 0, 0, NULL, 0 }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
+    static Anim an; Words tx = { "", "", "3D test", NULL, "V6 TDI", 0, 0, 0, NULL, 0, 0 }; static int limit; clock_t cpu; char err[256] = "?", right[32] = "", line[64]; int w, h, smooth, got = 0, i, rc = 0; float each = 3, turn = 6; pthread_t th; double t0; long low, f;
     if ((argc == 6 || argc == 8) && !strcmp(argv[1], "live")) {      /* the last two: which car, as the unit is coded */
         w = atoi(argv[2]); h = atoi(argv[3]);
         if (w < 320 || w > 1920 || h < 200 || h > 1080) { fprintf(stderr, "size %d x %d refused\n", w, h); return 2; }

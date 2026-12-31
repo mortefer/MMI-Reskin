@@ -19,6 +19,9 @@ Read this first in a new session; keep it current. Details are in the other thre
   - Stalls are in the logs (the owner's yes, 2026-12-31): `stalled: ...` in the 3D program's (`stalls()` in `src/live.c`, from 0.35 s, with our
     own processor time in it), `the interface stood still: ...` and, while it lasts, `the interface does not answer, for 3 s now` in the java log
     (`Pulse.java`). Related checks: `tests/menu.sh`, `tests/live.sh`. Not in a car yet.
+  - **A hint in the main menu**, over "My car": "Choose a colour, BACK: not now" (the owner's idea and yes, 2026-12-31). At each start while the colour is
+    silver and "My car" was never opened, at five starts at the most (a start counts after 3 s of it, or with BACK). A visit to "My car" ends it for good, also with silver.
+    Related checks passed (menu, live, station, draw, same, shaders; settings, install, menu, others of the package). `HINT` in the settings file, 0 to 5; menu file: `shown` 5. Who chose silver before 0.40 sees it until the first visit.
 - The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 and 0.39 were not released.
 
 ## The open worry: the hang
@@ -49,9 +52,11 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 
 ## Offered, waiting for an answer
 
-- **A hint that the colour can be chosen** (the owner's idea, 2026-12-31): being studied, nothing built.
-- **Choosing the wheels** (the US owner's wish; it was on our own list too). First to find out: whether the wheels of the C7 models
-  in the car's own 3D file can be swapped between models. Picture first. New designs would mean drawing our own.
+- **Choosing the wheels** (the US owner's wish; it was on our own list too). Studied 2026-12-31, picture shown (`pictures/wheels-draft.png` in
+  Tooling), nothing built. **It can be done**: in the 3D file the wheels are parts of their own on all nine cars, 1.00 to 1.05 wide, hubs at the same places
+  once `stand()` has put the car down. Four designs: A6 / A6 Avant / allroad (dark), S6 / A7 / S7 (silver), RS 6, RS 7. Needed: read the other car's
+  file parts too, keep only its wheels, and **a second picture on the chip** (512 KB): each car has its own, and a wheel's places in it
+  are taken by the body of another. Then a setting `WHEELS` and a row in "My car". New designs would mean drawing our own.
 - Saving on the three flat layers of the menus (background, floor, shade).
 - Deleting the pre-release v0.32 (it has the pop-up fault).
 - A GitHub release of 0.38 or 0.39: only when asked.

@@ -27,9 +27,9 @@ final class Page extends AbstractWidget {
     static final int OK = 17, BACK = 15, UPPER_LEFT = 9, LOWER_LEFT = 10, UPPER_RIGHT = 11, LOWER_RIGHT = 12;
     /* The numbers mmi3d knows them by (src/live.h). */
     private static final int TOP = 9001, CARS = 9100, COLOURS = 9200;
-    private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5, TURN = 6;
-    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN"},
-        STANDARD = {"auto", "silver", "1", "0", "1", "1", "0"};
+    private static final int CAR = 0, COLOUR = 1, SHINE = 2, SMOOTH = 3, LOOK = 4, MENU = 5, TURN = 6, HINT = 7;
+    private static final String[] KEY = {"CAR", "COLOUR", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN", "HINT"},
+        STANDARD = {"auto", "silver", "1", "0", "1", "1", "0", "0"};
     private static final String[] ROW = {"Car model", "Colour", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu", "Knob direction"};
     /* As in common.sh, in the same order: value, name, and for a car what its button says. */
     static final String[][] CAR_LIST = {
@@ -39,6 +39,14 @@ final class Page extends AbstractWidget {
         {"brown", "Brown"}, {"green", "Green"}};
     /* Audi's, on the main menu: their names would stand over our page. */
     private static final String[] THEIRS = {"title", "sKNW", "skNWLabel", "skNWLabelRSE", "sKNE", "skNELabel", "skNELabelRSE", "sKSW", "skSWLabelInfo"};
+
+    /* The hint in the main menu, that a colour can be chosen here (the user, 0.40): at each start, until one has been here or chosen a
+     * colour, and at five starts at the most. */
+    private static final int ASK = 0, SHOW = 1, GONE = 2;
+    private static final int STARTS = 5, SEEN = 20;     /* looks of Menu.watch, some 3 s: so long it counts as seen */
+    private static final Object SET = new Object();     /* one set.sh at a time: they write the same file */
+    private static int hint = ASK, starts, looks;       /* starts: with the hint, before this one */
+    private static boolean counted;
 
     private static String smooth;                       /* as mmi3d started with it: it cannot change while it runs */
     private static Page open;                           /* null: closed */
@@ -70,6 +78,52 @@ final class Page extends AbstractWidget {
         }
         in.add(0, new Page(menu));
         return true;
+    }
+
+    /* ---------- the hint ---------- */
+
+    /** Whenever the main menu comes: is the hint to be there? Settled once for this start; a colour may be chosen elsewhere meanwhile. */
+    static synchronized boolean hint() {
+        if (hint == GONE) {
+            return false;
+        }
+        String[] v = choices();
+        if (hint == ASK) {
+            starts = STARTS;
+            for (int i = 0; i < STARTS; i++) {
+                if (String.valueOf(i).equals(v[HINT])) {
+                    starts = i;
+                }
+            }
+            hint = starts < STARTS ? SHOW : GONE;
+        }
+        if (!v[COLOUR].equals(STANDARD[COLOUR])) {
+            hint = GONE;
+        }
+        return hint == SHOW;
+    }
+
+    /** From Menu's own thread, again and again. */
+    static void seen() {
+        if (!counted && Menu.hinted() && ++looks >= SEEN) {
+            count(false);
+        }
+    }
+
+    /** One more start with the hint; or one has been here: never again. */
+    private static synchronized void count(boolean here) {
+        if (here ? starts < STARTS : !counted) {
+            starts = here ? STARTS : starts + 1;
+            counted = true;
+            Thread t = new Thread(new Save(null, HINT, String.valueOf(starts)), "MmiReskin hint");
+            t.setDaemon(true);
+            t.start();
+        }
+    }
+
+    private static synchronized void gone() {
+        hint = GONE;
+        Menu.unhint();
     }
 
     private boolean isFree() {
@@ -106,6 +160,13 @@ final class Page extends AbstractWidget {
     public void keyPressed(KeyEvent e) {
         int k = e.getKeyCode();
         if (e.isConsumed()) {
+            return;
+        }
+        if (open != this && k == BACK && Menu.hinted()) {   /* not now: this one press is ours */
+            count(false);
+            gone();
+            down = k;
+            e.consume(true);
             return;
         }
         if (open != this) {
@@ -189,6 +250,9 @@ final class Page extends AbstractWidget {
         says = null;
         saving = null;
         open = this;
+        hint();                                         /* should nobody have asked yet: how many starts there were */
+        count(true);
+        gone();
         theirs(false);
         show();
         redraw();
@@ -329,6 +393,11 @@ final class Page extends AbstractWidget {
 
     /** The choices as they are written now. */
     private void read() {
+        System.arraycopy(choices(), 0, value, 0, value.length);
+    }
+
+    private static String[] choices() {
+        String[] value = new String[KEY.length];
         Properties p = new Properties();
         InputStream f = null;
         try {
@@ -342,6 +411,7 @@ final class Page extends AbstractWidget {
         for (int i = 0; i < KEY.length; i++) {
             value[i] = p.getProperty("MMIRESKIN_".concat(KEY[i]), STANDARD[i]).trim();
         }
+        return value;
     }
 
     private static void close(InputStream f) {
@@ -395,6 +465,22 @@ final class Page extends AbstractWidget {
                 page.saved(this);
                 return;
             }
+            synchronized (SET) {
+                set();
+            }
+            Menu.log("our page: ".concat(KEY[what]).concat(" ").concat(to).concat(ok ? "" : " was refused"));
+            done = true;
+            if (page == null) {
+                return;
+            }
+            try {
+                Menu.onHmi(this);
+            } catch (Throwable t) {
+                Menu.log("our page: could not go on", t);
+            }
+        }
+
+        private void set() {
             InputStream in = null;
             try {
                 Process p = Runtime.getRuntime().exec(new String[] {"/bin/sh", Menu.DIR.concat("/set.sh"), "MMIRESKIN_".concat(KEY[what]), to});
@@ -408,13 +494,6 @@ final class Page extends AbstractWidget {
                 Menu.log("our page: could not save", t);
             } finally {
                 close(in);
-            }
-            Menu.log("our page: ".concat(KEY[what]).concat(" ").concat(to).concat(ok ? "" : " was refused"));
-            done = true;
-            try {
-                Menu.onHmi(this);
-            } catch (Throwable t) {
-                Menu.log("our page: could not go on", t);
             }
         }
     }

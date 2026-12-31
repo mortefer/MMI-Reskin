@@ -36,7 +36,7 @@ int menu_parse(const char *text, int len, Menu *m) {
     if (strncmp(p, "MR2 ", 4)) return 0;
     p += 4; for (i = 0; i < 9; i++) if (!num(&p, i == 8 ? '\n' : ' ', &v[i])) return 0;
     if (v[8] < 0 || v[8] > 16 || v[6] < 0 || v[6] > 3 || v[7] < 0 || v[7] > 5) return 0;
-    r.number = v[0]; r.shown = v[1] == 1 || v[1] == 4; r.key = v[1] == 4; r.page = v[1] == 3; r.front = (int)v[2]; r.behind = v[1] == 2 ? r.front : 0; r.pressed = v[3] == 1; r.night = v[4] == 1; r.active = (int)v[5]; r.arrows = (int)v[6]; r.level = (int)v[7];
+    r.number = v[0]; r.shown = v[1] == 1 || v[1] == 4 || v[1] == 5; r.key = v[1] == 4 || v[1] == 5; r.hint = v[1] == 5; r.page = v[1] == 3; r.front = (int)v[2]; r.behind = v[1] == 2 ? r.front : 0; r.pressed = v[3] == 1; r.night = v[4] == 1; r.active = (int)v[5]; r.arrows = (int)v[6]; r.level = (int)v[7];
     for (i = 0; i < v[8]; i++) {
         if (!num(&p, ' ', &a) || !num(&p, ' ', &u) || !(e = strchr(p, '\n'))) return 0;
         if (r.n < MAXITEMS) { size_t k = e - p; if (k > sizeof r.name[0] - 1) { k = sizeof r.name[0] - 1; while (k && (p[k] & 0xC0) == 0x80) k--; } memcpy(r.name[r.n], p, k); r.id[r.n] = (int)a; r.usable[r.n++] = u == 1; }
