@@ -22,6 +22,13 @@ Read this first in a new session; keep it current. Details are in the other thre
   - **A hint in the main menu**, over "My car": "Choose a colour, BACK: not now" (the owner's idea and yes, 2026-12-31). At each start while the colour is
     silver and "My car" was never opened, at five starts at the most (a start counts after 3 s of it, or with BACK). A visit to "My car" ends it for good, also with silver.
     Related checks passed (menu, live, station, draw, same, shaders; settings, install, menu, others of the package). `HINT` in the settings file, 0 to 5; menu file: `shown` 5. Who chose silver before 0.40 sees it until the first visit.
+  - **Wheels** (the US owner's wish; film `pictures/wheels-screen.mp4` in Tooling approved by the owner, 2026-12-31): a row in "My car", the camera goes to the
+    front wheel, a ring of five: as the car has them, A6 / allroad, S6 / A7 / S7, RS 6, RS 7. `WHEELS` in the settings file (nine lines now). Design.md, "Other wheels".
+    Not in the green menu. New designs would mean drawing our own.
+  - **Less painting in the menus** (the owner's wish, 2026-12-31): the car is drawn first, so background, floor and its mirror image are not painted where it hides
+    them. 2.74 instead of 3.34 times the screen on average over 15 scenes (counted on the computer), not one dot different. Not with smooth edges on: there
+    the order stays. What it brings in pictures per second only the car can say.
+    Related checks for both: menu, live, threads (with a part for the wheels), same, station, draw, cars, shaders, the unit's compiler, libs; settings, install, menu, others of the package.
 - The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 and 0.39 were not released.
 
 ## The open worry: the hang
@@ -52,12 +59,6 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 
 ## Offered, waiting for an answer
 
-- **Choosing the wheels** (the US owner's wish; it was on our own list too). Studied 2026-12-31, picture shown (`pictures/wheels-draft.png` in
-  Tooling), nothing built. **It can be done**: in the 3D file the wheels are parts of their own on all nine cars, 1.00 to 1.05 wide, hubs at the same places
-  once `stand()` has put the car down. Four designs: A6 / A6 Avant / allroad (dark), S6 / A7 / S7 (silver), RS 6, RS 7. Needed: read the other car's
-  file parts too, keep only its wheels, and **a second picture on the chip** (512 KB): each car has its own, and a wheel's places in it
-  are taken by the body of another. Then a setting `WHEELS` and a row in "My car". New designs would mean drawing our own.
-- Saving on the three flat layers of the menus (background, floor, shade).
 - Deleting the pre-release v0.32 (it has the pop-up fault).
 - A GitHub release of 0.38 or 0.39: only when asked.
 

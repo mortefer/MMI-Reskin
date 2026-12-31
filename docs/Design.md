@@ -633,11 +633,26 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **Another car without a restart** of the program: the window stays, the stage is empty until the new one is read
   (`scene_next`). Shaders and stage are kept: `Menu` takes the program for gone when it does not count for a second.
 - "3D menu" off is asked twice: after it only the green menu, SSH or the phone bring ours back.
-- The lists of cars and colours are in three places (`Page.java`, `common.sh`, `scene.c`); `MenuCheck` compares them.
+- The lists of cars, colours and wheels are in three places (`Page.java`, `common.sh`, `scene.c`); `MenuCheck` compares them.
+
+### Other wheels (0.40, not tried in the car yet)
+- In the 3D file the wheels are parts of their own on all nine cars, at the same place within 1 cm and as large within 5 %. Four designs: A6, A6 Avant and allroad;
+  S6, S6 Avant, A7 and S7; RS 6; RS 7. Each is read from one car that has it (`RIM` in `scene.c`), wheels only (`kzb_load_only`).
+- **A set beside the car** (`Rims`): its own shapes and its own picture (0.7 MB), because a wheel's places in the car's picture are taken by another car's body.
+  The car keeps its own wheels: back at once, and there when a set cannot be read (`the wheels rs6 could not be read: ...`).
+- **When read**: chosen ones with the car, in the same thread, so the car never comes with the wrong ones. The others once one is at the row "Wheels", in a thread of
+  their own; meanwhile no other car can be read (`scene_busy`). Until a set is there the wheels before it stay on, and the page says "On their way".
+- **Buttons**: each design drawn once from the side, unseen, read back and made smaller (`mini`). Nothing of Audi's is in our package for it.
+- **The camera** (`Page.near`) goes from the whole car to the front wheel in 1.1 s; the code to scan is not there meanwhile.
+
+### The car first (0.40)
+- Once the car stands there, `scene_draw` draws it before what is behind it. Background, the ring's far side and its buttons get the farthest depth (`glDepthRangef(1, 1)`), so the
+  chip leaves out what the car hides. The same to the dot as before (`tests/same.sh`, `PART_LATE` is the old order).
+- Not while the car comes, and not with smooth edges: how the chip smooths by coverage in this order is not known.
 
 ### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
-  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0), `_HINT` (0 to 5: starts with the hint about the colour; 5: never again).
+  a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_WHEELS` (auto a6 s6 rs6 rs7), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0), `_HINT` (0 to 5: starts with the hint about the colour; 5: never again).
 - **One way in**: `set.sh KEY VALUE`, for our page, the green menu's scripts and the phone.
 - The program looks at the file once a second and follows, the car included. `_LOOK`, `_MENU` and `_SMOOTH` need a restart of the unit.
 - Only our own scenes change. On Audi's car pages stays Audi's car, as coded.

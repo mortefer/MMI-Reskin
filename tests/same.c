@@ -13,6 +13,10 @@ int main(int c, char **v) {
         anim_init(&a, R, 15, i / 2); for (k = 0; k < (i & 1 ? 900 : 60); k++) anim_step(&a, 1 / 240.f);       /* early, and settled */
         for (k = 0; k < 3; k++) { scene_parts = PART_ALL | (k == 2 ? PART_WHOLE : k ? 0 : PART_OLD); scene_draw(800, 480, &a, &w); glFinish(); glReadPixels(0, 0, 800, 480, GL_RGBA, GL_UNSIGNED_BYTE, p[k]); snprintf(n, sizeof n, "s%d%c_%s", i / 2, i & 1 ? 'b' : 'a', k == 2 ? "whole" : k ? "new" : "old"); save(n, p[k]); }
         if (memcmp(p[1], p[2], sizeof p[1])) { printf("FAIL: something on the screen was left out\n"); bad++; }
+        /* the car before what is behind it (0.40) or after it, once it stands there: the same to the dot */
+        a.there = 1; for (k = 0; k < 2; k++) { scene_parts = PART_ALL | (k ? 0 : PART_LATE); scene_draw(800, 480, &a, &w); glFinish(); glReadPixels(0, 0, 800, 480, GL_RGBA, GL_UNSIGNED_BYTE, p[k * 2]); }
+        if (memcmp(p[0], p[2], sizeof p[0])) { printf("FAIL: the car drawn first looks different\n"); bad++; }
+        scene_parts = PART_ALL | PART_OLD; scene_draw(800, 480, &a, &w); glReadPixels(0, 0, 800, 480, GL_RGBA, GL_UNSIGNED_BYTE, p[0]);
         for (j = 0; j < 800 * 480 * 4; j++) if ((j & 3) != 3) { int d = abs(p[0][j] - p[1][j]); sum += d; far += d > 40; }
         printf("scene %d %s: mean %.2f of 255, %.2f %% far off\n", i / 2, i & 1 ? "settled" : "early", sum / (800 * 480 * 3), far * 100. / (800 * 480 * 3)); if (sum / (800 * 480 * 3) > 6) bad++; }
     /* Turning through all of them: what is left out because it is off the screen must never show. */

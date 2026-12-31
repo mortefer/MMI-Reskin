@@ -190,7 +190,8 @@ static int names(const uint8_t *d, int dn, int p, int *n, Want *w, int nw) {
     return p;
 }
 
-int kzb_load(const char *file, const char *scene, const char *atlas, Car *c, char *err, int errlen) {
+int kzb_load(const char *file, const char *scene, const char *atlas, Car *c, char *err, int errlen) { return kzb_load_only(file, scene, atlas, NULL, c, err, errlen); }
+int kzb_load_only(const char *file, const char *scene, const char *atlas, const char *part, Car *c, char *err, int errlen) {
     Kz *z = calloc(1, sizeof *z); Want w[100]; int nw = 0, i, j, p, r, n; uint32_t top;
     memset(c, 0, sizeof *c);
     if (!z) { snprintf(err, errlen, "out of memory"); return 0; }
@@ -209,7 +210,7 @@ int kzb_load(const char *file, const char *scene, const char *atlas, Car *c, cha
     for (i = 0; i < z->nk && !z->bad; i++) matrix(z, &z->k[i]);
     for (i = 0; i < z->nk && !z->bad; i++) {
         Node *k = &z->k[i]; const char *nm = leaf(k->path); float M[16]; uint8_t *b; int l, n0, ref, mats[12]; Mesh *m = &c->m[c->nm];
-        if (z->e[k->idx - 1].type != 120 || !(nm = role(k->path, nm))) continue;
+        if (z->e[k->idx - 1].type != 120 || !(nm = role(k->path, nm)) || (part && strcmp(nm, part))) continue;
         if (c->nm == 16) { fail(z, "more parts than expected"); break; }
         memcpy(M, k->m, sizeof M);
         {   /* the folders it is in are nodes too: the nearest one first */

@@ -43,9 +43,9 @@ INSTALL
   5. Leave it on for two minutes. The first start is a trial: restarted sooner,
      Audi's own menu comes back by itself.
 
-YOUR CAR: MODEL AND COLOUR
+YOUR CAR: MODEL, COLOUR AND WHEELS
   Main menu, press the lower right key: "My car". There you choose the model,
-  the colour, reflections and more. The car changes while you turn the knob;
+  the colour, the wheels, reflections and more. The car changes while you turn the knob;
   press to keep it.
 
 WHAT TO LOOK AT

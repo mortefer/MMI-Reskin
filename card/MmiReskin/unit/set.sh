@@ -18,6 +18,7 @@ case "$KEY" in
     HINT) one_of 0 1 2 3 4 5 || no "HINT is 0 to 5" ;;
     CAR) one_of $CARS || no "No such car" ;;
     COLOUR) one_of $COLOURS || no "No such colour" ;;
+    WHEELS) one_of $WHEELS || no "No such wheels" ;;
     *) no "No such setting" ;;
 esac
 mount -uw /mnt/app || no "Could not write in the unit"

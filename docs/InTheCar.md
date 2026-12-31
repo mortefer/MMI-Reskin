@@ -41,6 +41,9 @@ picture of a background 620 and 722 ms, only the first times after the start. 1,
 ## To look at with 0.40
 - The hint over "My car" (only with the colour silver and "My car" never opened): there once the car is there? BACK takes it away, and only that? What does
   BACK do in the main menu without it (not known: one press is taken from Audi)? Gone for good after "My car"?
+- "My car", Wheels: how long until all five are there (log: `the wheels rs6: read in ...`)? Does the way to the wheel run smoothly? Do the chosen ones stay after a
+  restart, in the main menu, lists and drive select?
+- The menus with less painting (smooth edges off): `shown for ..., n pictures, longest ... ms` against that of 0.39.
 - Logs: `stalled: ...` and `the interface stood still: ...`.
 
 ## To look at with 0.39

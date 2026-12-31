@@ -29,6 +29,12 @@ int  scene_stage(char *err, int errlen);
 int  scene_more(char *err, int errlen);
 int  scene_next(const char *file, const Which *which);     /* another car instead, once one is there: then scene_more again */
 int  scene_init(Car *c, char *err, int errlen);
+/* Other wheels than the car's own. The unit's file has four designs; they are at the same place on all nine cars. A set is read beside the car,
+ * which keeps its own: they are back at once, and stay when a set cannot be read. */
+int  scene_wheels(const char *name);                    /* auto: the car's own; a6 s6 rs6 rs7; 0: no such. Before scene_read: they come with the car. Seen once they are there */
+int  scene_wheels_more(const char *file, int page);     /* once per picture while the car is there; page: 1 our page is on (pictures of the wheels), 2 all designs are wanted. 1: nothing is left to do */
+int  scene_wheels_there(const char *name);              /* 1 yes, 0 not yet, -1 they could not be read */
+int  scene_busy(void);                                  /* something is being read: scene_next would not work now */
 void scene_draw(int w, int h, const Anim *a, const Words *t);
 /* The scene behind one of the unit's own screens, by the number of the shade over it, for an Anim with its kind alone.
  * 1: only the lights were drawn, which costs little. scene_behind_new: draw the car anew, it looks different now. */
@@ -39,12 +45,12 @@ void scene_behind_new(void);
 int  scene_behind_number(int i);                        /* of the i-th scene, -1 after the last */
 int  scene_behind_way(void);                            /* how the last one was drawn: 1 lights and one picture over them, 2 the slower way, 0 all of it */
 /* Our own page "My car": the car as it would be, and a ring of choices before it. */
-typedef struct { const char *icon, *text, *paint; } Button;      /* one of them: a letter of the icons, a short text or a paint's name */
-typedef struct { const char *head, *title, *line, *back; int active; } Page;     /* active: the choice that is set, as entry + 1; 0: none */
+typedef struct { const char *icon, *text, *paint, *wheels; } Button;      /* one of them: a letter of the icons, a short text, a paint's name or that of wheels */
+typedef struct { const char *head, *title, *line, *back; int active; float near, faint; } Page;     /* active: the choice that is set, as entry + 1; 0: none. near: 0 the whole car, 1 its front wheel; faint: 1 the ring is not to be seen yet */
 void scene_page(int w, int h, const Anim *car, const Anim *ring, const Button *b, const Page *p);
 void scene_free(void);
 /* The parts of a picture, to measure what each costs, and to compare with how 0.5 did it. */
-enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64, PART_LIGHTS = 256 /* set: the lights of the scene are left out */, PART_EMPTY = 512 /* set: a cleared picture and no more */, PART_WHOLE = 128 /* also what is off the screen */ };
+enum { PART_BACK = 1, PART_FLOORCAR = 2, PART_BEAMS = 4, PART_FLOOR = 8, PART_CAR = 16, PART_FRONT = 32, PART_ALL = 63, PART_OLD = 64, PART_LIGHTS = 256 /* set: the lights of the scene are left out */, PART_EMPTY = 512 /* set: a cleared picture and no more */, PART_LATE = 1024 /* set: the car after what is behind it */, PART_WHOLE = 128 /* also what is off the screen */ };
 extern int scene_parts;
 extern int scene_covers;                            /* the window smooths edges by coverage, which has to be cleared too */
 extern int scene_corners;                           /* of the car */

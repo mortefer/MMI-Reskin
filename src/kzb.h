@@ -9,5 +9,6 @@ typedef struct { char part[48], mat[48]; int first, count; } Sub;  /* in its mes
 typedef struct { Vtx *v; int nv; uint16_t *ix; int ni; Sub sub[12]; int nsub; } Mesh;
 typedef struct { Mesh m[16]; int nm; uint8_t *etc1; int tw, th, tbytes; } Car;
 int  kzb_load(const char *file, const char *scene, const char *atlas, Car *c, char *err, int errlen);
+int  kzb_load_only(const char *file, const char *scene, const char *atlas, const char *part, Car *c, char *err, int errlen);     /* of the car this part alone, "Wheel" */
 void kzb_free(Car *c);
 #endif
