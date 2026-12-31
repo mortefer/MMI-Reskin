@@ -177,8 +177,8 @@ static const char *FS_TINT = PREC "varying vec3 A;uniform vec4 col;void main(){g
 /* a round button with its rim: k the rim's colour, rim.x the radius, rim.y the rim's width, in points of the screen */
 static const char *FS_DISC = PREC "varying vec2 T;uniform vec4 col,k;uniform vec3 rim;void main(){float r=length(T)*(rim.x+1.);float o=clamp(rim.x+.5-r,0.,1.),i=clamp(rim.x-rim.y+.5-r,0.,1.);"
     "vec4 c=mix(vec4(k.rgb,k.a),vec4(col.rgb,1.),i);gl_FragColor=vec4(c.rgb,c.a*o*col.a);}";
-/* the route on the ground: T.x along, T.y across, k.x the moving arrows */
-static const char *FS_ROUTE = PREC "varying vec2 T;uniform vec4 col,k;void main(){float e=smoothstep(0.,.16,T.y)*smoothstep(1.,.84,T.y);float c=smoothstep(.35,.5,fract(T.x*26.-abs(T.y-.5)*1.2-k.x))*.55;"
+/* the route on the ground: T.x along, from the car to the pin, T.y across, k.x the arrows: they run and point to the pin */
+static const char *FS_ROUTE = PREC "varying vec2 T;uniform vec4 col,k;void main(){float e=smoothstep(0.,.16,T.y)*smoothstep(1.,.84,T.y);float c=smoothstep(.35,.5,fract(T.x*26.+abs(T.y-.5)*1.2-k.x))*.55;"
     "gl_FragColor=vec4(mix(vec3(.10,.38,1.),vec3(.75,.9,1.),c),col.a*e*(1.-smoothstep(.86,1.,T.x)));}";
 /* the map on the car's own screen, worked out: k = own place on the way, own place across */
 static const char *FS_MAP = PREC "varying vec2 T;uniform vec4 col,k;float R(float y){return sin(y*6.2832)*.1214+sin(y*12.5664+1.)*.05;}"
@@ -211,6 +211,7 @@ static int prog(Prog *g, const char *v, const char *f, char *err, int n) {
 typedef struct { GLuint vb, ib; int first, count, glass, fade, wheel, axle, paint; float col[4], k[4]; } Item;   /* fade: see-through for the sound; axle: does not turn, but stays with the wheels when the body moves */
 static Item it[40]; static int nit; static GLuint buf[160]; static int nbuf;
 static V3 lampat[4]; static int lampn[4];   /* the middle of the headlights and of the lights behind, right and left */
+static float hubz[8], far_ = 1;     /* on which side each wheel is; how much of the driver's side is to be seen */
 static V3 hub[8]; static int nhub;          /* the middle of each wheel */
 enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, CARD, INCARD, NSHAPE };
 static Item seat;                       /* the inside, simpler, for when it is only seen through the windows */
@@ -503,7 +504,7 @@ static int prepare(const Car *c, char *err, int errlen) {
         const Mesh *m = &c->m[i]; int wheel = 0;
         if (m->nsub && strstr(m->sub[0].part, "Wheel") && nhub < 7) { V3 lo = v3(1e9f, 1e9f, 1e9f), hi = v3(-1e9f, -1e9f, -1e9f);
             for (k = 0; k < m->nv; k++) { const float *p = m->v[k].p; if (p[0] < lo.x) lo.x = p[0]; if (p[0] > hi.x) hi.x = p[0]; if (p[1] < lo.y) lo.y = p[1]; if (p[1] > hi.y) hi.y = p[1]; }
-            hub[++nhub] = v3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0); wheel = nhub; }
+            hub[++nhub] = v3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, 0); wheel = nhub; hubz[nhub] = m->v[0].p[2]; }
         for (j = 0; j < m->nsub && nit < 38; j++) {
             const Sub *u = &m->sub[j]; Item *o = &it[nit];
             memset(o, 0, sizeof *o); material(o, u->part, u->mat); o->wheel = wheel; o->axle = !wheel && strstr(u->mat, "Brake"); o->fade = strstr(u->part, "Body") || strstr(u->part, "Rearl") || strstr(u->part, "Frontl") || strstr(u->part, "Scheib"); nit++;
@@ -717,19 +718,24 @@ static void mat(const float *col, const float *k) {
 }
 /* See-through, a dark paint could not be seen at all: it turns towards silver. */
 static void painted(float *c, float see) { int i; float u = (1 - see) * .9f; for (i = 0; i < 3; i++) c[i] = PAINTS[paint_].c[i] + (PAINTS[0].c[i] - PAINTS[paint_].c[i]) * u; c[3] = 1; }
+/* which: 0 all, 1 all but the driver's side, 2 only those, as faint as far_ says */
+static int skipped(float z, int which) { return which && (z > CZ) != (which == 2); }
 /* Another car's wheels, in the place of this one's. */
-static void shod(const Item *o, int n, M4 M, float angle) {
-    const Rims *r = worn_; int i, k; for (i = 0; i < n; i++, o++) { V3 q = r->hub[o->wheel]; float b = 0; M4 h, m; Block all; for (k = 1; k <= nhub; k++) if ((hub[k].x < 0) == (q.x < 0)) b = bump[k];
+static void shod(int which, const Item *o, int n, M4 M, float angle) {
+    const Rims *r = worn_; int i, k; for (i = 0; i < n; i++, o++) { V3 q = r->hub[o->wheel]; float b = 0; M4 h, m; Block all; for (k = 1; k <= nhub; k++) if ((hub[k].x < 0) == (q.x < 0)) b = bump[k]; if (skipped((r->lo[o->wheel][2] + r->hi[o->wheel][2]) / 2, which)) continue;
         h = mul(M, mul(move(q.x, q.y + b, 0), mul(rotZ(angle), move(-q.x, -q.y, 0)))); m = mul(view_, h); memcpy(all.lo, r->lo[o->wheel], 12); memcpy(all.hi, r->hi[o->wheel], 12); if (!o->count || outside(&m, &all)) continue;
-        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(o->vb); mat(o->col, o->k); glBindTexture(GL_TEXTURE_2D, r->tex); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, o->ib); glDrawElements(GL_TRIANGLES, o->count, GL_UNSIGNED_SHORT, (void *)0); }
+        glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(o->vb); { float c[4]; memcpy(c, o->col, 16); if (which == 2) c[3] *= far_; mat(c, o->k); } glBindTexture(GL_TEXTURE_2D, r->tex); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, o->ib); glDrawElements(GL_TRIANGLES, o->count, GL_UNSIGNED_SHORT, (void *)0); }
     glBindTexture(GL_TEXTURE_2D, tCar); }
+/* The driver's side while it goes, on the way to the sound. */
+static void farwheels(M4 M, float angle) { int i; for (i = 0; i < nit && !worn_; i++) if (it[i].wheel && !skipped(hubz[it[i].wheel], 2)) { M4 h = part_(M, it[i].wheel, 0, angle); float c[4]; memcpy(c, it[i].col, 16); c[3] *= far_; mirror(0); glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(it[i].vb); mat(c, it[i].k); solid(it[i].ib, it[i].count, h); }
+    if (worn_) shod(2, worn_->it, worn_->n, M, angle); }
 /* pass 0: what always stays solid; 1: what turns see-through for the sound; 2: the glass */
 static void sides(int both) { if (both || scene_parts & PART_OLD) glDisable(GL_CULL_FACE); else glEnable(GL_CULL_FACE); }
 /* full: the whole inside; hole: the camera sees the body from within, so its back too */
 static void car(M4 M, float op, float see, float win, float wheel, int pass, int full, int hole) {
     int i; M4 h; float c[4]; static const float kE[NENG][8] = { { .10f, .11f, .125f, 1, .3f, .55f, 0, 0 }, { .03f, .032f, .036f, 1, 0, .1f, 0, 0 }, { .62f, .65f, .68f, 1, .95f, 1.1f, 0, 0 }, { .75f, .06f, .10f, 1, 0, .6f, 0, .1f }, { .85f, .80f, .62f, 1, 0, .5f, 0, .05f } };
     for (i = 0; i < nit; i++) if (pass == 2 ? it[i].glass : !it[i].glass && it[i].fade % 3 == pass) {
-        if (worn_ && it[i].wheel) continue;
+        if (it[i].wheel && (worn_ || (far_ < 1 && skipped(hubz[it[i].wheel], 1)))) continue;
         const Item *o = it[i].fade == 3 && !full && seat.count ? &seat : &it[i];
         sides(pass == 2 ? hole : op > .001f || (pass == 1 && hole));    /* with the bonnet open one sees behind things */
         h = part_(M, it[i].wheel, it[i].axle, wheel); mirror(it[i].paint ? 1 : it[i].glass && it[i].col[3] > .3f ? .8f : 0);
@@ -738,15 +744,15 @@ static void car(M4 M, float op, float see, float win, float wheel, int pass, int
     if (pass == 1) {
         sides(hole || op > .001f); h = bonnet(mul(M, ride_), op); painted(c, see); c[3] = see;
         mirror(1); glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(vBon); mat(c, PAINTS[paint_].k); solid(iBon, cBon, h); }
-    mirror(0); if (pass == 0 && worn_) { sides(op > .001f); shod(worn_->it, worn_->n, M, wheel); }
+    mirror(0); if (pass == 0 && worn_) { sides(op > .001f); shod(far_ < 1, worn_->it, worn_->n, M, wheel); }
     sides(1);
     if (pass == 0 && op > .001f) { glUniformMatrix4fv(cur->m, 1, GL_FALSE, M.m); for (i = 0; i < NENG; i++) if (cEng[i]) { attribs(vEng[i]); mat(kE[i], kE[i] + 4); glDrawArrays(GL_TRIANGLES, 0, cEng[i]); } }
 }
 static void floorcar(M4 M, float op, float wheel) {
-    int i; for (i = 0; i < nlow; i++) { const Item *l = &low[i]; M4 h = l->fade == 2 ? bonnet(mul(M, ride_), op) : part_(M, l->wheel, l->axle, wheel); if (!l->count || (worn_ && l->wheel)) continue;
+    int i; for (i = 0; i < nlow; i++) { const Item *l = &low[i]; M4 h = l->fade == 2 ? bonnet(mul(M, ride_), op) : part_(M, l->wheel, l->axle, wheel); if (!l->count || (worn_ && l->wheel) || (l->wheel && far_ <= 0 && skipped(hubz[l->wheel], 1))) continue;
         sides(l->fade == 2 && op > .001f);
         glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(l->vb); mat(l->paint ? PAINTS[paint_].c : l->col, l->paint ? PAINTS[paint_].k : l->k); solid(l->ib, l->count, h); }
-    sides(1); if (worn_) shod(worn_->low, worn_->nlow, M, wheel);
+    sides(1); if (worn_) shod(far_ <= 0, worn_->low, worn_->nlow, M, wheel);
 }
 static void flat(Prog *p, M4 m, float r, float g, float b, float a) { glUseProgram(p->p); glUniformMatrix4fv(p->m, 1, GL_FALSE, m.m); glUniform4f(p->col, r, g, b, a); }
 static M4 rect(float x, float y, float hw, float hh) { M4 r = ident(); r.m[0] = hw / 400; r.m[5] = -hh / 240; r.m[12] = x / 400 - 1; r.m[13] = 1 - y / 240; return r; }
@@ -781,7 +787,7 @@ static struct { float c[3], eye[3], at[3], fov; char icon[2]; } KIND[NKIND] = {
     { { .84f, .87f, .92f }, { -8.6f, 4.6f, 6.f },     { -1.25f, .72f, CZ }, 28, "a" },
     { { .24f, .80f, .51f }, { -1.5f, 2.15f, 6.f },    { .12f, 1.12f, CZ },  26, "b" },
     { { .27f, .59f, 1.f },  { 10.8f, 3.4f, 8.f },     { .9f, 1.95f, CZ },   27, "c" },
-    { { .35f, .86f, .67f }, { .36f, 1.66f, CZ },      { -1.08f, 1.36f, CZ }, 37, "d" },
+    { { .35f, .86f, .67f }, { .85f, 1.70f, CZ },      { -1.08f, 1.36f, CZ }, 37, "d" },
     { { .24f, .47f, 1.f },  { 11.2f, 4.6f, -4.6f },   { -2.4f, .1f, CZ - .5f }, 30, "e" },
     { { 1.f, .18f, .29f },  { 2.6f, 4.6f, -13.2f },   { .165f, .55f, CZ },  25, "f" },
     { { 1.f, .59f, .20f },  { -.7f, 3.05f, -4.3f },   { 2.f, 2.02f, CZ },   27, "g" },
@@ -853,7 +859,7 @@ static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
             b = curve(v3(r0, eye->y, 0), v3((r1 - r0) * 1.2f, (w.y - eye->y) * 1.2f, 0), v3(r1, w.y, 0), v3(-4.5f * IN, d.y * IN, 0), u); a0 += a1 * ease(u, 0, .85f);
             x = b.x * cosf(a0); z = b.x * sinf(a0); r = sqrtf(x * x / (4.4f * 4.4f) + z * z / (2.25f * 2.25f)); if (r < 1) { x /= r; z /= r; }
             b = v3(x, b.y, z); }
-        else { u = (z3 - IN) / (1 - IN); b = curve(w, v3(d.x * (1 - IN), d.y * (1 - IN), d.z * (1 - IN)), p, v3(1.15f, 0, side * -.25f), u); }
+        else { u = (z3 - IN) / (1 - IN); b = curve(w, v3(d.x * (1 - IN), d.y * (1 - IN), d.z * (1 - IN)), p, v3(2.6f, 0, side * -.1f), u); }     /* past the dash, then back to its place: clear of the seats and the roof */
         b.x += .165f; b.z += CZ;
         { float q[3]; q[0] = b.x; q[1] = b.y; q[2] = b.z; *eye = turned(q, th); }
         l = mixv(l, turned(KIND[K_PHONE].at, th), ease(z3, 0, .6f)); *fov += z3 * (KIND[K_PHONE].fov - 24); if (z3 > .5f && !calm) eye->y += (z3 - .5f) * .03f * sinf(t * .9f); }
@@ -1096,6 +1102,7 @@ static void pin(M4 body, float t, float n) {
     told(plain_); lit(PIN, p, 1, .18f, .27f, 0, .5f, .5f); lit(DOT, p, 1, 1, 1, 0, 0, .8f);
 }
 void scene_draw(int w, int h, const Anim *a, const Words *txt) {
+    far_ = a->E[K_SOUND] < .004f ? 1 : 1 - cl(a->E[K_SOUND] * 2);       /* sound: through the bonnet one would see the wheels of the other side */
     float there = loaded_ ? a->there : 0, edge = 60 + 680 * there; int coming = there > 0 && there < 1;
     float C[3], t = a->t, th = angle(a, a->car), fov, op = a->E[K_CAR] < .004f ? 0 : a->E[K_CAR], X = a->E[K_SOUND] < .004f ? 0 : a->E[K_SOUND], z3 = a->Z[K_PHONE], in = a->E[K_PHONE] > z3 ? a->E[K_PHONE] : z3, near, win, tot = 0, back, e; M4 body, mir, vp, px = ident(); V3 eye, look_, lp; int i, k; const float *K = a->E;
     {   int i0 = (int)floorf(a->pos), n = a->n; float f = a->pos - i0; const float *p = KIND[a->kind[((i0 % n) + n) % n]].c, *q = KIND[a->kind[(((i0 + 1) % n) + n) % n]].c; for (i = 0; i < 3; i++) C[i] = p[i] + (q[i] - p[i]) * f; }
@@ -1149,6 +1156,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     /* What hides most comes first: the body, unless it is see-through or the camera is inside. */
     if (!first) SOLID(); else CAR();
     if (X > 0) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(X < .6f); }
+    if (X > 0 && far_ > 0) farwheels(body, a->wheel);
     if (X > 0) car(body, op, 1 - .8f * X, 1, a->wheel, 1, full, hole);
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(0); car(body, op, 1 - .8f * X, win, a->wheel, 2, full, hole); } }
     glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND); glDepthMask(0);
@@ -1208,7 +1216,7 @@ static void over(int i) { flat(&pStill, ident(), 1, 1, 1, 1); glUniform1i(pStill
 static void station_free(void) { if (tStill[0] || tStill[1] || tStill[2]) glDeleteTextures(3, tStill); memset(tStill, 0, sizeof tStill); memset(stillw, 0, sizeof stillw); still_ = baked_ = 0; }
 typedef struct { float c[3], eye[3], at[3], fov; } From;
 static const From SPEAKERS = { { 1, .56f, .16f }, { -9.4f, 4.5f, -6.6f }, { -.1f, .55f, CZ }, 31 }, CALLS = { { .24f, .86f, .58f }, { -8.6f, 4.3f, 7.4f }, { -.1f, .75f, CZ }, 31 },
-    PLAYER = { { 1, .5f, .12f }, { 2.6f, 4.6f, -13.2f }, { .165f, .55f, CZ }, 25 }, DASH = { { .62f, .66f, .72f }, { .36f, 1.66f, CZ }, { -1.08f, 1.36f, CZ }, 37 }, GREENDASH = { { .24f, .86f, .58f }, { .36f, 1.66f, CZ }, { -1.08f, 1.36f, CZ }, 37 };
+    PLAYER = { { 1, .5f, .12f }, { 2.6f, 4.6f, -13.2f }, { .165f, .55f, CZ }, 25 }, DASH = { { .62f, .66f, .72f }, { .85f, 1.70f, CZ }, { -1.08f, 1.36f, CZ }, 37 }, GREENDASH = { { .24f, .86f, .58f }, { .85f, 1.70f, CZ }, { -1.08f, 1.36f, CZ }, 37 };
 /* The dark over the scene, so that names and lists can be read, is part of the picture (0.32). As a picture of the interface
  * it was taken away with a screen's texts, before the next screen was there: the bare car was seen. dim: all of it; left: from
  * there to the right it fades. The same as in tools/skin.py and skin_inner.py, which draw it for the time without our program. */
@@ -1349,7 +1357,7 @@ static void mini(int d) {
     glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND); glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, tLamps); glActiveTexture(GL_TEXTURE0);
     memset(&now_, 0, sizeof now_); now_.vp = mul(persp(3.42f, 1, 14.5f, 16), look(eye, v3(c.x, c.y, 0), &RX, &UY)); now_.eye[0] = eye.x; now_.eye[1] = eye.y; now_.eye[2] = eye.z; for (i = 0; i < 3; i++) now_.rim[i] = (C[i] * .65f + .35f) * 1.6f;
     plain_ = pDay.p ? &pDay : pFast.p ? &pFast : &pCar; hall_ = 0; told(plain_); sides(0);     /* no farther than the middle of the car: the wheel of the other side is not to be seen through it */
-    if (r) { worn_ = r; shod(r->it, n, ident(), 0); worn_ = was; }
+    if (r) { worn_ = r; shod(0, r->it, n, ident(), 0); worn_ = was; }
     else for (i = 0; i < n; i++) if (it[i].wheel) { M4 h = ident(); glUniformMatrix4fv(cur->m, 1, GL_FALSE, h.m); attribs(it[i].vb); mat(it[i].col, it[i].k); solid(it[i].ib, it[i].count, h); }
     glDisable(GL_SCISSOR_TEST); glReadPixels(0, 0, S * 2, S * 2, GL_RGBA, GL_UNSIGNED_BYTE, big);
     for (i = 0; i < 256; i++) light[i] = (unsigned char)(powf(cl(i / 255.f * 1.15f), .72f) * 255 + .5f);

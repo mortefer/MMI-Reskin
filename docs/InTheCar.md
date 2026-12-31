@@ -21,7 +21,10 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
 - **A US C7.5 with K3341 (2026-12-31)**, the first car but the user's: works, "a little laggy sometimes", no other issues; no logs. More in Status.md.
-- 0.39 and 0.40 have not been driven in the user's car.
+- **0.40 (2026-12-31)**: runs in the user's car. Tone, Telephone and Setup MMI showed Audi's old pictures in our places (mended for 0.41, Status.md). By its log: the 3D menu,
+  "My car" and the wheels were read, short stalls of 0.4 to 1 s, no hang in 16 minutes.
+  The same drive to its end (logs of 13:49, the same start of the unit): 45 minutes, no hang, no error, nothing refused or unreadable. Ours stalled 0.45 s at the most, with hardly any
+  processor time of our own in it; the interface once 1.5 s, on the main menu, while our picture went on. 13 pictures a second in the resting menu is as meant (`CALM`). 992 MB free.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
@@ -37,6 +40,14 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 16 minutes, radio open, cockpit map on, smooth edges off: no freeze. Station background 14 pictures/s; slowest picture 309 ms, right
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
+
+## To look at with 0.41
+- Tone, Telephone, Setup MMI, media: our pictures everywhere, right after a start too? **Get the logs once after the first start**: does the java log say
+  `the interface had asked for a picture before us`? Then that was the cause; if not and all is well, it is not proven.
+- Tone, in the main menu and as a screen: no wheels on the driver's side; do they fade without a jump on the way there and back?
+- Navigation: the arrows run and point from the car to the pin?
+- Android Auto: the dash less coarse, the map still big enough? The way in through the window: smooth, through no metal?
+- Any `could not read picture` in the log?
 
 ## To look at with 0.40
 - The hint over "My car" (only with the colour silver and "My car" never opened): there once the car is there? BACK takes it away, and only that? What does

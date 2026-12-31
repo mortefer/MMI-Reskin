@@ -180,6 +180,47 @@ final class Skin {
         inManager.set(manager, p);
         shared.set(null, p);
         Menu.log("inner screens: our pictures, ".concat(String.valueOf(ours.size())));
+        try {
+            int n = remembered(Menu.field(c, "framework").get(t), old, p);
+            int kept = 0;
+            for (java.util.Enumeration k = ours.keys(); k.hasMoreElements();) {
+                if (Pictures.forget((Integer) k.nextElement())) {
+                    kept++;
+                }
+            }
+            if (n > 0 || kept > 0) {
+                Menu.log("inner screens: the interface had asked for a picture before us, ours are in all the same, kept ones ".concat(String.valueOf(kept)));
+            }
+        } catch (Throwable e) {
+            Menu.log("inner screens: who else gives pictures", e);
+        }
+    }
+
+    /**
+     * Who asks for pictures (ResourceManager, one for each display) keeps for good the loader it finds the first time.
+     * Asked before we came, it had Audi's until the next start: our places with Audi's pictures (0.40 in the car,
+     * 2026-12-31, sound and telephone). One that was not asked yet finds ours by itself.
+     */
+    private static int remembered(Object framework, Object old, Object p) throws Exception {
+        Method m = Class.forName("de.audi.atip.base.IFrameworkAccess").getMethod("getHMIService", new Class[0]);
+        Object service = m.invoke(framework, new Object[0]);
+        return remembered((Object[]) Rings.field(service, "terminalManagers").get(service), old, p);
+    }
+
+    private static int remembered(Object[] displays, Object old, Object p) throws Exception {
+        int n = 0;
+        for (int i = 0; displays != null && i < displays.length; i++) {
+            if (displays[i] == null) {
+                continue;
+            }
+            Object asked = Rings.field(displays[i], "resourceManager").get(displays[i]);
+            if (asked != null && Rings.field(asked, "imageLoader").get(asked) == old) {
+                Rings.field(asked, "imageLoader").set(asked, p);
+                n++;
+            }
+            n += remembered((Object[]) Rings.field(displays[i], "subTerminals").get(displays[i]), old, p);
+        }
+        return n;
     }
 
     /** Audi's distances, if they are the known ones. */

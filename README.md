@@ -38,7 +38,7 @@ The installer refuses every other version and changes nothing there.
   model is read from the unit's own 3D file, in the car.
 - **Lists, sound, phone, media, navigation, settings**: a new look, the car behind them.
 - **Audi drive select** with the same car and ring; the body follows the car's height.
-- **My car** (main menu, lower right key): model, colour, reflections, smooth
+- **My car** (main menu, lower right key): model, colour, wheels, reflections, smooth
   edges, knob direction, 3D menu off. Smooth edges change with the next restart, the others at once.
 - The other car pages keep Audi's own live 3D car.
 
@@ -115,9 +115,8 @@ the car it is tried in.
 
 Audi's files are needed for it and are not in here: they come from your own
 copy of the unit's software ([docs/Working.md](docs/Working.md)). `build.sh`
-makes two packages. The one with `C7-test` in its name is the one to give away.
-The other one, `K3663`, holds station logos that belong to others: for your own
-car only, never to be shared.
+makes one package, `MMI-Reskin-<version>-C7-test.zip`: it has the instructions in
+it and starts by itself.
 
     ./build.sh                                  # program and card package, in out/
     tests/all.sh                                # every check below, some five minutes
@@ -137,6 +136,17 @@ car only, never to be shared.
 `tests/` needs the images `mmi-reskin-mesa:1` (tests/Dockerfile) and
 `mib-unit-sim:3` (a stand-in for the unit, not in this repo). The unit's program
 itself cannot run on a computer: how fast it is shows only in the car.
+
+## Station names and logos
+
+Station names and logos are trademarks and property of their respective owners.
+They are shown only to identify the stations. The licence below does not cover
+them. This project is not connected with, or approved by, any station, AUDI AG
+or the Volkswagen Group. The logos are not in this repo, only in the finished
+packages, and are for Europe's FM stations.
+
+If you own a logo and want it removed, [tell us](https://github.com/mortefer/MMI-Reskin/issues)
+and we will take it out.
 
 ## Licence
 

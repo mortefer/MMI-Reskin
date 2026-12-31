@@ -193,8 +193,9 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.36 | the logs are kept in the car as well: `: >` on a read-only folder ends the function in the unit's shell, the stand-in was always writable | not tried |
 | 0.37 | the logs of the last three runs are kept, not only of one (the user's yes) | not tried |
 | 0.38 | backgrounds in one pass, "My car" rests as the menu does, backgrounds prepared while nothing is on, nothing drawn while the display is off; the menu's Car shows the drive mode that is set | not tried |
-| 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | **a US C7.5 with K3341 (2026-12-31, by the owner's words, no logs): works, "a little laggy sometimes", no other faults**; whether smooth edges were on is not known. Wishes: wheels, colours (colours are in "My car") |
-| 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | not tried |
+| 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | **a US C7.5 with K3341 (2026-12-31, by the owner's words, no logs): works, now and then a little slow, no other faults**; whether smooth edges were on is not known. Wishes: wheels, colours (colours are in "My car") |
+| 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | 45 minutes in the owner's car without a hang; **Tone, Telephone and Setup MMI with Audi's old pictures** |
+| 0.41 | Audi's old pictures in our places mended; Tone without the driver's side wheels; the route's arrows point to the pin; Android Auto seen from further back; station logos in the testers' package too, with a notice | not tried |
 
 ## Pictures (outside this repo)
 
@@ -438,7 +439,7 @@ drawn, and moves them. Only places, sizes, fonts, colours and picture numbers ch
 - The list is changed only when it is as expected (first cell on column 5 or 6 at 52); otherwise it stays as in 0.18.
 - Room: the installer asks for 40 MB free. The user's unit had about 331 MB (2026-12-25).
 - Not yet: AM, DAB, presets. The code of a station that is not received yet is unknown: the logo may come a little later.
-- The database and the logos belong to others: never in this repo, never in a public package.
+- The database and the logos belong to others: never in this repo. In no package for others until 0.40; from 0.41 on in both, with `NOTICE` (the owner's decision, 2026-12-31). An owner who wants a logo out: its station into `tools/logos_out.txt`. Europe only: a US car shows our radio icon.
 
 ### To find out in the car with 0.19
 
@@ -486,6 +487,8 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   stand-in can be trusted. Only then does ours mean something.
 - Each app keeps its fonts after the first use (`FontFactory.fontArrays`, 18 of them), as widgets keep their pictures.
   Ours go in before the first screen (`Menu` calls `Skin.put()`); done later, screens already used would stay as they were.
+  Others keep what they once got: `ResourceManager` (one for each display, in `FwHMI.terminalManagers`) the loader, `HWGManager.permanentBitmaps` some pictures. Both are
+  put right at the swap (0.41); until 0.40 an early question for any picture left Audi's pictures in our places until the next start.
 - A method that takes a stream need not read it: the drawing library's own part never gets it. Look at what is passed on.
 - What the unit has never been seen to do (pictures with a table of colours) is not relied on, if a plain way exists.
 - "Never a wrong logo" was tested with every station of the file, not with six: it also showed how many get none and why.
@@ -551,6 +554,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
 - **The aerial** is looked for on the roof (`fin()`): at 1.6 on the saloons, 1.75 on the A7s, 2.3 on the Avants and the Allroad. The
   radio's camera, its waves and the lines to the globe follow it, on the pictures too.
 - **The flight to the screen** (Android Auto): over a point outside a front door's window, on the side the camera is on or goes to.
+  From 0.41 it ends further back (.85 instead of .36): past the dash, then back to its place. Whoever moves that place runs `tests/cars.sh`: it measures the way in all nine cars.
   Not through a rear door: the pillar is in the way. `tests/cars.sh` measures it on all nine.
 - Lengths in the file are 1.5 times life size.
 
@@ -676,6 +680,6 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   letters, and it has no Info area. Not without a font.
 - Of the others only the names and signatures of the Java are known: K3324 (US) as K3341. K2570, K2589: a few small
   differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
-- **Since 0.29 a package for testers** (the user, 2026-12-30): K3663, P3634, K3341, no logos,
+- **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.

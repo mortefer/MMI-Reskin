@@ -11,21 +11,21 @@ Read, in this order (`CLAUDE.local.md`, if it is there, holds what is about the 
 
 Never:
 - Put anything of Audi's in here (3D files, pictures, fonts, jars, texts, decompiled code, tables made from them), nor the
-  station logos. They are in `../Tooling/mmi-reskin/`, on this computer only. The zips hold some: for the user's car only.
+  station logos. They are in `../Tooling/mmi-reskin/`, on this computer only. The zips hold some. The station logos may be in both zips from 0.41 on, always with `NOTICE` (the owner, 2026-12-31).
 - Put names, numbers or messages from the car's screenshots in here, in tests or in pictures: invent some.
 - Cover Audi's live 3D car on the car pages. The one exception is drive select (0.24), by the user's own wish.
 - Let the installer take a train that is not in `card/MmiReskin/unit/trains.txt` (K3663, P3634, K3341: the user's yes, 2026-12-30; after 0.38 in every zip).
-- Give others the zip with the logos: theirs is `out/MMI-Reskin-<version>-C7-test.zip`, never the one named K3663.
 - Leave something out of an approved picture without asking first. Show finished pictures only, no working sheets.
 
 Always:
+- One package for everybody, the owner too: `out/MMI-Reskin-<version>-C7-test.zip` (the owner, 2026-12-31). None named K3663 any more.
 - Picture or film first, build once it is liked.
 - **After a change run only the tests it touches, if any; not `tests/all.sh`, and no build to send.** Changes are collected. When the
   user says the iteration is done: build, then `tests/all.sh` once (the user, 2026-12-31: waiting 15 minutes per change wastes time).
 - Then `tests/all.sh` with `failures 0` before that build is committed or sent. A failure is explained before it is run away.
   If the test itself was at fault and the zip is unchanged, repeat only that part (the user's yes, 2026-12-30); a changed build: all of it.
 - Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
-- Push this repo after each version that passed; look first that it is still private.
+- Push this repo after each version that passed. It is public since 2026-12-31: read what goes up first (no names, places, quotes from chats).
 - A new or changed test runs by itself first, before it is part of a full run.
 - After a change: a line in `docs/Status.md`, "Changed since".
 - Say plainly what has not been tried in the car.

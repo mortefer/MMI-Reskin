@@ -181,7 +181,7 @@ menu)
     ;;
 others)
     CARD=/t/others; autorun() { ls /fs/sda0 | grep -i autorun; }
-    ok "no logos in it" 0 "`find $CARD | grep -c logos`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
+    ok "the logos never without the notice" "1 1 1 1" "`find $CARD | grep -c logos.bin` `grep -c 'trademarks and property' $CARD/MmiReskin/notice.txt` `grep -c 'trademarks and property' $CARD/READ-ME-FIRST.txt` `grep -c 'trademarks of their owners' $CARD/MmiReskin/GEM/mmi-reskin.esd`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
     for t in "K3663 ER" "P3634 ER" "K3341 US"; do
         train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
         : > $K/UNINSTALL; ok "$t: off again" MMIRESKIN_REMOVED "`upd`"; same "$t"; done

@@ -107,13 +107,18 @@ public final class InnerCheck {
         for (int k = 0; k < 3; k++) { rings(); ScreenWidget s = fed(k == 0 ? sound(2) : k == 1 ? phone(4) : library()); SkinCheck.screen(s, "knob-ours", out); String n = new String[] { "sound", "telephone", "media" }[k];
             int r = turned(s, 0, 0, false), l = turned(s, 1, 0, false); java.nio.file.Files.writeString(c, "MMIRESKIN_TURN=1\n"); int r1 = turned(s, 0, 0, false), l1 = turned(s, 1, 0, false); more = 0; int held = turned(s, 0, 0, true), up = more, open = turned(s, 0, 1, false); java.nio.file.Files.delete(c); int back = turned(s, 0, 0, false);
             SkinCheck.check("knob, " + n + ": with the hand, right brings the left one, reversed the right one; a held button and an open box as Audi has it (" + r + " " + l + " " + r1 + " " + l1 + " " + held + "/" + up + " " + open + " " + back + ")", r == -1 && l == 1 && r1 == 1 && l1 == -1 && (k == 0 ? held == 0 && up == 1 : held == -1) && open == 0 && back == -1); } rings(); }
+    /** 0.40 in the car: our places with Audi's old buttons, for the interface had asked for a picture before us (as all("stock") has here). */
+    static void buttons(String folder) throws Exception {
+        for (int k = 0; k < 3; k++) { rings(); HMITerminalImpl.imageLoader.clearImageCache(); fi.hybrid.hwg.Graphics.read.clear(); SkinCheck.screen(fed(k == 0 ? sound(2) : k == 1 ? phone(4) : library()), "buttons-ours", out); int ours = 0, old = 0;
+            for (String p : fi.hybrid.hwg.Graphics.read) { String n = new File(p).getName(); if (p.startsWith(folder)) ours++; else if (new File(folder, n).exists()) { old++; System.out.println("      Audi's: " + p); } }
+            SkinCheck.check(new String[] { "sound", "telephone", "media library" }[k] + ": every picture we have is ours, " + ours, ours > 5 && old == 0); } rings(); }
     public static void main(String[] a) throws Exception {
         SkinCheck.images = a[0]; System.setProperty("ImageRoot", a[0]); System.setProperty("mmireskin.dir", a[2]); System.setProperty("mmireskin.tmp", a[3] + "/log2"); out = a[3]; real = a.length > 4 ? a[4] : null; new File(out).mkdirs(); SkinCheck.unit(a[1]); f(de.audi.atip.hmi.event.TimerSyncer.class, "eventSink").set(null, SkinCheck.stand(de.audi.atip.hmi.event.EventDispatcher.class, (p, m, v) -> SkinCheck.nothing(m)));
         all("stock");
         fi.hybrid.hwg.Graphics.folder(a[2]); Method put = Class.forName("local.mmireskin.Skin").getDeclaredMethod("put"); put.setAccessible(true); put.invoke(null);
         for (String k : new String[] { "Tone", "Phone", "Media", "Messaging", "AddressBook" }) Arrays.fill((Object[]) f(Class.forName("de.audi.tghu." + k.toLowerCase() + ".hmi.mibhigh3d.FontFactory"), "fontArrays").get(null), null);
         if (System.getProperty("scenes") != null) SkinCheck.f(Class.forName("local.mmireskin.Menu"), "car").setBoolean(null, true);
-        int stock = SkinCheck.lacks; all("ours"); sides(a[2] + ".conf"); SkinCheck.check("no picture is thrown out while a screen shows it (" + (SkinCheck.lacks - stock) + ", with Audi's look " + stock + ")", SkinCheck.lacks == stock); String log = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[3] + "/log2.java.log")), "UTF-8");
+        int stock = SkinCheck.lacks; all("ours"); buttons(a[2]); sides(a[2] + ".conf"); SkinCheck.check("no picture is thrown out while a screen shows it (" + (SkinCheck.lacks - stock) + ", with Audi's look " + stock + ")", SkinCheck.lacks == stock); String log = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(a[3] + "/log2.java.log")), "UTF-8");
         if (log.contains("as Audi has it") || log.contains("Exception") || !log.contains("our places")) { System.out.println("FAIL the log: " + log); SkinCheck.bad++; }
         System.out.println(SkinCheck.bad == 0 ? "ALL OK" : SkinCheck.bad + " FAILED"); System.exit(SkinCheck.bad == 0 ? 0 : 1); }
 }

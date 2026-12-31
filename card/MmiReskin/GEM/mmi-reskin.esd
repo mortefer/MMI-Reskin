@@ -13,6 +13,11 @@ keyValue
 
 keyValue
     value   String sys 0x00000000 0
+    label   "Station logos: trademarks of their owners"
+    poll    0
+
+keyValue
+    value   String sys 0x00000000 0
     label   "3D speed test. Park the car first."
     poll    0
 

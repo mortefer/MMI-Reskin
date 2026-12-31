@@ -45,8 +45,8 @@ INSTALL
 
 YOUR CAR: MODEL, COLOUR AND WHEELS
   Main menu, press the lower right key: "My car". There you choose the model,
-  the colour, the wheels, reflections and more. The car changes while you turn the knob;
-  press to keep it.
+  the colour, the wheels, reflections and more. The car changes while you turn
+  the knob; press to keep it.
 
 WHAT TO LOOK AT
   - Is the 3D menu there after a start, and is it the right car model?
@@ -70,8 +70,15 @@ REMOVE IT
     then removes everything by itself.
   Both leave the unit as it was before.
 
+STATION NAMES AND LOGOS
+  They are trademarks and property of their respective owners, shown only to
+  identify the stations. Our licence does not cover them. This project is not
+  connected with, or approved by, any station, AUDI AG or the Volkswagen Group.
+  If you own a logo and want it removed, tell us and we will take it out:
+  https://github.com/mortefer/MMI-Reskin/issues
+  The logos are for Europe's FM stations; others get a radio icon.
+
 LICENCE
   PolyForm Noncommercial 1.0.0, see MmiReskin/license.txt: use it and pass it on
   for free, never sell it or its installation. No warranty.
-  Source: https://github.com/mortefer/MMI-Reskin (not open yet; ask for it
-  where you got this zip).
+  Source: https://github.com/mortefer/MMI-Reskin

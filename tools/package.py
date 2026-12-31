@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Makes the card packages from card/ and out/unit/: out/sdcard/ and a zip for the user's own car, and
-out/sdcard-others/ and a zip for other cars: without the station logos, which belong to others.
-Both are for the trains in card/MmiReskin/unit/trains.txt.
+"""Makes the card package from card/ and out/unit/: one zip for everybody, the owner too (the owner, 2026-12-31).
+out/sdcard/ is the bare card, for the tests only; out/sdcard-others/ is what the zip holds: the same with the
+instructions and Swdlautorun.txt. The station logos in it belong to others: NOTICE goes with them.
+For the trains in card/MmiReskin/unit/trains.txt.
 
 metainfo2.txt: the MIB2 Toolbox's signed header (MIT, thirdparty/), then a
 second [common] section that names the final script, as in the "Add SSH key"
-package. Only the testers' package has Swdlautorun.txt: the update starts by
-itself, and setup.sh renames it first of all.
+package. Swdlautorun.txt: the update starts by itself, and setup.sh renames it first of all.
 """
 import hashlib, pathlib, shutil, sys, zipfile
 R = pathlib.Path(__file__).resolve().parent.parent
@@ -20,7 +20,7 @@ shutil.copy(R / "out/MmiReskin.jar", PKG / "unit/MmiReskin.jar")
 look = sorted((R / "out/skin").iterdir())
 if len(look) != 828: sys.exit(f"out/skin: 824 pictures, 2 fonts, the logos and the rows' icons expected, {len(look)} files found")
 for p in look: shutil.copy(p, PKG / "unit" / p.name)
-shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt"); shutil.copy(R / "LICENSE", PKG / "license.txt")
+shutil.copy(R / "thirdparty/roboto/LICENSE", PKG / "font-license.txt"); shutil.copy(R / "LICENSE", PKG / "license.txt"); shutil.copy(R / "NOTICE", PKG / "notice.txt")
 for p in CARD.rglob("*"):
     if p.suffix in (".sh", ".esd", ".txt"):
         d = p.read_bytes()
@@ -81,13 +81,10 @@ def pack(card, name):
         for p in sorted(card.rglob("*")):
             if p.is_file(): z.write(p, p.relative_to(card))
     print(out, out.stat().st_size)
-pack(CARD, f"MMI-Reskin-3D-test-{ver}-K3663.zip")
 
 OTHERS = R / "out/sdcard-others"; U = OTHERS / "MmiReskin/unit"
 shutil.rmtree(OTHERS, ignore_errors=True); shutil.copytree(CARD, OTHERS)
-(U / "logos.bin").unlink(); (U / "files.lst").unlink()
 trains = (U / "trains.txt").read_text()
-(U / "files.lst").write_text("".join(f"{p.name} {p.stat().st_size}\n" for p in sorted(U.iterdir())))
 text = (R / "tools/others/READ-ME-FIRST.txt").read_text().replace("@VERSION@", ver).replace("@TRAINS@\n", "".join(f"    {t}\n" for t in trains.split()))
 (OTHERS / "READ-ME-FIRST.txt").write_bytes(text.replace("\n", "\r\n").encode("ascii"))
 (OTHERS / "Swdlautorun.txt").write_bytes(b"")

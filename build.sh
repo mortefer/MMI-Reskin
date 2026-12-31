@@ -16,7 +16,7 @@ P=../Tooling/mmi-reskin
 F=$P/firmware
 $PY -W ignore tools/skin.py out/skin "$P/fonts" > /dev/null
 $PY -W ignore tools/skin_inner.py out/skin "$P/fonts" "$F/hmi/lsd/images" > /dev/null
-# The station logos, from the user's own copy of another unit's update: for the user's car only.
+# The station logos, from the owner's own copy of another unit's update; NOTICE goes with them.
 $PY tools/logos.py "${STATIONS:-../Trains/P4526/RadioStationDB/data/0/default/stl.1vw}" out/skin/logos.bin > /dev/null
 $PY -W ignore tools/rows.py out/skin "$P/fonts" "$F/hmi/lsd/jars/lang_data.zip" > /dev/null
 $PY tools/skin_font.py "$P/fonts/roboto" out/skin

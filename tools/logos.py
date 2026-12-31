@@ -3,14 +3,14 @@
 
   tools/logos.py <stl.1vw> <out/skin/logos.bin> [sheet.png]      (needs numpy, Pillow)
 
-The database and the logos belong to others: the file is for the user's own car,
-never for this repo or a public package.
+The database and the logos belong to others: never in this repo. From 0.41 on the file is in both packages, with NOTICE
+(the owner, 2026-12-31). Who wants a logo out: tools/logos_out.txt.
 
 All numbers big-endian. "MRL1", stations, logos; per station 16 bytes: code (0 = not known), frequency
 in 100 kHz, the first digit of its country's codes, an empty byte, the name (8 letters and digits), the logo's number. Then per logo where its small and its large picture begin, and one end. A picture: its size,
 how many colours, the colours (RGBA), and one byte per dot, packed (zlib).
 """
-import collections, io, multiprocessing, sqlite3, struct, sys, zlib
+import collections, io, multiprocessing, pathlib, sqlite3, struct, sys, zlib
 import numpy as np
 from PIL import Image, ImageDraw
 SMALL, LARGE = 42, 112
@@ -55,7 +55,10 @@ if __name__ == "__main__":
     home = collections.defaultdict(collections.Counter)
     for c, pi, *_ in st:
         if pi > 0xfff and pi != 0xffff: home[c][pi >> 12] += 1
-    need = sorted({r[4] for r in st}); pics = dict(db.execute("select logoId, stationLogo from StationLogos")); need = [n for n in need if pics.get(n)]
+    pics = dict(db.execute("select logoId, stationLogo from StationLogos"))
+    out = {plain(l) for l in (pathlib.Path(__file__).parent / "logos_out.txt").read_text().splitlines() if not l.startswith("#")} - {""}
+    gone = {pics.get(r[4]) for r in st if plain(r[3]) in out}      # the picture, so under every number it has
+    need = [n for n in sorted({r[4] for r in st}) if pics.get(n) and pics[n] not in gone]
     with multiprocessing.Pool() as pool: made = dict((n, t) for n, t in zip(need, pool.map(tile, [pics[n] for n in need], 32)) if t)
     # The same picture under two numbers is one.
     first, number, blobs = {}, {}, []

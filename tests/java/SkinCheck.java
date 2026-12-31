@@ -1,5 +1,6 @@
 import de.audi.atip.hmi.HMIService;
 import de.audi.atip.hmi.event.*;
+import de.audi.atip.hmi.view.IImageLoader;
 import de.audi.atip.hmi.view.Screen;
 import de.audi.atip.log.*;
 import de.audi.tghu.hmi.view.*;
@@ -28,13 +29,23 @@ public final class SkinCheck {
     static Object nothing(Method m) { Class<?> r = m.getReturnType(); return r == boolean.class ? (Object) false : r == int.class ? (Object) 0 : r == long.class ? (Object) 0L : r == float.class ? (Object) 0f : null; }
     static String path(int n) { return "HMI" + (n < 18000 ? "System" : n < 28000 ? "Tuner" : n < 38000 ? "Media" : n < 60000 ? "Phone" : n < 78000 ? "Car" : n < 100000 ? "AddressBook" : n < 118000 ? "Tone" : n < 188000 ? "Settings" : n < 228000 ? "Bluetooth" : "Messaging") + "MIBHigh3D/" + n + ".png"; }
 
+    /** Who gives the interface its pictures: Audi's own ResourceManager, which keeps for good the loader it finds when the first picture is asked for. */
+    static Object resources; static de.audi.tghu.fwhmi.FwHMI service;
+    static IImageLoader asked() throws Exception { Method m = resources.getClass().getDeclaredMethod("getImageLoader"); m.setAccessible(true); return (IImageLoader) m.invoke(resources); }
+    static void resources() throws Exception {
+        Class<?> r = Class.forName("de.audi.tghu.fwhmi.ResourceManager"), c = Class.forName("de.audi.tghu.fwhmi.TerminalContext"); resources = blank(r); Object own = blank(c), none = blank(c);
+        f(r, "framework").set(resources, stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> m.getName().equals("getHMITerminalRegistry") ? stand(m.getReturnType(), (q, k, w) -> k.getName().equals("getTerminal") ? terminal : nothing(k)) : nothing(m)));
+        f(c, "resourceManager").set(own, resources); Object all = Array.newInstance(c, 3); Array.set(all, 0, own); Array.set(all, 1, none); service = blank(de.audi.tghu.fwhmi.FwHMI.class); f(service.getClass(), "terminalManagers").set(service, all);
+        f(HMITerminalImpl.class, "framework").set(terminal, stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> { if (m.getName().equals("getHMIService")) return service; try { return m.invoke(AbstractWidget.framework, v); } catch (InvocationTargetException e) { throw e.getCause(); } }));
+    }
+
     static void unit(String fonts) throws Exception {
         LogChannel no = blank(NullLogChannel.class); EventDispatcher ed = stand(EventDispatcher.class, (p, m, v) -> nothing(m));
         AbstractWidget.framework = stand(de.audi.atip.base.IFrameworkAccess.class, (p, m, v) -> { switch (m.getName()) { case "getDispatcherManager": return stand(m.getReturnType(), (q, k, w) -> k.getName().startsWith("create") ? clock(w) : nothing(k)); case "getLogChannel": return no; case "getHMIService": return AbstractWidget.hmiService; case "getLanguageMgr": return stand(m.getReturnType(), (q, k, w) -> k.getName().matches("is(Ltr|LTR|LeftToRight).*") ? (Object) true : k.getName().equals("getTextDirection") ? (Object) 0 : nothing(k)); case "getBundleCxt": return bundle(); case "getMonotonicTimeSource": return stand(m.getReturnType(), (q, k, w) -> k.getReturnType() == long.class ? (Object) (System.nanoTime() / 1000000) : nothing(k)); default: return nothing(m); } });
         de.audi.atip.hmi.view.IDisplayManager windows = stand(de.audi.atip.hmi.view.IDisplayManager.class, (p, m, v) -> { if (m.getName().equals("switchContext")) windows_ = (Integer) v[0]; return nothing(m); });
         AbstractWidget.hmiService = stand(HMIService.class, (p, m, v) -> { switch (m.getName()) { case "getDisplayManager": return windows; case "getEventDispatcher": return ed; case "getHMITerminal": return terminal; case "getModel": return MODELS.containsKey(v[0]) ? MODELS.get(v[0]) : stations;
-            case "getImage": { Object got = ((ImageLoader) HMITerminalImpl.imageLoader).getHybridImageFromCache((Integer) v[0], (Integer) v[3], 0); if (got != null) return got; return HMITerminalImpl.imageLoader.loadHybridImage((Integer) v[0], path((Integer) v[0]), false, true, (Integer) v[2], (Integer) v[3], 0); }
-            case "getUncachedImage": return HMITerminalImpl.imageLoader.loadHybridImage((Integer) v[0], path((Integer) v[0]), false, false, (Integer) v[2], (Integer) v[3], 0); default: return nothing(m); } });
+            case "getImage": { Object got = asked().getHybridImageFromCache((Integer) v[0], (Integer) v[3], 0); if (got != null) return got; return asked().loadHybridImage((Integer) v[0], path((Integer) v[0]), false, true, (Integer) v[2], (Integer) v[3], 0); }
+            case "getUncachedImage": return asked().loadHybridImage((Integer) v[0], path((Integer) v[0]), false, false, (Integer) v[2], (Integer) v[3], 0); default: return nothing(m); } });
         for (Field x : AbstractWidget.class.getDeclaredFields()) if (x.getType() == LogChannel.class && Modifier.isStatic(x.getModifiers())) { x.setAccessible(true); x.set(null, no); }
         for (Class<?> c : new Class<?>[] { HWGManager.class, FontLoader.class, CursorBarWidgetD4.class, BorderWidgetD4.class, StatusBarWidgetD4.class }) for (Field x : c.getDeclaredFields()) if (x.getType() == LogChannel.class && Modifier.isStatic(x.getModifiers())) { x.setAccessible(true); if (x.get(null) == null) x.set(null, no); }
         f(de.audi.atip.timer.TimerDispatcher.class, "framework").set(null, AbstractWidget.framework);
@@ -44,10 +55,12 @@ public final class SkinCheck {
         f(t, "layout").set(terminal, new LayoutMIBHigh3D()); f(t, "hwgManager").set(terminal, manager); f(t, "framework").set(terminal, AbstractWidget.framework); f(t, "bundleContext").set(terminal, bundle());
         f(t, "widgetPersistence").set(terminal, new WidgetPersistenceManager()); f(t, "redrawContext").set(terminal, new RedrawContext()); f(t, "widgetRegistry").set(terminal, new WidgetRegistry()); Constructor<?> ac = AnimationControllerMIBHigh3D.class.getDeclaredConstructors()[0]; ac.setAccessible(true); AnimationController an = (AnimationController) ac.newInstance(); for (Field x : AnimationController.class.getDeclaredFields()) if (x.getType() == List[].class) { x.setAccessible(true); List[] v = (List[]) x.get(an); if (v != null) for (int i = 0; i < v.length; i++) if (v[i] == null) v[i] = new ArrayList<>(); } f(t, "animationController").set(terminal, an); f(AnimationController.class, "widgetRegistry").set(an, terminal.getWidgetRegistry()); f(t, "imageCacheSizeStandard").setInt(terminal, Integer.getInteger("room", 4000000)); f(t, "imageCacheSizePOI").setInt(terminal, 3500000); f(t, "imageCacheSizeRessourceIcons").setInt(terminal, 500000);       /* the unit's own */
         f(HWGManager.class, "graphicsHWG").set(null, new Graphics()); f(HWGManager.class, "terminal").set(manager, terminal); f(HWGManager.class, "layout").set(manager, terminal.getLayout());
-        ImageLoader l = new ImageLoaderMIBHigh(Integer.getInteger("room", 4000000), 3500000, 500000, terminal, ed, bundle()); f(HWGManager.class, "imageLoader").set(manager, l); HMITerminalImpl.imageLoader = l;
+        ImageLoader l = new ImageLoaderMIBHigh(Integer.getInteger("room", 4000000), 3500000, 500000, terminal, ed, bundle()); f(HWGManager.class, "imageLoader").set(manager, l); HMITerminalImpl.imageLoader = l; resources();
         Constructor<FontLoader> k = FontLoader.class.getDeclaredConstructor(HMITerminalImpl.class); k.setAccessible(true); HMITerminalImpl.fontLoader = k.newInstance(terminal); Constructor<?> su = StringUtility.class.getDeclaredConstructors()[0]; su.setAccessible(true); f(t, "stringUtility").set(terminal, su.newInstance(terminal)); Constructor<?> cf = CellFactoryMIBHigh.class.getDeclaredConstructors()[0]; cf.setAccessible(true); f(t, "cellFactory").set(terminal, cf.newInstance(terminal));
     }
     static org.osgi.framework.BundleContext bundle() { return stand(org.osgi.framework.BundleContext.class, (p, m, v) -> m.getName().equals("createFilter") ? stand(m.getReturnType(), (q, k, w) -> nothing(k)) : nothing(m)); }
+
+    static void drop(int n) throws Exception { Map<?, ?> m = (Map<?, ?>) f(HWGManager.class, "permanentBitmaps").get(null); if (m != null) m.remove(n); }
 
     static Composite root; static InitializationContext context;
     static void empty() throws Exception {
@@ -130,16 +143,24 @@ public final class SkinCheck {
         Class<?> k = Class.forName("local.mmireskin.Skin"); Method put = k.getDeclaredMethod("put"), fonts = k.getDeclaredMethod("fonts", Object.class); put.setAccessible(true); fonts.setAccessible(true);
         Object old = HMITerminalImpl.imageLoader; File no = new File(a[2], "NOLOOK"); no.createNewFile(); put.invoke(null); no.delete();
         check("turned off: nothing is exchanged", HMITerminalImpl.imageLoader == old && terminal.getRedrawContext().getClass() == RedrawContext.class);
+        drop(8102); check("  before us it has Audi's, and keeps it", manager.getBitmap(8102, 0, true, 0).from.startsWith(images));
         String font = FontLoader.STANDARD_FONT_PLAIN; put.invoke(null); check("our font is not found: Audi's stays, the rest is ours", FontLoader.STANDARD_FONT_PLAIN.equals(font) && HMITerminalImpl.imageLoader != old);
         Graphics.folder(a[2]); fonts.invoke(null, terminal); Graphics.read.clear();
         check("our font", FontLoader.STANDARD_FONT_PLAIN.equals("MMI Reskin") && FontLoader.STANDARD_FONT_BOLD.equals("MMI Reskin Bold"));
         check("our loader and colours are in", HMITerminalImpl.imageLoader.getClass().getName().equals("local.mmireskin.Pictures") && terminal.getRedrawContext().getClass().getName().equals("local.mmireskin.Colours") && f(HWGManager.class, "imageLoader").get(manager) == HMITerminalImpl.imageLoader);
+        check("what it had kept for good is ours as well", manager.getBitmap(8102, 0, true, 0).from.startsWith(a[2]));
+        check("the interface had asked before us: it has our loader all the same", asked() == HMITerminalImpl.imageLoader); f(resources.getClass(), "imageLoader").set(resources, null); check("it had not asked yet: it finds ours", asked() == HMITerminalImpl.imageLoader);
         radio(); BufferedImage q = picture("radio-ours", out); setup(); picture("setup-ours", out);
         check("every picture of it is ours", Graphics.read.stream().allMatch(p -> p.startsWith(a[2]) || p.endsWith("/default.png"))); if (bad > 0) Graphics.read.stream().filter(p -> !p.startsWith(a[2])).distinct().forEach(System.out::println);
         check("the row is where Audi's is", (q.getRGB(400, 223) >> 16 & 255) > 190 && (q.getRGB(400, 269) >> 16 & 255) > 190 && (q.getRGB(400, 246) >> 16 & 255) > 25 && (q.getRGB(400, 205) >> 16 & 255) < 3 && (q.getRGB(400, 287) >> 16 & 255) < 3);
         for (int al : new int[] { 9, 10, 12, 13 }) { empty(); window(al, 150); bar(2, 1, 5, WHITE, false); picture("window" + al + "-ours", out); }
         empty(); bar(1, 1, 5, RED, true); picture("car-ours", out); empty(); bar(1, 2.6f, 5, GREEN); picture("tall-ours", out);
-        Graphics.fail = 8089; radio(); Bitmap b = manager.getBitmap(8089, 0, true, 0); check("a damaged picture: Audi's instead", b.from.startsWith(images)); Graphics.fail = -1; ((Map<Object, Object>) f(k, "ours").get(null)).put(8089, a[2] + "/8089.png");
+        Bitmap b = null; for (boolean kept : new boolean[] { true, false }) { drop(8089); HMITerminalImpl.imageLoader.clearImageCache(); Graphics.fail = 8089; b = manager.getBitmap(8089, 0, kept, 0); check("a damaged picture" + (kept ? ", of those kept for good" : "") + ": Audi's instead", b.from.startsWith(images));
+        Graphics.fail = -1; check("  and a moment later still, not read anew each time", manager.getBitmap(8089, 0, kept, 0) == b); Field wait = f(Class.forName("local.mmireskin.Pictures"), "wait"); wait.setLong(null, 0); manager.getBitmap(8102, 0, false, 0);     /* as every screen asks for others too */
+        b = manager.getBitmap(8089, 0, kept, 0); check("  then ours is tried again, and stays", b.from.startsWith(a[2]) && manager.getBitmap(8089, 0, kept, 0) == b); wait.setLong(null, 10000); }
+        Field wait = f(Class.forName("local.mmireskin.Pictures"), "wait"); wait.setLong(null, 0);
+        Graphics.fail = 8092; drop(8092); HMITerminalImpl.imageLoader.clearImageCache(); Graphics.read.clear(); for (int i = 0; i < 9; i++) b = manager.getBitmap(8092, 0, false, 0);
+        check("  one that never can be read: three tries, then Audi's for good", b.from.startsWith(images) && Graphics.read.stream().filter(p -> p.equals(a[2] + "/8092.png")).count() == 3); Graphics.fail = -1; wait.setLong(null, 10000); ((Map<?, ?>) f(HMITerminalImpl.imageLoader.getClass(), "failed").get(HMITerminalImpl.imageLoader)).clear(); HMITerminalImpl.imageLoader.clearImageCache();
         logos(out); station(out);
         System.out.println(bad == 0 ? "ALL OK" : bad + " FAILED"); System.exit(bad == 0 ? 0 : 1);
     }

@@ -4,11 +4,13 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.40** (2026-12-31), all 13 parts of the check passed, its Java checked against P3634 and K3341 too; sent to the owner. Neither 0.39 nor 0.40 has
-  been driven in their car yet: the last word from there is 0.35 (16 minutes, no freeze) and "last 3 runs ok" on the evening of 2026-12-30.
-- **A second car: a US C7.5 with K3341**, a friend of the owner, 2026-12-31: "I got working it's super cool, a little laggy
-  sometimes ... no other issues there I just wish I could change the wheels and colors". By their words only: no logs, which
-  version was not said (0.39 was announced), and whether smooth edges were on is not known. The owner has asked them to turn those off.
+- **Last build: 0.41** (2026-12-31), pre-release v0.41. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
+  Nothing of it has been tried in a car.
+- **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
+  (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **In the owner's car: 0.40**, one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41.
+- **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
+  version was not said (0.39 was announced), whether smooth edges were on is not known. Its owner's wishes: wheels and colours.
 - **New in 0.40**:
   - Smooth edges are off unless chosen (`src/menu.c`, `Page.java`, `common.sh`). Who has a settings file keeps what it says:
     installing writes all seven lines, so everybody who has had 0.39 or older in the car keeps them **on** until they turn them off.
@@ -29,8 +31,25 @@ Read this first in a new session; keep it current. Details are in the other thre
     them. 2.74 instead of 3.34 times the screen on average over 15 scenes (counted on the computer), not one dot different. Not with smooth edges on: there
     the order stays. What it brings in pictures per second only the car can say.
     Related checks for both: menu, live, threads (with a part for the wheels), same, station, draw, cars, shaders, the unit's compiler, libs; settings, install, menu, others of the package.
-- **Changed since 0.40, in no build yet**: nothing.
-- The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 to 0.40 were not released.
+- **New in 0.41** (nothing of it tried in the car yet):
+  - **Tone, in the main menu and as a screen: the two wheels of the driver's side are not drawn** (the owner, 2026-12-31); through the bonnet one saw the front one. They fade
+    on the way there (`far_` in `src/scene.c`). Also with other wheels chosen. Related checks passed: same, station, cars, threads, live, draw, shaders, the unit's compiler.
+  - Android Auto: the camera inside the car stands further back (.85 instead of .36 in the file's lengths, a third of a metre in life; the owner chose B of three pictures, 2026-12-31), so that the dash's coarse pictures are
+    drawn smaller. In the main menu and behind the lists. The way in through the window is a new curve: with the old one the camera came within .03 of the interior; now .20, as before,
+    in all nine cars. Related checks passed: cars, same, station, live, the unit's compiler.
+  - Navigation: the tips of the route's arrows point to the pin (the owner, 2026-12-31). They ran there already, but pointed back at the car; one sign in `FS_ROUTE`. In the main menu
+    and behind the lists. Related checks passed: same, station, shaders, the unit's compiler.
+  - **Audi's old pictures in our places: mended** (0.40 in the owner's car, 2026-12-31: Tone, Telephone, Setup MMI; photo and logs; their yes to the fix). No picture had failed
+    to load, by the log. Audi's `ResourceManager` keeps for good the loader it finds when the first picture is asked for; asked before `Skin.pictures()` swapped it, every
+    picture was Audi's until the next start. Ours is now put in there too (`Skin.remembered`), and what was kept beside the memory is forgotten (`Pictures.forget`). The log then says
+    `the interface had asked for a picture before us`: **to be looked for in the first logs of 0.41**, for that it came first in the car is concluded, not seen.
+  - A picture of ours that cannot be read is tried again after 10 s, three times in all, instead of being Audi's until the next start; `could not read picture N, try 1` in the log.
+    Checked: the tests ask through Audi's own ResourceManager now, and 0.40's code fails them (Tone, Telephone, media library: none of ours). Passed: skin, menu, train for P3634 and K3341.
+  - **The station logos go into the testers' zip too** (3 to about 21 MB), with a notice: `NOTICE` (in the zips `MmiReskin/notice.txt`), README, READ-ME-FIRST, a line in the green
+    menu page. The owner's decision, 2026-12-31. The notice's address is the repo's issues page: only good while the repo is public.
+    An owner who wants a logo out: `tools/logos_out.txt`. Checked in a copy: install, menu, others of the package; the logo file is the same as in 0.40 while that list is empty.
+    The one check that wanted no logos in that zip now wants them together with the notice.
+- The repo is public since 2026-12-31. Releases before 0.41: v0.37 and v0.32 (pre-releases). 0.38 to 0.40 were not released.
 
 ## The open worry: the hang
 
@@ -61,28 +80,16 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 ## Offered, waiting for an answer
 
 - Deleting the pre-release v0.32 (it has the pop-up fault).
-- A GitHub release of 0.40 (pre-release, the C7-test zip): asked the owner on 2026-12-31.
 
 ## Parked: only when the owner says so
 
 - A closer camera in the menu's Telephone scene (35 % fewer triangles).
 - Other platforms, RS3 / A3 8V (P5089) first: see "Other Audis" below.
-- Station logos for everybody. Checked 2026-12-30: public catalogues give a right, usable logo for about one station in five, and
-  the unit maker's set is not ours to ship; a line that the logos belong to the stations does not change that (asked 2026-12-31). Own coloured tiles with the
-  name were offered again, a picture first; or everybody makes the file with `tools/logos.py` from their own copy of the update.
 - Not covered, nobody asked: we go on drawing behind the reversing camera (how to know that it is on, is not known).
 - More ideas: Design.md, "Ideas not built".
 
 Turned down: still pictures or a pre-rendered car behind the lists ("we are advertising that this is our feature"), our settings on
 another project's page.
-
-## Before the repo goes public (the owner decides the day: "when we test everything")
-
-1. GitHub still serves the commits from before the clean-up of 2026-12-30 by their id: delete the repo and create it again under the
-   same name, push, upload the release again. Only with the owner's yes. Never push the old history (a bundle of it lies outside).
-2. "Source: ... (not open yet ...)" in `tools/others/READ-ME-FIRST.txt`.
-3. Read the docs once more for names, places, quotes from chats. `CLAUDE.local.md` is not in the repo and stays out.
-4. Remind the owner of the YouTube text with the link.
 
 ## Other Audis (study of 2026-12-30, nothing built, nothing run on a unit)
 

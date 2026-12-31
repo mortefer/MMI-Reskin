@@ -1,0 +1,2 @@
+# Stations whose logo is left out because its owner asked for it. One name a line, as the radio shows it (its first 8 letters
+# and digits count). Every station with that name or with the same picture then gets our radio icon. Read by tools/logos.py.

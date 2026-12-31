@@ -47,13 +47,13 @@ They run well side by side. A default is in three places: `settings_read()` in `
 ## When the iteration is done: the build
 
     ./java/build.sh                                 # refuses what the unit's old Java cannot do
-    PYTHON=<venv>/bin/python3 ./build.sh            # program, pictures, out/MMI-Reskin-3D-test-<version>-K3663.zip
+    PYTHON=<venv>/bin/python3 ./build.sh            # program, pictures, out/MMI-Reskin-<version>-C7-test.zip
     tests/all.sh                                    # 13 parts, 12 to 13 minutes, in the background; logs of failed ones in out/failed/
     python3 ../clusterMapPrj/tools/unit_shell_lint.py card      # no output: fine
 
 1. Version in `card/MmiReskin/unit/version.txt`; a row in Design.md's table of versions, InTheCar.md and Status.md.
 2. Build, then all checks **on that build**; change no file while they run. `out/failed/` may hold old logs. Nothing in `src`, `java/src` or `card` may be newer than the zip.
-3. Commit, look that the repo is private, push. Copy the zip to `../Tooling/test-builds/mmi-reskin/`.
+3. Commit, read what goes up (the repo is public), push. Copy the zip to `../Tooling/test-builds/mmi-reskin/`.
 4. Send film or pictures and the zip; say what is untried. Card mounted: copy it there too, after a look at whose `metainfo2.txt`
    is active (another package's is kept under another name). Never eject, never delete on it.
 
