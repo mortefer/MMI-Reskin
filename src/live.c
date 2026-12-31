@@ -31,10 +31,22 @@
 #define REST 2.5                    /* seconds after the knob moved: then calmer, CALM s from one picture of the menu to the next */
 #define CALM (1 / 15.)
 #define HANG 10                     /* seconds without a turn of the loop */
+#define SLOW .35                    /* so long for one turn of it: a stall one sees */
+#ifndef APART
+#define APART 30                    /* seconds from one word about stalls to the next */
+#endif
 static volatile sig_atomic_t stopping; static volatile unsigned turns;
 static void onsig(int s) { (void)s; stopping = 1; }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static void *guard(void *a) { unsigned last = turns; int still = 0; (void)a; for (;;) { sleep(1); still = turns == last ? still + 1 : 0; last = turns; if (still >= HANG) { fprintf(stderr, "HUNG: ended by the guard\n"); fflush(NULL); _exit(9); } } return NULL; }
+/* Stalls, for the log: the first at once, then all since the last word in one line. Our processor time tells work of our own from waiting for
+ * the chip or for others. end: the last chance to say it. */
+static double used(void) { struct timespec t; return clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t) ? 0 : t.tv_sec + t.tv_nsec / 1e9; }
+static void stalls(double t, double took, double cpu, const Menu *m, int car, int end) {
+    static int n; static double worst, its, told = -1e9; static char on[40];
+    if (took >= SLOW) { n++; if (took > worst) { worst = took; its = cpu; if (m->behind) snprintf(on, sizeof on, "a list, %d", m->behind); else strcpy(on, m->page ? "our page" : m->shown ? "the menu" : "nothing of ours"); if (!car) strcat(on, ", car loading"); } }
+    if (!n || (!end && t - told < APART)) return;
+    printf("stalled: %d x, up to %.0f ms, %.0f of it our processor time, on: %s, unit on for %.0f s\n", n, worst * 1000, its * 1000, on, t); fflush(stdout); n = 0; worst = 0; told = t; }
 static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDONLY); if (f < 0) return 0; n = read(f, b, sizeof b); close(f); return n > 0 && menu_parse(b, n, m); }
 static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_scene(m, i); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; anim_height(a, m->level, m->arrows, m->front == m->active); if (a->held) a->ride = a->height; }
 /* Nobody turns: fewer pictures, the cockpit's map needs the same chip. The knob ends it at once. */
@@ -61,7 +73,7 @@ static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring,
 int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     static Anim an, st, pg, pr; static Menu m, was; static Settings set, now_set; const Which *which = (settings_read(&set), named(set.car, type, line)), *want; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0, NULL, 0 }; char err[256] = "?", look_[96], paint[96]; int got = 0, looks, i, rc = 0, beat = -1, car = 0, left = 0; long behinds = 0; pthread_t th;
     static Anim wm; int warm = 0; double warmed = 0, took, slow = 0, since = 0, told = 0, touched = 0; long shots = 0;
-    double last, t, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
+    double last, t, seen, cpu, c, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
@@ -81,9 +93,9 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     if (access(TMP ".go", F_OK)) { printf("ERROR: the window got no place on the screen\n"); stopping = 1; rc = 8; }
     else if ((beat = open(TMP ".alive", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) { printf("ERROR: no " TMP ".alive\n"); stopping = 1; rc = 8; }
     if (!stopping && pthread_create(&th, NULL, guard, NULL)) { printf("ERROR: no guard, not starting\n"); stopping = 1; rc = 1; }
-    last = now();
+    last = seen = now(); cpu = used();
     while (!stopping) {
-        turns++; t = now();
+        turns++; t = now(); c = used(); stalls(t, t - seen, c - cpu, &m, car, 0); seen = t; cpu = c;
         if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u%c\n", ++count, car ? 'c' : ' '); if (pwrite(beat, b, 12, 0) != 12) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; }
             settings_read(&now_set); }  /* looked at once a second: chosen in the green menu meanwhile. Smooth edges only at the start: see window.h */
@@ -118,7 +130,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
             if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
             while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
             took = now() - took; shots++; if (took > slow) slow = took;
-            if (took > .5 || t - told >= 300) { printf("behind %d for %.0f s, %ld pictures, slowest %.0f ms, unit on for %.0f s\n", m.behind, t - since, shots, slow * 1000, t); fflush(stdout); told = t; }
+            if (t - told >= 300) { printf("behind %d for %.0f s, %ld pictures, slowest %.0f ms, unit on for %.0f s\n", m.behind, t - since, shots, slow * 1000, t); fflush(stdout); told = t; }
             if (i) { int k; for (k = 0; k < 3; k++) usleep(20000); }        /* the lights need no more than a dozen pictures a second */
             continue; }
         if (m.page) {
@@ -138,7 +150,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
             if (car && t - warmed > .3 && (i = scene_behind_number(warm)) >= 0) {
                 int k = scene_behind_kind(i); warm++; anim_init(&wm, &k, 1, 0); wm.E[k] = wm.Z[k] = 1; anim_step(&wm, .01f); took = now(); scene_behind(w, h, i, &wm); glFinish();
                 while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
-                warmed = now(); printf("prepared %d: %.0f ms, way %d\n", i, (warmed - took) * 1000, scene_behind_way()); fflush(stdout); }
+                warmed = seen = now(); printf("prepared %d: %.0f ms, way %d\n", i, (warmed - took) * 1000, scene_behind_way()); fflush(stdout); }
             usleep(car ? 25000 : 2000); last = now(); continue; }
         if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { if (!opened) { printf("first shown, unit on for %.1f s%s\n", t, car ? "" : ", empty stage"); fflush(stdout); } opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
@@ -152,6 +164,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
         while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
         rest(&m, t, touched);
     }
+    stalls(now(), 0, 0, &m, car, 1);
     if (beat >= 0) close(beat);
     unlink(TMP ".alive"); unlink(TMP ".ready");
     printf(rc ? "FAILED\n" : "STOPPED\n"); fflush(stdout);

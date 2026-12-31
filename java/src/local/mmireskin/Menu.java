@@ -150,7 +150,7 @@ public final class Menu implements Runnable {
     /* The unit's Java is an old one: no StringBuilder, so no "a" + b in here. */
     static synchronized void log(String s) {
         System.out.println("MmiReskin: ".concat(s));
-        if (lines++ >= 100) {
+        if (lines++ >= 140) {                           /* 40 of them are for Pulse */
             return;
         }
         RandomAccessFile f = null;
@@ -282,6 +282,7 @@ public final class Menu implements Runnable {
             if (opened > 0 && --opened == 0 && ok) {
                 onHmi(new Menu(3));
             }
+            Pulse.look(ok);
             Thread.sleep(150L);
         }
     }
@@ -413,6 +414,13 @@ public final class Menu implements Runnable {
         } catch (Throwable t) {
             log("could not change the screen", t);
             stock();
+        }
+    }
+
+    /** What of ours is on, for the log. */
+    static String on() {
+        synchronized (LOCK) {
+            return dark ? "display off" : shown == 2 ? "a list, ".concat(String.valueOf(front)) : shown == 0 ? "nothing of ours" : pageIds != null ? "our page" : "the menu";
         }
     }
 

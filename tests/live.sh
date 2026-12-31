@@ -8,7 +8,7 @@ docker run --rm -v "$PWD":/w:ro -v "$K":/k:ro -v "$O":/out -w /w mmi-reskin-mesa
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 T=/tmp/mmi-reskin F=0
 S="src/main.c src/live.c src/menu.c src/kzb.c src/scene.c src/anim.c tests/window_mesa.c"
 gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -o /tmp/parse tests/menu_check.c src/menu.c src/anim.c -lm && /tmp/parse || F=1
-gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -DCONF=\"/tmp/set.conf\" -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
+gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -DCONF=\"/tmp/set.conf\" -DAPART=1 -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
 N=0
 # say <shown> <front>: a menu of nine, Garsas last
@@ -34,6 +34,7 @@ says 13 "^prepared "; ok "every background is prepared, unseen, all but the play
 say 1 1007; ok "drawn while it is on" yes "$(grew 5)"; there 1
 for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep .05; done; grew 20 > /dev/null
 printf "MR2 99 0 1003 0 0 -1 0 0 1\n1003 1 Half" > $T.menu; ok "a half-written file is not followed" yes "$(grew 10)"
+sleep 1.2; kill -STOP $P; sleep 2; kill -CONT $P; ok "it stood still for 2 s: said, and on what" yes "$(says 1 "^stalled: .* up to [2-9][0-9][0-9][0-9] ms, .* on: the menu, unit" && echo yes)"
 say 0 1008; ok "stops drawing when the menu closes" yes "$(still)"; ok "but goes on counting" yes "$(beats)"
 say 1 1010; ok "opens again" yes "$(grew 5)"
 D=; for x in 0 60138002 60138004 60138006 60138008 60138010 60138012 60138014 -1; do say 1 1003 $x; D=$D$(grew 4); done; ok "the car in every drive mode" yesyesyesyesyesyesyesyesyes "$D"

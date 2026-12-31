@@ -14,6 +14,11 @@ Read this first in a new session; keep it current. Details are in the other thre
     installing writes all seven lines, so everybody who has had 0.39 or older in the car keeps them **on** until they turn them off.
     Related checks passed (menu, live, settings part of the package); not the full run.
   - READ-ME of the testers' zip and README: it has run in two cars.
+  - READ-ME of the testers' zip: the freeze, 3D menu off while driving, smooth edges off, and where model and colour are chosen
+    (the owner's yes, 2026-12-31).
+  - Stalls are in the logs (the owner's yes, 2026-12-31): `stalled: ...` in the 3D program's (`stalls()` in `src/live.c`, from 0.35 s, with our
+    own processor time in it), `the interface stood still: ...` and, while it lasts, `the interface does not answer, for 3 s now` in the java log
+    (`Pulse.java`). Related checks: `tests/menu.sh`, `tests/live.sh`. Not in a car yet.
 - The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 and 0.39 were not released.
 
 ## The open worry: the hang
@@ -21,9 +26,14 @@ Read this first in a new session; keep it current. Details are in the other thre
 On 2026-12-30 the owner's MMI froze on the radio screen, with ACC and brake guard faults, and restarted by itself. No logs exist, the
 cause is **unknown** (InTheCar.md). Suspects: smooth edges (on then), the pop-up fault up to 0.32 (mended in 0.33), load on the chip
 that the whole interface shares. Since then: less drawing (0.35, 0.38), logs that outlast a restart (0.36, 0.37), smooth edges off.
+**A lead (read in Audi's code, 2026-12-31, not proven for that evening)**: when one job on the interface's thread takes 20 s, Audi's own
+guard (`HMIEventDispatcher`, `ErrorManager`) writes an error report and restarts the unit (`rebootSystemCritical`). That fits "froze, then
+restarted by itself". The report is a zip (`error_<7 digits>-<3 digits>.zip`, at most 20 are kept) with what every thread was doing, in the folder that `lsd.sh`
+calls `$LOGFILES_DIR` (Audi's default: `/eso/hmi/errlog/`); where that is on this unit is not known yet. If one from that evening is still there, it names the
+culprit. Careful: its `Pidin.txt` and `Env.txt` hold the java command line (VIN, IMSI): take out the threads only.
 Until it is understood or many drives have gone well:
 - the 3D menu is to be off while driving, for testers without exception; tell every new tester about the hang and the smooth edges.
-  **The READ-ME in the testers' zip does not mention either: offered for 0.40, not answered.**
+  The READ-ME in the testers' zip says both from 0.40 on.
 - we do not push builds at testers. The owner may hand the C7-test zip to somebody, and has.
 
 ## To ask, to read, after the next drive
@@ -35,14 +45,13 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 3. `drive mode ...`: is the mode in the menu's Car the one that is set?
 4. From the US car: which screen lags, and is it gone without smooth edges? In the owner's speed test (0.9) they cost 29-39 against 20-26 pictures/s
    (right after the start, not a clean comparison; the best guess then was 1 ms a picture).
+5. From 0.40: `stalled: ...` and `the interface stood still: ...`: when, on which screen, and was it our own work (processor time) or waiting?
 
 ## Offered, waiting for an answer
 
+- **A hint that the colour can be chosen** (the owner's idea, 2026-12-31): being studied, nothing built.
 - **Choosing the wheels** (the US owner's wish; it was on our own list too). First to find out: whether the wheels of the C7 models
   in the car's own 3D file can be swapped between models. Picture first. New designs would mean drawing our own.
-- A line in the READ-ME that colour and model are chosen in "My car": the US owner had not found it.
-- The hang and smooth edges in the READ-ME (above).
-- A log line whenever drawing or the interface stalls for more than about a third of a second.
 - Saving on the three flat layers of the menus (background, floor, shade).
 - Deleting the pre-release v0.32 (it has the pop-up fault).
 - A GitHub release of 0.38 or 0.39: only when asked.

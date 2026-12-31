@@ -11,6 +11,18 @@ FOR WHICH CARS
   It has run in two cars so far: an A6 allroad with K3663 and a US car with
   K3341. P3634 was checked on a computer only.
 
+PLEASE KNOW THIS FIRST
+  - One car's MMI froze once while this was on, then restarted by itself. While
+    it hung, the car also showed ACC and brake guard faults. The cause is not
+    known yet, and this software may be it. So:
+    KEEP THE 3D MENU OFF WHILE DRIVING. Before you set off: main menu, lower
+    right key, "My car", 3D menu, Off (or green menu, 5). On again: green menu,
+    4, then restart the MMI.
+  - Leave "Smooth edges" off ("My car"): on, it can slow everything down. Did
+    you have 0.39 or older? Then it may still be on: turn it off, restart the
+    MMI.
+  - Should it freeze: once the MMI is back, save the logs first (see below).
+
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
   - You need an empty SD card (FAT32) and the green engineering menu.
@@ -31,15 +43,21 @@ INSTALL
   5. Leave it on for two minutes. The first start is a trial: restarted sooner,
      Audi's own menu comes back by itself.
 
+YOUR CAR: MODEL AND COLOUR
+  Main menu, press the lower right key: "My car". There you choose the model,
+  the colour, reflections and more. The car changes while you turn the knob;
+  press to keep it.
+
 WHAT TO LOOK AT
   - Is the 3D menu there after a start, and is it the right car model?
-  - Main menu, lower right key: "My car" (model, colour, reflections...).
+  - "My car": does everything in it work?
   - Radio, Media, Tone, Phone: the new look, with the car behind the lists?
   - Change the volume while a list is open. Reversing camera, a phone call.
   - Is the map in the cockpit as smooth as before?
 
 IF SOMETHING IS WRONG
-  - First, BEFORE any restart: green menu, "13. Save the logs on the card".
+  - First, BEFORE any (other) restart: green menu, "13. Save the logs on the
+    card".
     Send the newest file from MmiReskin/results, a photo and your software
     version. The file holds no VIN, no phone data and no places.
   - Audi's menu back: green menu, 5. On the very first start: restart the MMI
