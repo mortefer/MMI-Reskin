@@ -4,12 +4,12 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.39**, all 13 parts of the check passed, sent to the owner. Not driven in their car yet: the last word from
-  there is 0.35 (16 minutes, no freeze) and "last 3 runs ok" on the evening of 2026-12-30.
+- **Last build: 0.40** (2026-12-31), all 13 parts of the check passed, its Java checked against P3634 and K3341 too; sent to the owner. Neither 0.39 nor 0.40 has
+  been driven in their car yet: the last word from there is 0.35 (16 minutes, no freeze) and "last 3 runs ok" on the evening of 2026-12-30.
 - **A second car: a US C7.5 with K3341**, a friend of the owner, 2026-12-31: "I got working it's super cool, a little laggy
   sometimes ... no other issues there I just wish I could change the wheels and colors". By their words only: no logs, which
   version was not said (0.39 was announced), and whether smooth edges were on is not known. The owner has asked them to turn those off.
-- **Changed since 0.39, in no build yet** (the next iteration, 0.40, has begun with it):
+- **New in 0.40**:
   - Smooth edges are off unless chosen (`src/menu.c`, `Page.java`, `common.sh`). Who has a settings file keeps what it says:
     installing writes all seven lines, so everybody who has had 0.39 or older in the car keeps them **on** until they turn them off.
     Related checks passed (menu, live, settings part of the package); not the full run.
@@ -29,7 +29,8 @@ Read this first in a new session; keep it current. Details are in the other thre
     them. 2.74 instead of 3.34 times the screen on average over 15 scenes (counted on the computer), not one dot different. Not with smooth edges on: there
     the order stays. What it brings in pictures per second only the car can say.
     Related checks for both: menu, live, threads (with a part for the wheels), same, station, draw, cars, shaders, the unit's compiler, libs; settings, install, menu, others of the package.
-- The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 and 0.39 were not released.
+- **Changed since 0.40, in no build yet**: nothing.
+- The repo is private. Releases there: v0.37 and v0.32 (pre-releases). 0.38 to 0.40 were not released.
 
 ## The open worry: the hang
 
@@ -60,14 +61,15 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 ## Offered, waiting for an answer
 
 - Deleting the pre-release v0.32 (it has the pop-up fault).
-- A GitHub release of 0.38 or 0.39: only when asked.
+- A GitHub release of 0.40 (pre-release, the C7-test zip): asked the owner on 2026-12-31.
 
 ## Parked: only when the owner says so
 
 - A closer camera in the menu's Telephone scene (35 % fewer triangles).
 - Other platforms, RS3 / A3 8V (P5089) first: see "Other Audis" below.
 - Station logos for everybody. Checked 2026-12-30: public catalogues give a right, usable logo for about one station in five, and
-  the unit maker's set is not ours to ship. Own coloured tiles with the name were offered.
+  the unit maker's set is not ours to ship; a line that the logos belong to the stations does not change that (asked 2026-12-31). Own coloured tiles with the
+  name were offered again, a picture first; or everybody makes the file with `tools/logos.py` from their own copy of the update.
 - Not covered, nobody asked: we go on drawing behind the reversing camera (how to know that it is on, is not known).
 - More ideas: Design.md, "Ideas not built".
 

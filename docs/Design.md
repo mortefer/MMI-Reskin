@@ -194,6 +194,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.37 | the logs of the last three runs are kept, not only of one (the user's yes) | not tried |
 | 0.38 | backgrounds in one pass, "My car" rests as the menu does, backgrounds prepared while nothing is on, nothing drawn while the display is off; the menu's Car shows the drive mode that is set | not tried |
 | 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | **a US C7.5 with K3341 (2026-12-31, by the owner's words, no logs): works, "a little laggy sometimes", no other faults**; whether smooth edges were on is not known. Wishes: wheels, colours (colours are in "My car") |
+| 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | not tried |
 
 ## Pictures (outside this repo)
 

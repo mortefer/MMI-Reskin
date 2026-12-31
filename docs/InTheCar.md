@@ -21,7 +21,7 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   Wish: what moves there three times slower (0.29). Smooth edges not tried, still off.
 
 - **A US C7.5 with K3341 (2026-12-31)**, the first car but the user's: works, "a little laggy sometimes", no other issues; no logs. More in Status.md.
-- 0.39 has not been driven in the user's car.
+- 0.39 and 0.40 have not been driven in the user's car.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
