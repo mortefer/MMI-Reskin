@@ -43,13 +43,13 @@ picture of a background 620 and 722 ms, only the first times after the start. 1,
 
 ## To look at with 0.41
 
-**In the owner's car (2026-12-31): the menus are fixed.** No logs yet, so the cause is not proven; the other points are still open.
+**In the owner's car (2026-12-31): the menus are fixed.** No logs yet, so the cause is not proven.
+Navigation's arrows: yes. Android Auto: yes. Tone: no wheels on the driver's side, as meant; but it was slow to appear, opened right after the start of the unit.
+Still to see: is Tone slow later on too? In the log: `prepared 9997: ... ms` and `behind 9997: ... slowest ... ms` (60 and 143 ms at the most with 0.40), `stalled`, `the interface stood still`.
 
 - Tone, Telephone, Setup MMI, media: our pictures everywhere, right after a start too? **Get the logs once after the first start**: does the java log say
   `the interface had asked for a picture before us`? Then that was the cause; if not and all is well, it is not proven.
-- Tone, in the main menu and as a screen: no wheels on the driver's side; do they fade without a jump on the way there and back?
-- Navigation: the arrows run and point from the car to the pin?
-- Android Auto: the dash less coarse, the map still big enough? The way in through the window: smooth, through no metal?
+- Tone in the main menu: do the wheels fade without a jump on the way there and back?
 - Any `could not read picture` in the log?
 
 ## To look at with 0.40
