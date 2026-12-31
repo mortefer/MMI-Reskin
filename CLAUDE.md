@@ -26,6 +26,7 @@ Always:
   If the test itself was at fault and the zip is unchanged, repeat only that part (the user's yes, 2026-12-30); a changed build: all of it.
 - Everything must come off cleanly: card, SSH, green menu, phone app, also when broken.
 - Push this repo after each version that passed. It is public since 2026-12-31: read what goes up first (no names, places, quotes from chats).
+- What is published on GitHub is a full release with the zip, marked as the latest, never a pre-release (the owner, 2026-12-31): the README's download link leads there.
 - A new or changed test runs by itself first, before it is part of a full run.
 - After a change: a line in `docs/Status.md`, "Changed since".
 - Say plainly what has not been tried in the car.

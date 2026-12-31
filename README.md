@@ -12,6 +12,20 @@
 If you like it, you can buy me a coffee. A donation does not
 buy support or a guarantee.
 
+## Download
+
+**[Download the latest version](https://github.com/mortefer/MMI-Reskin/releases/latest)**
+
+On that page, under **Assets**, take `MMI-Reskin-<version>-C7-test.zip`. The other
+two files there, "Source code", and the green "Code" button on this page do not
+install anything. Then: [which cars](#which-cars) and [how to install](#install).
+
+Read "Known problem" on that page first, and turn the 3D menu off for driving.
+[All releases](https://github.com/mortefer/MMI-Reskin/releases): the older ones have
+faults that are mended in the latest.
+
+## What it is
+
 A modern 3D main menu for the Audi A6 / A7 C7.5 head unit (MIB2 High). Your car
 stands in the middle of a ring of icons and turns with the knob, with its own
 light and scene for each item. The screens behind the menu have a new look too:
@@ -46,7 +60,8 @@ The installer refuses every other version and changes nothing there.
 
 Park first. You need an empty SD card (FAT32) and the green engineering menu.
 
-1. Unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
+1. Get the zip from the [latest release](https://github.com/mortefer/MMI-Reskin/releases/latest)
+   and unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
    `metainfo2.txt` lies at the top.
 2. Put it in SD slot 1, the other slot empty. The update starts by itself
    within about two minutes, once: `Swdlautorun.txt` on the card is renamed to
