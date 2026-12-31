@@ -25,7 +25,14 @@ PLEASE KNOW THIS FIRST
 
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
-  - You need an empty SD card (FAT32) and the green engineering menu.
+  - Engine running outdoors, or a charger connected.
+  - You need an empty SD card (FAT32, 2 to 32 GB) and the green engineering menu.
+    It opens with BACK and the lower left of the four keys around the knob, held
+    together; some owners report a long press of MENU instead.
+    It does not open? Then developer mode is most likely off. It is switched on
+    in the coding of the MMI (address 5F) with OBDeleven, VCDS or the like.
+  - You do not know your software version? Do steps 1 and 2: another version is
+    refused, and MmiReskin/result.txt on the card then names yours.
 
 INSTALL
   1. Unzip everything onto the card, so that metainfo2.txt lies at the top.

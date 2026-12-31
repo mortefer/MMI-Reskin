@@ -18,9 +18,9 @@ buy support or a guarantee.
 
 On that page, under **Assets**, take `MMI-Reskin-<version>-C7-test.zip`. The other
 two files there, "Source code", and the green "Code" button on this page do not
-install anything. Then: [which cars](#which-cars) and [how to install](#install).
+install anything. Then read [which cars](#which-cars), the
+[known problem](#known-problem-read-this-first) and [how to install](#install).
 
-Read "Known problem" on that page first, and turn the 3D menu off for driving.
 [All releases](https://github.com/mortefer/MMI-Reskin/releases): the older ones have
 faults that are mended in the latest.
 
@@ -56,34 +56,115 @@ The installer refuses every other version and changes nothing there.
   edges, knob direction, 3D menu off. Smooth edges change with the next restart, the others at once.
 - The other car pages keep Audi's own live 3D car.
 
+## Known problem: read this first
+
+One car's MMI froze once with an earlier test version, then restarted by itself.
+While it hung, the car also showed ACC and brake guard faults. It has not
+happened again since, but **the cause is not known, and this software may be it**. So:
+
+- **Turn the 3D menu off for driving**: main menu, lower right key, "My car",
+  "3D menu", Off (it asks once more). To have it back: green menu, entry 4, then restart the MMI.
+- **Leave "Smooth edges" off** in "My car".
+
 ## Install
 
-Park first. You need an empty SD card (FAT32) and the green engineering menu.
+Read all of it once before you start.
 
-1. Get the zip from the [latest release](https://github.com/mortefer/MMI-Reskin/releases/latest)
-   and unzip `MMI-Reskin-<version>-C7-test.zip` onto the card, so that
-   `metainfo2.txt` lies at the top.
-2. Put it in SD slot 1, the other slot empty. The update starts by itself
-   within about two minutes, once: `Swdlautorun.txt` on the card is renamed to
-   `_Swdlautorun.txt` right at the beginning. Let it finish; if it asks about
-   versions or a tester, press Cancel. `MmiReskin/result.txt` on the card then
-   ends in `MMIRESKIN_INSTALLED`.
-   Nothing happens? Hold BACK and the upper left key at the knob together until
-   the service menu appears (developer mode must be on in the unit), then
-   `Software updates/versions`, `Update`, the SD card, `MMI-Reskin`.
-3. Green menu, MmiReskin, 4: the 3D menu on.
-4. Restart the MMI: hold MENU, press the knob and the upper right key.
-5. Leave it on for two minutes. The first start is a trial: restarted within
-   the first minute, the next start is Audi's own menu again.
+### Before you start
 
-The same steps are in `READ-ME-FIRST.txt` in the zip.
+- [ ] **The right car**: A6 / A7 C7.5 with one of the versions [above](#which-cars).
+      You do not know yours? Do steps 1 and 2: a version that does not fit is
+      refused, nothing stays on the unit, and `MmiReskin/result.txt` on the card
+      then names the version you have.
+- [ ] **An SD card**, 2 to 32 GB, that may be erased.
+- [ ] **Developer mode is on in the MMI.** Without it the green menu does not open,
+      and you need that menu to turn the 3D menu on: in step 3, and each time you
+      have turned it off. Developer mode is switched on in the coding of the MMI
+      (address 5F) with OBDeleven, VCDS or a similar tool, or by somebody who has
+      one. Try first whether [the green menu](#how-to-open-the-green-menu) opens: then it is on already.
+- [ ] **The car is parked**, with the engine running outdoors or a charger connected.
+
+### 1. Prepare the card
+
+1. Format the card as **FAT32**. This erases it.
+   Windows: right-click the card, `Format`, `FAT32`. Mac: Disk Utility, `Erase`,
+   `MS-DOS (FAT)`.
+2. Download `MMI-Reskin-<version>-C7-test.zip` from the
+   [latest release](https://github.com/mortefer/MMI-Reskin/releases/latest) and unpack it.
+3. Copy everything in it to the card, not into a folder of its own. The card then looks like this:
+
+   ```text
+   (SD card)
+   ├── MmiReskin/
+   ├── metainfo2.txt
+   ├── READ-ME-FIRST.txt
+   └── Swdlautorun.txt
+   ```
+
+### 2. Run the update
+
+1. Switch the MMI on and wait until it is ready.
+2. Put the card in **SD slot 1**, the other slot empty.
+3. The update starts by itself within about two minutes. **Let it finish and
+   do not switch anything off.** If it asks about versions or a diagnostic
+   tester, press `Cancel`.
+4. Did it work? On a computer, `MmiReskin/result.txt` on the card ends in
+   `MMIRESKIN_INSTALLED`. Or look into the green menu: it now has a page `MmiReskin`.
+
+**It does not start by itself?** Hold **BACK** and the **upper left** of the four
+keys around the knob together, until the red service menu appears. Then
+`Software updates/versions`, `Update`, the SD card, `MMI-Reskin`. This needs developer mode.
+
+It starts by itself only once: `Swdlautorun.txt` on the card is renamed to
+`_Swdlautorun.txt` right at the beginning. To use the card again, for example in a second car,
+rename it back.
+
+### 3. Turn the 3D menu on
+
+1. Open the [green menu](#how-to-open-the-green-menu), then `Main`, `MmiReskin`.
+2. Choose `4. Turn the 3D menu on (then restart)`.
+3. Restart the MMI: hold **MENU**, and with it press the **knob** and the **upper right**
+   of the four keys around it.
+4. **Leave it on for two minutes.** The first start is a trial: restarted sooner,
+   Audi's own menu comes back by itself.
+
+That is all. Your model, colour and wheels: main menu, lower right key, "My car".
+
+### How to open the green menu
+
+- Hold **BACK** and the **lower left** of the four keys around the knob, both
+  together, until it appears. This is how it opens in an A6 C7.5. (With the
+  upper left key it is the red one, for updates.)
+- Some owners report that a **long press of MENU** opens it instead. If a service
+  screen comes up: `Testmode`, then `Green Developer Menu`.
+- Neither works? Then developer mode is most likely off, see [above](#before-you-start).
+
+### A newer version
+
+The same steps with the new zip. Your choices are kept, and a 3D menu that was on stays
+on: skip step 3, restart the MMI and leave it on for two minutes again.
 
 ## Something is wrong
 
-- **Logs first, before any restart**: green menu 13 (12 up to version 0.38) writes them to
-  `MmiReskin/results` on the card. They hold no VIN, phone data or places.
-- **Audi's menu back**: green menu 5, then restart. Or an empty file
-  `MmiReskin/OFF` on the card in the slot.
+**Save the logs first, before any restart**: green menu, 13 (12 up to version 0.38), with the card in the
+slot. They go to `MmiReskin/results` on the card and hold no VIN, phone data or places.
+
+**Audi's menu back**: green menu, 5, then restart the MMI. Without the green menu: an empty file
+named `OFF` (no ending) in the folder `MmiReskin` on the card, and the card in the slot.
+
+| What you see | What to do |
+|---|---|
+| The green menu does not open | Developer mode is most likely off, see [Before you start](#before-you-start) |
+| The green menu has no page `MmiReskin` | The update did not run or was refused. Leave the green menu and open it again, then look into `MmiReskin/result.txt` |
+| `result.txt` says `This test build is only for` | Your version is not supported. Nothing stays on the unit. The line above it names your version |
+| `result.txt` says that a file is `missing or damaged` | Format the card and copy everything again |
+| `result.txt` says the automatic start `could not be switched off` | The card is write-protected: move the little slider on its side |
+| Still Audi's menu after the restart | The first start was shorter than two minutes. Do step 3 again |
+| No `result.txt` at all | The update did not run: start it by hand, see step 2 |
+| A fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It says that software was changed |
+
+Something else? [Open an issue](https://github.com/mortefer/MMI-Reskin/issues) with your
+software version, a photo and the newest file from `MmiReskin/results`.
 
 ## Remove
 

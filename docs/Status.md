@@ -9,6 +9,9 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Open: Tone was slow to appear, opened right after the start of the unit; is it also later on?
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **Changed since 0.41**: README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
+  MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
+  Idea, not decided: the card turns the 3D menu on too, so that nobody needs the green menu and developer mode for it.
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
   version was not said (0.39 was announced), whether smooth edges were on is not known. Its owner's wishes: wheels and colours.
