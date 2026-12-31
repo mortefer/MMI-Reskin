@@ -8,8 +8,8 @@ FOR WHICH CARS
   A6 / A7 C7.5 (also S and RS) with one of these software versions:
 @TRAINS@
   Any other version is refused and nothing is changed.
-  It has run in ONE car so far: an A6 allroad with K3663. P3634 and K3341 were
-  checked on a computer only. You would be the first.
+  It has run in two cars so far: an A6 allroad with K3663 and a US car with
+  K3341. P3634 was checked on a computer only.
 
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
