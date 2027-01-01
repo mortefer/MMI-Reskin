@@ -107,9 +107,9 @@ keep_logs() {
     rm -f $T.save
 }
 
-# to_card <file> <name>: a copy as MmiReskin/results/<name><number>.txt on the card; says where, or fails without a card
+# to_card <file> <name>: a copy as MmiReskin/results/<name><number>.txt on the card or a USB stick; says where, or fails without one
 to_card() {
-    for C in /fs/sda0 /fs/sdb0; do
+    for C in /fs/sda0 /fs/sdb0 /fs/usb0_0 /fs/usb1_0; do
         if [ -d $C/MmiReskin ]; then
             # Only a card that is read-only is changed, and put back: others may be writing to it.
             RO=0

@@ -181,6 +181,7 @@ menu)
     ;;
 others)
     CARD=/t/others; autorun() { ls /fs/sda0 | grep -i autorun; }
+    ok "USB installs get time for the final script" 1 "`grep -c 'FinalScriptMaxTime = \"180\"' $CARD/metainfo2.txt`"
     ok "the logos never without the notice" "1 1 1 1" "`find $CARD | grep -c logos.bin` `grep -c 'trademarks and property' $CARD/MmiReskin/notice.txt` `grep -c 'trademarks and property' $CARD/READ-ME-FIRST.txt` `grep -c 'trademarks of their owners' $CARD/MmiReskin/GEM/mmi-reskin.esd`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
     for t in "K3663 ER" "P3634 ER" "K3341 US"; do
         train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
@@ -192,6 +193,10 @@ others)
     train P3634 ER; card; upd > /dev/null; echo 76 > /tmp/ctx; echo "a line of the menu" > $T.menu.log; ok "logs" "Saved on the card: MmiReskin/results/logs1.txt" "`sh $D/logs.sh`"; ok "logs again" "Saved on the card: MmiReskin/results/logs2.txt" "`sh $D/logs.sh`"
     ok "what is in them" "1 1 1 1" "`for w in 'P3634' 'a line of the menu' 'does not run' 'screen setup 76'; do grep -c "$w" $K/results/logs2.txt; done | xargs echo`"; rm -f $T.menu.log; ok "nothing left in /tmp" 0 "`left`"
     rm -rf /fs/sda0; ok "logs without the card: it says so" "Not saved. The card with the MmiReskin folder must be in the slot. 1" "`sh $D/logs.sh` `sh $D/logs.sh > /dev/null; echo $?`"
+    rm -rf /fs/usb0_0; mkdir -p /fs/usb0_0; cp -R $CARD/MmiReskin /fs/usb0_0/
+    ok "logs on a USB stick" "Saved on the card: MmiReskin/results/logs1.txt" "`sh $D/logs.sh`"
+    ok "the USB stick has the logs" 1 "`[ -f /fs/usb0_0/MmiReskin/results/logs1.txt ] && echo 1`"
+    rm -rf /fs/usb0_0
     ;;
 settings)
     P=/mnt/app/eso/hmi/lsd/mibsettings/apps; CF=/mnt/app/mmi-reskin.conf
