@@ -230,6 +230,7 @@ static Item it[40]; static int nit; static GLuint buf[160]; static int nbuf;
 static V3 lampat[4]; static int lampn[4];   /* the middle of the headlights and of the lights behind, right and left */
 static Item lamp[4]; static V3 lampm[4], mirr[2], third;       /* the lamps in fine pieces, left and right, front first; their middles, the mirrors, the top of the rear window */
 static int lamps_ = -1; static float sweep_ = 1;       /* which are on, -1 not known; and how far the turn signal has come */
+#define GLINT (lamps_ < 0 || lamps_ & L_PART)      /* not all are known: they glint as they always did */
 static float hubz[8], far_ = 1;     /* on which side each wheel is; how much of the driver's side is to be seen */
 static V3 hub[8]; static int nhub;          /* the middle of each wheel */
 enum { BEAM, RING, SHADE, HOOP, DISC, GLOBE, ARCS, ROUTE, PIN, DOT, BEZEL, CHROME, CARD, INCARD, NSHAPE };
@@ -1262,13 +1263,13 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     glDisable(GL_SCISSOR_TEST); glEnable(GL_BLEND); glDepthMask(0);
     if (coming) { V3 rx = RX, uy = UY; glDisable(GL_DEPTH_TEST); wave(px, edge, C, sinf(there * PI) * .6f + .4f); glEnable(GL_DEPTH_TEST); RX = rx; UY = uy; }
     /* the lights of each scene, added on top */
-    if (there > 0 && shine_ && z3 < .3f) { float much = there * (1 - z3 / .3f) * (1 - cl(X * 2)); if (lamps_ < 0) flares(a, body, vp, px, eye, much); else if (much > .004f) carlights(a, body, vp, eye, much); }
+    if (there > 0 && shine_ && z3 < .3f) { float much = there * (1 - z3 / .3f) * (1 - cl(X * 2)); if (GLINT) flares(a, body, vp, px, eye, much); if (lamps_ >= 0 && much > .004f) carlights(a, body, vp, eye, much); }
     if (!(scene_parts & PART_LIGHTS)) {
     if (op > .01f) {
         static const float blue[3] = { .30f, .71f, 1 }, hot[3] = { 1, .48f, .16f }, day[3] = { .87f, .92f, 1 }; M4 l = ident(); float q = .0034f;
         for (i = 0; i < 14; i++) { int s = i < 7 ? 1 : -1; float u = frac(t * .55f + (i % 7) / 7.f); V3 p = hose(s, s > 0 ? 1 - u : u); p.y += .03f; glow(at(&body, p), .11f, s > 0 ? blue : hot, sinf(u * PI) * .95f); }
         glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, op);
-        if (lamps_ < 0) { glDisable(GL_DEPTH_TEST); glow(at(&body, v3(-3.22f, 1.03f, .78f)), .21f, day, 1); glow(at(&body, v3(-3.02f, 1.07f, .9f)), .21f, day, 1); dyndraw(&pGlow, vp, op * (.5f + .25f * sinf(t * 2.6f))); glEnable(GL_DEPTH_TEST); }
+        if (GLINT) { glDisable(GL_DEPTH_TEST); glow(at(&body, v3(-3.22f, 1.03f, .78f)), .21f, day, 1); glow(at(&body, v3(-3.02f, 1.07f, .9f)), .21f, day, 1); dyndraw(&pGlow, vp, op * (.5f + .25f * sinf(t * 2.6f))); glEnable(GL_DEPTH_TEST); }
         l.m[0] = 0; l.m[2] = q; l.m[4] = -q; l.m[5] = 0; l.m[10] = 0; l.m[12] = -2.38f; l.m[13] = 1.192f; l.m[14] = CZ;   /* lies on the cover, read from the front */
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); text(mul(vp, mul(body, l)), txt->engine, 1, 0, 0, 1, .92f, .94f, .96f, op);
     }

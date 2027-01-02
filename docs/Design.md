@@ -679,6 +679,11 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
 - **Wheels**: in every scene of the main menu and in drive select they turn as the real ones, softly, up to a limit above which spokes seem to run backwards; standing they
   stand, in reverse they turn back. The road in Navigation does the same, also behind its lists. "My car" stands still, one chooses wheels there.
 - **Behind the lists** the car is one still picture: there the lamps glint as before. A changing light would mean drawing it anew each time, which took 0.6 s in the car.
+- **Where else the car might tell its lights** (studied after 0.42, all of Audi's Java interfaces in K3663; the owner's car has none in `DSICarVehicleStates`). `DSIGeneralVehicleStates` 5,
+  `DimmedHeadlight`: by its name the low beam, asked since, drawn when it comes. 16, `DisplayDayNightDesign`: day or night for the map, Audi's navigation uses it; only logged, to see whether it goes with
+  the light switch. Dead ends: `DSICarLight` has settings and broken bulbs (its `ExtLightStatus` is left over, its listener has no call for it); `DSICarEco` lists fog lights only as users of power, on request;
+  the unit's data server for phones gets its lights from the same service as we do. Signals, brake, high beam: no second source.
+- **Only some known** (`L_PART`): reverse alone adds its lights to the glinting ones; the low beam brings the whole look, strip and rear lights with it. Off looks as if nothing was known.
 - To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
   `signal off`, `the car tells whether it moves`.
 

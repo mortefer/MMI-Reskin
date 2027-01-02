@@ -35,7 +35,7 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   rear fog 0/0, gear 0/0`, and 0 is Audi's "not existing". The owner saw no headlights and no signals in the picture. What does come: reverse gear (the other service) and the speed.
   So the lamps glint as before. None of Audi's own Java uses the lights from there either. Not tried yet: `DimmedHeadlight` (5) of `DSIGeneralVehicleStates`, by its name the low beam.
   Signals, brake and high beam: no other source found in Audi's Java interfaces. Another car may tell them.
-  A fault of ours: with the lights not known `drive_wheels` does not see the reverse gear, so the wheels roll forwards then.
+  A fault of ours: with the lights not known `drive_wheels` did not see the reverse gear, so the wheels rolled forwards then (mended after 0.42). Standing, they stood still, as meant (the owner).
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
@@ -55,6 +55,9 @@ picture of a background 620 and 722 ms, only the first times after the start. 1,
 ## To look at with the version after 0.42
 
 - Main menu right after a start: does the very first click go with the hand, to the right and, after another start, to the left?
+- Standing, main menu open: low beam on and off (by the switch, not on automatic), 5 s each. Do the headlights in the picture follow? Reverse with the foot on the brake: reversing lights behind?
+  Then the logs: `low beam, by the other service: ...` and `the map's colours: ...`; no such line = the car does not tell it.
+- Rolling back with the main menu open (a passenger looks): do the wheels turn back?
 
 ## To look at with 0.42
 

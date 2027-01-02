@@ -12,7 +12,11 @@ Read this first in a new session; keep it current. Details are in the other thre
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
 - **Changed since 0.42**: **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
   `Knob.java` assumed the next one until the first click showed it. The starting value is turned round, and so is the stand-in engine in `tests/menu.sh`: with the old value it shows the same
-  fault. Passed: menu, all nine parts. Not built as a zip, not tried in the car.
+  fault. Passed: menu, all nine parts.
+  **Lights from a second source, as far as there is one** (the owner's yes, 2027-01-02): low beam from `DSIGeneralVehicleStates`, if the car tells it; the reversing lights, which it does tell; the wheels
+  turn back in reverse also when the lights are not known. The study: Design.md, "Where else the car might tell its lights". Turn signals: no other source found.
+  Passed: move, live_car, menu, same, cars, live, station, draw, threads, the unit's compiler; on P3634 and K3341 every class and method used is there.
+  Not built as a zip, nothing of it tried in the car.
 - **New in 0.42** (changed since 0.41): README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
   **Installing turns the 3D menu on** (the owner, 2027-01-02), also over a version where it was off: so the card brings it back without the green menu and developer mode (`final/setup.sh`).

@@ -19,14 +19,15 @@ import org.osgi.framework.ServiceReference;
  * car's number, which is never to be asked for.
  *
  * mmi3d reads it from a small file, one line: LR1 number lights pace END number. lights: a bit for each, -1 while the car
- * has not told. pace: 0 stands, 1 to 6 in steps of 10 km/h, more is the same as 6; -1 not known. The log never says how fast.
+ * has not told; PART with it: only low beam and reverse are known, from the other service, and only what is on is said (the
+ * owner's car, 2027-01-02: it has none of the lights in the first one). pace: 0 stands, 1 to 6 in steps of 10 km/h, more is the same as 6; -1 not known. The log never says how fast.
  */
 final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStatesListener, Runnable {
-    static final int DAY = 1, LOW = 2, HIGH = 4, LEFT = 8, RIGHT = 16, BRAKE = 64, BACK = 128, FOG = 256, FOGBACK = 512;
+    static final int DAY = 1, LOW = 2, HIGH = 4, LEFT = 8, RIGHT = 16, BRAKE = 64, BACK = 128, FOG = 256, FOGBACK = 512, PART = 4096;
     private static final String[] NAMES = {"daytime light", "low beam", "high beam", "left signal", "right signal", "", "brake light", "reverse", "front fog light",
         "rear fog light"};
     private static final String CAR = "org.dsi.ifc.carvehiclestates.DSICarVehicleStates", MORE = "org.dsi.ifc.generalvehiclestates.DSIGeneralVehicleStates";
-    private static final int[] CAR_ASKED = {13, 14, 15}, MORE_ASKED = {20, 22};     /* what is there, speed, lights; reverse gear, standing */
+    private static final int[] CAR_ASKED = {13, 14, 15}, MORE_ASKED = {5, 16, 20, 22};     /* what is there, speed, lights; low beam, day or night, reverse gear, standing */
     private static final int VALID = 1, THERE = 2, MPH = 1, GEAR_R = 2, PACES = 6, SIZE = 48;
     private static final int LOOKS = 20;                /* of 150 ms, from one look for the services to the next */
     private static final int MOST = 30;                 /* lines in the log */
@@ -39,8 +40,8 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
     private final ServiceReference[] refs = new ServiceReference[2];
 
     /* guarded by this */
-    private int lights, seen, options = -1, pace = -1, standing = -1, blinks;
-    private boolean told, reverse;
+    private int lights, seen, options = -1, pace = -1, standing = -1, blinks, lows, nights;
+    private boolean told, reverse, low;
     private int newLights = -1, newPace = -1;
     private boolean fresh;
 
@@ -105,6 +106,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
             lights = 0;
         } else {
             reverse = false;
+            low = false;
             standing = -1;
         }
         changed();
@@ -155,6 +157,23 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
         }
     }
 
+    public synchronized void updateDimmedHeadlight(boolean is, int flag) {
+        if (flag == VALID) {
+            if ((is != low || lows == 0) && lows++ < 6) {
+                say(is ? "low beam, by the other service: on" : "low beam, by the other service: off");
+            }
+            low = is;
+            changed();
+        }
+    }
+
+    /** Only for the log: does it go with the light switch? */
+    public synchronized void updateDisplayDayNightDesign(boolean is, int flag) {
+        if (flag == VALID && nights++ < 4) {
+            say(is ? "the map's colours: night" : "the map's colours: day");
+        }
+    }
+
     public synchronized void updateVehicleStandstill(boolean is, int flag) {
         if (flag == VALID) {
             standing = is ? 1 : 0;
@@ -186,7 +205,8 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
             seen |= l;
         }
         if (!told || ((seen & (DAY | LOW | HIGH)) == 0 && (options != 1 || seen == 0))) {
-            l = -1;
+            l = (low ? LOW : 0) | (reverse ? BACK : 0);
+            l = l == 0 ? -1 : l | PART;
         }
         if (l == newLights && p == newPace) {
             return;
@@ -253,7 +273,6 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
     public void updateDynamicVehicleInfoSCR(DynamicVehicleInfoSCR v, int flag) { }
     public void updateAirbagData(AirbagData a, int b) { }
     public void updateTankInfo(TankInfo a, int b) { }
-    public void updateDimmedHeadlight(boolean a, int b) { }
     public void updateAcousticParkingSystem(boolean a, int b) { }
     public void updateCarVelocityThreshold(boolean a, int b) { }
     public void updateTVVelocityThreshold(boolean a, int b) { }
@@ -264,7 +283,6 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
     public void updateBrowserWebVelocityThreshold(boolean a, int b) { }
     public void updateBWSVelocityThreshold(boolean a, int b) { }
     public void updateRadiotextVelocityThreshold(boolean a, int b) { }
-    public void updateDisplayDayNightDesign(boolean a, int b) { }
     public void updateBTBondingVelocityThreshold(boolean a, int b) { }
     public void updateMessagingVelocityThreshold(boolean a, int b) { }
     public void updateDestinationInputVelocityThreshold(boolean a, int b) { }

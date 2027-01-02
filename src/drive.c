@@ -8,7 +8,7 @@ void drive_init(Drive *d) { memset(d, 0, sizeof *d); d->bits = d->pace = d->lit 
 int drive_parse(const char *text, int len, Drive *d) {
     char b[65], tail = 0; int n, l, p, e; if (len < 0 || len > 64) return 0;
     memcpy(b, text, len); b[len] = 0;
-    if (sscanf(b, "LR1 %9d %5d %3d END %9d%c", &n, &l, &p, &e, &tail) != 5 || tail != '\n' || n != e || l < -1 || l > 1023 || p < -1 || p > PACES) return 0;
+    if (sscanf(b, "LR1 %9d %5d %3d END %9d%c", &n, &l, &p, &e, &tail) != 5 || tail != '\n' || n != e || l < -1 || (l > 1023 && l & ~(L_PART | L_LOW | L_BACK)) || p < -1 || p > PACES) return 0;
     if (l < 0 || d->bits < 0 || ((l ^ d->bits) & l & (L_LEFT | L_RIGHT))) d->on = 0;        /* a side came on: the flash begins now */
     d->number = n; d->bits = l; d->pace = p; return 1;
 }
@@ -20,6 +20,7 @@ void drive_step(Drive *d, float s) {
     if (b < 0) { d->lit = -1; return; }
     c = fmodf(d->on, FLASH); d->sweep = c < .16f ? c / .16f : 1;
     if (b & (L_LEFT | L_RIGHT)) { d->on += s; if (d->on > 700) d->on -= 700; if (c >= .36f) b &= ~(L_LEFT | L_RIGHT); }
+    if (b & L_LOW) b &= ~L_PART;                /* then all that is to be seen is known */
     if (b & L_LOW) b |= L_DAY | L_TAIL;         /* the strip stays on beside the low beam, and the lights behind come with it */
     if (b & L_FOGBACK) b |= L_TAIL;
     for (i = 0; i < 2; i++) if (d->held[i] < .6f) b |= i ? L_NORIGHT : L_NOLEFT;

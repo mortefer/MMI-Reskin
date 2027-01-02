@@ -25,7 +25,7 @@ share only small files in `/tmp` (memory, gone at a restart), each written by on
 | File `/tmp/mmi-reskin.` | Written by | Read by | What |
 |---|---|---|---|
 | `menu` | `Menu.write()` | `menu_parse()` in `menu.c` | `MR2 number shown front pressed night active arrows level entries`, a line `id usable name` for each entry, `END number`. 2048 bytes in one go. shown: 0 nothing, 1 the menu, 4 with the key to "My car", 5 with the hint too, 3 our page, 2 a screen of Audi's with a scene behind it (front is then the shade's number) |
-| `lights` (0.42) | `Real.java` | `drive_parse()` in `drive.c` | `LR1 number lights pace END number`, 48 bytes. lights: bits as in `drive.h`, -1 not told. pace: 0 stands, 1 to 6 in steps of 10 km/h, -1 not known |
+| `lights` (0.42) | `Real.java` | `drive_parse()` in `drive.c` | `LR1 number lights pace END number`, 48 bytes. lights: bits as in `drive.h`, -1 not told; with 4096 only low beam and reverse are known. pace: 0 stands, 1 to 6 in steps of 10 km/h, -1 not known |
 | `alive` | `live.c`, ten times a second | `Menu.watch()` | a number that counts, and `c` once the car is loaded. It stops for a second: the stock menu comes back |
 | `ready`, `go` | `live.c`, then `menu.sh` | `menu.sh`, then `live.c` | the window has a picture; the window has its place on the screen |
 | `java.log`, `menu.log` | each its own | people | the logs; `java.log` takes 170 lines, 40 of them for `Pulse`, 30 for `Real` |

@@ -54,7 +54,8 @@ static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDO
 static void car_does(Drive *d, double s) {
     static int told; char b[65]; int n, f = open(TMP ".lights", O_RDONLY); if (f >= 0) { n = read(f, b, sizeof b - 1); close(f); if (n > 0) drive_parse(b, n, d); }
     drive_step(d, s > 1 ? 1 : (float)s); scene_lamps(d->lit, d->sweep);
-    if (d->bits >= 0 && !(told & 1)) { told |= 1; printf("the car tells its lights, unit on for %.0f s\n", now()); fflush(stdout); }
+    if (d->bits >= 0 && d->bits & L_PART && !(told & 4)) { told |= 4; printf("the car tells some of its lights, unit on for %.0f s\n", now()); fflush(stdout); }
+    if (d->bits >= 0 && !(d->bits & L_PART) && !(told & 1)) { told |= 1; printf("the car tells its lights, unit on for %.0f s\n", now()); fflush(stdout); }
     if (drive_known(d) && !(told & 2)) { told |= 2; printf("the car tells whether it moves, unit on for %.0f s\n", now()); fflush(stdout); } }
 static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_scene(m, i); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; anim_height(a, m->level, m->arrows, m->front == m->active); if (a->held) a->ride = a->height; }
 /* Nobody turns: fewer pictures, the cockpit's map needs the same chip. The knob ends it at once. */
