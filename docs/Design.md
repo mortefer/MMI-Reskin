@@ -79,7 +79,9 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 ## Ideas not built
 
 - **The touch pad turns the car** in the main menu, in some views at least (the owner, 2027-01-02, for the future). Known: the unit tells our page "My car" about the
-  finger (`touchPadPositionMoved` in `Page.java`, unused there); whether the main menu gets it too, and what Audi does with it there (letters), is to be looked up.
+  finger (`touchPadPositionMoved` in `Page.java`, unused there). Looked up 2027-01-02 in K3663's Java: the main menu gets the finger too, but the pad stands on "radio" there (recogniser mode 9), and a touch opens Audi's
+  station presets. A screen can ask for another mode (`setDesiredRecognizerMode`; 6 is moving a map), to be given back after. So where the car turns, the presets do not open. How fine and how often the unit tells the finger's place: only the car can say.
+  The lists have one still picture of the car (0.6 s for a new one): it cannot turn there.
   To decide: which views, and whether the car turns back by itself.
 - **A calm mode** (the owner, 2027-01-02, for the future): less flashy, calmer, more strict. To choose in "My car". Might draw less too, not measured. Pictures first.
 - Slow the loop down after a minute without the knob (saves the chip). Unanswered.
@@ -684,6 +686,7 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   `DimmedHeadlight`: by its name the low beam, asked since, drawn when it comes. 16, `DisplayDayNightDesign`: day or night for the map, Audi's navigation uses it; in 0.43 only logged,
   after it the low beam's stand-in (below). Dead ends: `DSICarLight` has settings and broken bulbs (its `ExtLightStatus` is left over, its listener has no call for it); `DSICarEco` lists fog lights only as users of power, on request;
   the unit's data server for phones gets its lights from the same service as we do. Signals, brake, high beam: no second source.
+- **What other cars tell, and what is to do for them: [Lights.md](Lights.md).**
 - **Read in the radio processor's own program** (K3663, 2027-01-02; it fills these services from the car's network). Read, not measured in a car:
   - High beam, low beam, daytime light, signals, fog lights and brake come in one message. It asks for it on every platform, also the C7's. `0/0` is what it says while a signal has never come valid: so in the
     owner's car they do not arrive.

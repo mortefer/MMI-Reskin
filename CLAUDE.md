@@ -8,6 +8,7 @@ Read, in this order (`CLAUDE.local.md`, if it is there, holds what is about the 
 1. `docs/InTheCar.md`: which version ran in the car, what is still to be looked at, how to read what went wrong.
 2. `docs/Working.md`: what is where, **how our Java and the 3D program talk** (do not work that out again), building, checking, sending; tools; traps.
 3. `docs/Design.md`: the look, the user's rules, how the unit works, how each version does it.
+4. `docs/Lights.md`: only for the car's lights and for other cars: what each family tells, what our code still needs.
 
 Never:
 - Put anything of Audi's in here (3D files, pictures, fonts, jars, texts, decompiled code, tables made from them), nor the

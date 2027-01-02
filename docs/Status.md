@@ -11,6 +11,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **What each family of cars tells about its lights** is in [Lights.md](Lights.md), for the menu on other cars.
 - **Changed since 0.43** (not built, not in the car): **the low beam goes with the lighting of the buttons** (`Real.java`; the owner's yes, 2027-01-02), as 0.43's own signal for it is most likely never filled in by
   K3663. Passed: menu, all nine parts. Log: `the buttons are lit: night`, `the buttons are not lit: day`.
   Found with it: high beam, signals and brake cannot be had in a C7, and not by coding either: the unit's own signal table for these cars leaves them out (Design.md, "Read in the radio processor's own program").
