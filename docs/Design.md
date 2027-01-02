@@ -684,6 +684,12 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   `DimmedHeadlight`: by its name the low beam, asked since, drawn when it comes. 16, `DisplayDayNightDesign`: day or night for the map, Audi's navigation uses it; only logged, to see whether it goes with
   the light switch. Dead ends: `DSICarLight` has settings and broken bulbs (its `ExtLightStatus` is left over, its listener has no call for it); `DSICarEco` lists fog lights only as users of power, on request;
   the unit's data server for phones gets its lights from the same service as we do. Signals, brake, high beam: no second source.
+- **Read in the radio processor's own program** (K3663, 2027-01-02; it fills these services from the car's network). Read, not measured in a car:
+  - High beam, low beam, daytime light, signals, fog lights and brake come in one message. It asks for it on every platform, also the C7's. `0/0` is what it says while a signal has never come valid: so in the
+    owner's car they do not arrive. Not a switch in the coding, as far as the program shows; why they do not arrive is decided before it (gateway, the unit's network chip), not looked into.
+  - `DimmedHeadlight` is never filled in by it: **the low beam asked for in 0.43 will most likely never come** with K3663.
+  - `DisplayDayNightDesign` is made from the dimming signal of the button lighting (terminal 58s): night = the buttons are lit. The owner sees the low beam come on together with them (light switch on Auto).
+    So it can stand for the low beam; it would be on with the parking lights alone, too.
 - **Only some known** (`L_PART`): reverse alone adds its lights to the glinting ones; the low beam brings the whole look, strip and rear lights with it. Off looks as if nothing was known.
 - To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
   `signal off`, `the car tells whether it moves`.

@@ -11,6 +11,8 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **Found after 0.43**: its low beam signal is most likely never filled in by K3663; day or night of the map is the button lighting and can stand for the low beam (Design.md, "Read in the radio
+  processor's own program"). Offered to the owner, not built.
 - **New in 0.43** (changed since 0.42): **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
   `Knob.java` assumed the next one until the first click showed it. The starting value is turned round, and so is the stand-in engine in `tests/menu.sh`: with the old value it shows the same
   fault. Passed: menu, all nine parts.
