@@ -25,8 +25,10 @@ final class Note extends Watch {
     private final Field sheets, parts, id, many, off;
     private final Method again;
     private final Object stockFonts;
+    private Field subtitle;
     private Object words;
-    private Method wide;
+    private Method wide, subSize;
+    private Class subClass;
     private int size, rows, low;
     private boolean stock;
     private Composite card, icon;
@@ -145,8 +147,16 @@ final class Note extends Watch {
         icon.setOpacity(seen);
         Composite[] h = title == null ? null : (Composite[]) sheets.get(title);
         if (h != null && h.length > 1 && h[1] != null) {
-            Object in = Menu.field(title.getClass().getName(), "subtitleContainer").get(title);
-            int length = ((Integer) in.getClass().getMethod("getSize", new Class[0]).invoke(in, new Object[0])).intValue();
+            if (subtitle == null) {
+                subtitle = Menu.field(title.getClass().getName(), "subtitleContainer");
+            }
+            Object in = subtitle.get(title);
+            Class cls = in.getClass();
+            if (cls != subClass) {
+                subClass = cls;
+                subSize = cls.getMethod("getSize", new Class[0]);
+            }
+            int length = ((Integer) subSize.invoke(in, new Object[0])).intValue();
             h[1].setPosition(on.number(title, "x") + 236 - (on.number(title, "width") / 2 - length / 2), on.number(title, "y") + 16);
         }
     }

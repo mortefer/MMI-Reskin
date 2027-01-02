@@ -13,6 +13,7 @@ final class Genre extends Watch {
     private final Field table, line, lines, kinds, words, first;
     private final Method state;
     private final Cursor cursor;
+    private static final Object[] NO_ARGS = new Object[0];
 
     Genre(Object list) throws Exception {
         this.list = list;
@@ -47,7 +48,7 @@ final class Genre extends Watch {
                 if (t == null) {
                     continue;
                 }
-                if (((Integer) state.invoke(cell, new Object[0])).intValue() != 2) {        /* 2: a row that cannot be chosen */
+                if (((Integer) state.invoke(cell, NO_ARGS)).intValue() != 2) {        /* 2: a row that cannot be chosen */
                     t.setColor(i == chosen ? 0xffffffff : GREY);
                 }
                 t.setPosition(PLACE - t.getWidth(), t.getPosY());

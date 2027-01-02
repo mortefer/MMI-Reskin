@@ -18,6 +18,8 @@ final class Marks extends Watch {
     private final AbstractWidget[] row;
     private final Composite[] mark;
     private final int[] said;                           /* how each is drawn now: 0 not, 1 plain, 2 chosen */
+    private final int[] putY;
+    private final float[] putOpacity;
     private final Composite[] sheet;                    /* the menu's own sheet each one is on */
     private final Field sheets, id, numbers;
     private final Cursor cursor;
@@ -29,6 +31,12 @@ final class Marks extends Watch {
         mark = new Composite[row.length];
         sheet = new Composite[row.length];
         said = new int[row.length];
+        putY = new int[row.length];
+        putOpacity = new float[row.length];
+        for (int i = 0; i < row.length; i++) {
+            putY[i] = Integer.MIN_VALUE;
+            putOpacity[i] = -1;
+        }
         int[] b = new int[2 + 2 * row.length];
         b[0] = DISC;
         b[1] = DISC + colour;
@@ -74,8 +82,16 @@ final class Marks extends Watch {
                 mark[i].addDrawable(getBitmap(now - 1), 2);
                 mark[i].addDrawable(getBitmap(1 + 2 * i + now), 1);
             }
-            mark[i].setPosition(LEFT, c[0].getPosY() + 5);
-            mark[i].setOpacity(row[i].isEnabled() ? 1f : .35f);
+            int y = c[0].getPosY() + 5;
+            if (putY[i] != y) {
+                putY[i] = y;
+                mark[i].setPosition(LEFT, y);
+            }
+            float o = row[i].isEnabled() ? 1f : .35f;
+            if (putOpacity[i] != o) {
+                putOpacity[i] = o;
+                mark[i].setOpacity(o);
+            }
         }
     }
 
@@ -87,6 +103,8 @@ final class Marks extends Watch {
             mark[i] = null;
             sheet[i] = null;
             said[i] = 0;
+            putY[i] = Integer.MIN_VALUE;
+            putOpacity[i] = -1;
         }
     }
 
@@ -99,6 +117,8 @@ final class Marks extends Watch {
                 mark[i] = null;
                 sheet[i] = null;
                 said[i] = 0;
+                putY[i] = Integer.MIN_VALUE;
+                putOpacity[i] = -1;
             }
         }
         super.disconnecting();
