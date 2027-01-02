@@ -106,7 +106,7 @@ install)
     card; ok "install" MMIRESKIN_INSTALLED "`upd`"; ok "/mnt/app read-only again" "-ur /mnt/app" "`grep /mnt/app /tmp/mounts | tail -1`"
     ok "files on the unit" "`wc -l < $K/unit/files.lst`" "`ls $D | grep -v '^ON$\|^TRY$\|^fonts$' | wc -l`"
     ok "everything else untouched" "`grep -v lsd.sh /tmp/stock`" "`tree | grep -v 'mmi-reskin\|lsd.sh'`"
-    ok "the menu is on, by one line in the start file" "1 1 `grep lsd.sh /tmp/stock | sed 's/.* //'`" "`sed -n 's/^MMIRESKIN_MENU=//p' /mnt/app/mmi-reskin.conf` `grep -c MmiReskin.jar $L` `grep -v MmiReskin.jar $L | /simtools/md5sum`"
+    ok "the menu is on, by one line in the start file" "1 1 `grep lsd.sh /tmp/stock | sed 's/^[^ ]* //'`" "`sed -n 's/^MMIRESKIN_MENU=//p' /mnt/app/mmi-reskin.conf` `grep -c MmiReskin.jar $L` `grep -v MmiReskin.jar $L | /simtools/md5sum`"
     ok "it says so" 1 "`grep -c 'The 3D menu is on' $K/result.txt`"; ok "nothing of it left on the card" 0 "`ls $K | grep -c tmp`"
     tree > /tmp/one; ok "install again" MMIRESKIN_INSTALLED "`upd`"; tree > /tmp/two; ok "the same after it" "`cat /tmp/one`" "`cat /tmp/two`"; ok "the first start is a trial" "ours stock" "`start` `start`"
     sh $D/menu_off.sh > /dev/null; ok "turned off, then installed: on again" "MMIRESKIN_INSTALLED ours" "`upd` `start`"

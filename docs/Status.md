@@ -16,7 +16,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   **Telephone in the main menu: the camera is closer** (the owner, 2027-01-02): 35 % fewer triangles with the allroad (39,311 to 25,347), 31 % with the RS 7, counted on the computer.
   Looked at, not done: the radio's waves drawn over the car. It would paint 67,000 points for each picture instead of 40,000 (the chip skips what the car hides). Telephone's waves are on top already.
   Passed: cars, same, station, drawn with a browser's OpenGL ES on the Mac because Docker did not answer; the installer by hand against a stand-in folder (first time, again, turned off and
-  again, removed, odd start file, other train). Not run yet: the changed `tests/package_in_unit.sh` in the stand-in unit. Nothing of it tried in the car.
+  again, removed, odd start file, other train). The changed `tests/package_in_unit.sh` in the stand-in unit: passed, every part (one fault was the test's own, mended). Nothing of it tried in the car.
   **The second line under "Car" (the drive mode) was hidden by the clock bar** (the owner, 2027-01-02): the name is a little smaller and both are higher, for every entry and in drive select (`src/scene.c`).
   **The bar with the clock in our look** (their yes to the pictures, 2027-01-02): our font, flat and dark with a thin line, grey icons without frames; on every screen, also over the map. Audi makes the bar before our font is in, by the
   code; `Screens.registerWidget` gives it ours when the first screen borrows it. To be looked for in the logs: `our font in the bar with the clock`. Still Audi's: progress bars (media, updates, Google), Asian signs, a second phone's import, charging.
