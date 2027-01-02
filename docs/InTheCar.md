@@ -29,7 +29,8 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   `the knob: right is the entry before` in both runs: the first click after a start went the wrong way (mended after 0.42).
   **Tone is quick**: prepared in 54 ms, slowest picture 9 ms. It was slow only in the very first start after installing 0.41: the interface stood still for 1.5 s just then.
   Ours stalled twice, 461 and 369 ms with 6 and 12 ms of our own work. **The interface stood still for 3.9 s once**, from the open main menu to a screen that is not ours, about 2.5 minutes
-  after the unit's start; our picture missed 0.46 s at the most around then. The longest one seen so far. Which entry was pressed is not in the log, nor why.
+  after the unit's start; our picture missed 0.46 s at the most around then. The longest one seen so far. Which entry was pressed is not in the log, nor why;
+  probably Android Auto (the owner, from memory). To compare: the same switch with the 3D menu off, and a second time in the same run.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
