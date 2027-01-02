@@ -738,6 +738,8 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
     never open; `Page.java` does since 0.45, and `MenuCheck` knows both menus.
 - **K2587, K2568, P3236 (Europe), K3334, P3327 (US): in `trains.txt` after 0.45 without having been seen** (the owner's wish, 2027-01-02). Their names come from the
   update lists of K2589 and K3341; P3236 is known from a car's report. What guards such a unit: `menu_on.sh` changes only a start file it knows, and the first start is a trial.
+- **K2519** (Europe, MU 0389; studied 2027-01-02, never in a car): the same native files as K2589 and K2570. 3,727 uses, none missing; all 1,719 screens open; menu 261 ok. It fits as it is.
+  So K2568 and K2587, between it and K2589 by number, very likely have those files too.
 - **K0539, K0538 (US) and P0040 (Europe, `AUG11`): do not fit, studied 2027-01-02.** The program does: with their own 3D files and compilers shaders, cars, station, same, live,
   live_car and draw all pass; the start file has our place. The Java does not:
   - **Audi's parts have no names there** (`AbstractWidget` has no `widgetName`). `Menu.part`, `Screens`, `Skin` and `Page` find things by name: they would have to go by place, event or picture instead.

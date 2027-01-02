@@ -16,6 +16,7 @@ Read this first in a new session; keep it current. Details are in the other thre
 - **Changed since 0.45, not in a build that was sent:** the installer takes K2587, K2568, P3236 (Europe), K3334 and P3327 (US) too, by the owner's wish (2027-01-02). **Not one of them was seen, not even on a
   computer**; README.md and READ-ME-FIRST.txt say so. Who reports one: ask for the logs and, if it can be had, the firmware.
   Passed: package (all 14 parts, with each of the eleven names).
+- **K2519 (Europe) studied, 2027-01-02: fits as it is** (Design.md, "Other C7 trains"). Into `trains.txt` only after the owner's yes.
 - **`tests/train.sh` could not see what a train lacks, mended 2027-01-02:** `Refs` looked into K3663's own classes first. Again with the train's first: K3663, P3634, K3341, K2589, K2570, K3324
   (and K1006) 3,727 uses, none missing; K0539, K0538, P0040 nine, the light fields.
 - **New in 0.45:** the installer takes K2589 and K2570 (Europe) and K3324 (US) too (the owner's yes, 2027-01-02); studied in Design.md,
