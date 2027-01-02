@@ -55,20 +55,20 @@ static int list_changed(const Menu *a, const Menu *b) { return a->n != b->n || m
 
 static const Which *named(const char *car, int type, int line) { const Which *w = scene_named(car); return w ? w : scene_which(type, line); }
 /* What is looked at on our page: 1 a colour, 2 a car, 3 wheels, by the name the settings have for it; 0 neither. */
-static int looked_at(const Menu *m, char *name, int size) { int k = !m->page ? 0 : m->front >= PAGE_WHEELS && m->front < PAGE_END ? 3 : m->front >= PAGE_COLOURS && m->front < PAGE_WHEELS ? 1 : m->front >= PAGE_CARS && m->front < PAGE_COLOURS ? 2 : 0; if (k) menu_part(m->name[menu_entry(m)], 2, name, size); return k; }
+static int looked_at(const Menu *m, char *name, int size) { int k = !m->page ? 0 : m->front >= PAGE_WHEELS && m->front < PAGE_VOLUME ? 3 : m->front >= PAGE_COLOURS && m->front < PAGE_WHEELS ? 1 : m->front >= PAGE_CARS && m->front < PAGE_COLOURS ? 2 : 0; if (k) menu_part(m->name[menu_entry(m)], 2, name, size); return k; }
 /* Our page, over the car as it would be. */
 static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring, int there, const char *wheels, float near, float faint) {
-    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", NULL, "v", "y", "w", "x", "z" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
+    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", NULL, "v", "y", "w", "x", "z", "h", "o", "s", "r" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
     memset(b, 0, sizeof b); memset(&p, 0, sizeof p);
     for (i = 0; i < m->n; i++) { int id = m->id[i];
         if (id >= PAGE_TOP && id < PAGE_TOP + (int)(sizeof ICON / sizeof *ICON)) { if (!(b[i].icon = ICON[id - PAGE_TOP])) b[i].wheels = wheels; }        /* its button shows those that are set */
-        else if (id >= PAGE_WHEELS) b[i].wheels = menu_part(m->name[i], 2, text[i][0], sizeof text[i][0]);
-        else if (id >= PAGE_COLOURS) b[i].paint = menu_part(m->name[i], 2, text[i][0], sizeof text[i][0]);
+        else if (id >= PAGE_WHEELS && id < PAGE_VOLUME) b[i].wheels = menu_part(m->name[i], 2, text[i][0], sizeof text[i][0]);
+        else if (id >= PAGE_COLOURS && id < PAGE_WHEELS) b[i].paint = menu_part(m->name[i], 2, text[i][0], sizeof text[i][0]);
         else b[i].text = menu_part(m->name[i], 3, text[i][1], sizeof text[i][1]);
         if (id == m->active) p.active = i + 1; }
     i = anim_front(ring); if (i >= m->n) i = 0;
-    p.near = near; p.faint = faint; p.head = m->front >= PAGE_WHEELS ? "Wheels" : "My car"; p.back = "Back"; p.title = menu_part(m->name[i], 0, title, sizeof title); p.line = there ? menu_part(m->name[i], 1, line, sizeof line) : "The car is on its way";
-    if (there && m->front >= PAGE_WHEELS && (there = scene_wheels_there(b[i].wheels)) != 1) p.line = there ? "They could not be read" : "On their way";
+    p.near = near; p.faint = faint; p.head = m->front >= PAGE_WHEELS && m->front < PAGE_VOLUME ? "Wheels" : "My car"; p.back = "Back"; p.title = menu_part(m->name[i], 0, title, sizeof title); p.line = there ? menu_part(m->name[i], 1, line, sizeof line) : "The car is on its way";
+    if (there && m->front >= PAGE_WHEELS && m->front < PAGE_VOLUME && (there = scene_wheels_there(b[i].wheels)) != 1) p.line = there ? "They could not be read" : "On their way";
     scene_page(w, h, car, ring, b, &p);
 }
 

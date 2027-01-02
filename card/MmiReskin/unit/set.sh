@@ -19,6 +19,8 @@ case "$KEY" in
     CAR) one_of $CARS || no "No such car" ;;
     COLOUR) one_of $COLOURS || no "No such colour" ;;
     WHEELS) one_of $WHEELS || no "No such wheels" ;;
+    VOLUME|VENT) one_of $STYLES || no "No such style" ;;
+    VOLUME_SIZE|VENT_SIZE) one_of $SIZES || no "No such size" ;;
     *) no "No such setting" ;;
 esac
 mount -uw /mnt/app || no "Could not write in the unit"
