@@ -51,6 +51,7 @@ final class Skin {
         }
         on = true;
         styles();
+        Popups.read();
         Object t;
         try {
             Object loader = Menu.field(VIEW.concat("HMITerminalImpl"), "imageLoader").get(null);

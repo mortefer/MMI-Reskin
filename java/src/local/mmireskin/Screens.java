@@ -63,6 +63,7 @@ final class Screens extends WidgetRegistry {
     public void newScreenConnected(Screen s) {
         if (!off) {
             try {
+                Popups.apply(s);
                 boolean now = s.getID() == STATION;
                 if (!now && whole(s)) {
                     back(station);                      /* the screen for storing a station shares its parts; a pop-up does not */

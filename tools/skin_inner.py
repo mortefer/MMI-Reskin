@@ -188,15 +188,13 @@ def popup_panel(w, h, r, style="default"):
     d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - r
     a = np.clip(.5 - d * 2, 0, 1)
     if style == "subtle":
-        line = np.clip(1.0 - np.abs(d + .6) * 1.1, 0, 1)
-        v = np.array([17., 20., 25.]) * (1 - line[..., None]) + np.array([74., 80., 94.]) * line[..., None]
-        p = np.dstack([v, (a * (.66 + .12 * line))[..., None] * 255])
+        v = np.zeros((h * k, w * k, 3)) + np.array([16., 19., 24.])
+        p = np.dstack([v, (a * .62)[..., None] * 255])
     elif style == "accent":
-        line = np.clip(1.35 - np.abs(d + .8) * 1.45, 0, 1)
-        glow = np.exp(-(np.clip(-(d + .8), 0, None) / 7.) ** 1.5) * .12
-        v = np.array([24., 20., 17.]) * (1 - glow[..., None]) + np.array([50., 36., 22.]) * glow[..., None]
+        line = np.clip(1.4 - np.abs(d + .8) * 1.5, 0, 1)
+        v = np.zeros((h * k, w * k, 3)) + np.array([24., 21., 18.])
         v = v * (1 - line[..., None]) + np.array([255., 150., 50.]) * line[..., None]
-        p = np.dstack([v, (a * (.94 + .06 * line))[..., None] * 255])
+        p = np.dstack([v, (a * (.96 + .04 * line))[..., None] * 255])
     else:
         line = np.clip(1.5 - np.abs(d + .8) * 1.5, 0, 1)
         v = 26 * (1 - line) + 118 * line
@@ -214,7 +212,7 @@ def popup_slices(style):
     names = {'tl': 8181, 'tc': 8180, 'tr': 8182, 'ml': 8178, 'mc': 8177, 'mr': 8179, 'bl': 8175, 'bc': 8174, 'br': 8176}
     size = {k: Image.open(AUDI[n]).size for k, n in names.items()}
     cw, ch = size['tl']
-    r = min(cw, ch) * (.36 if style == "subtle" else .55)
+    r = min(cw, ch) * (.38 if style == "subtle" else .55)
     img = popup_panel(2 * cw + 1, 2 * ch + 1, r, style)
     boxes = {'tl': (0, 0, cw, ch), 'tc': (cw, 0, cw + 1, ch), 'tr': (cw + 1, 0, 2 * cw + 1, ch),
              'ml': (0, ch, cw, ch + 1), 'mc': (cw, ch, cw + 1, ch + 1), 'mr': (cw + 1, ch, 2 * cw + 1, ch + 1),
@@ -227,14 +225,14 @@ def popup_slices(style):
 
 def popin_card(n, style):
     w, h = Image.open(AUDI[n]).size
-    popup_put(n, popup_panel(w, h, min(w, h) * (.036 if style == "subtle" else .055), style), style)
+    popup_put(n, popup_panel(w, h, min(w, h) * (.038 if style == "subtle" else .055), style), style)
 
 def popup_icon(n, name, style):
     if n not in AUDI or name not in NAMES:
         return
     w, h = Image.open(AUDI[n]).size
     if style == "subtle":
-        img = faint(glyph(w, h, name, (226, 231, 240), size=min(w, h) * .72), .80)
+        img = faint(glyph(w, h, name, (226, 231, 240), size=min(w, h) * .72), .78)
     elif style == "accent":
         img = glyph(w, h, name, (255, 240, 222))
     else:

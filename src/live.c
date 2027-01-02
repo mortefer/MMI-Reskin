@@ -58,7 +58,7 @@ static const Which *named(const char *car, int type, int line) { const Which *w 
 static int looked_at(const Menu *m, char *name, int size) { int k = !m->page ? 0 : m->front >= PAGE_WHEELS && m->front < PAGE_VOLUME ? 3 : m->front >= PAGE_COLOURS && m->front < PAGE_WHEELS ? 1 : m->front >= PAGE_CARS && m->front < PAGE_COLOURS ? 2 : 0; if (k) menu_part(m->name[menu_entry(m)], 2, name, size); return k; }
 /* Our page, over the car as it would be. */
 static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring, int there, const char *wheels, float near, float faint) {
-    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", NULL, "v", "y", "w", "x", "z", "h", "o" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
+    static char text[MAXITEMS][2][16]; static const char *const ICON[] = { "a", "u", NULL, "v", "y", "w", "x", "z", "h", "o", "s", "r" }; char title[96], line[96]; Button b[MAXITEMS]; Page p; int i;
     memset(b, 0, sizeof b); memset(&p, 0, sizeof p);
     for (i = 0; i < m->n; i++) { int id = m->id[i];
         if (id >= PAGE_TOP && id < PAGE_TOP + (int)(sizeof ICON / sizeof *ICON)) { if (!(b[i].icon = ICON[id - PAGE_TOP])) b[i].wheels = wheels; }        /* its button shows those that are set */
