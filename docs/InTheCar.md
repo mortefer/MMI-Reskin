@@ -41,7 +41,7 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
-## To look at with the version after 0.41
+## To look at with 0.42
 
 Parked, engine on, main menu open. What is on at the car should be on at the one in the picture, within a moment:
 1. Daytime light, low beam, high beam, left and right signal, hazards, rear fog light; brake and reverse with the foot on the brake.

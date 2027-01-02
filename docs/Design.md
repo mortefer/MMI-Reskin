@@ -200,6 +200,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.39 | all our rings go with the hand, "Knob direction" reverses them; every package takes K3663, P3634 and K3341 | **a US C7.5 with K3341 (2026-12-31, by the owner's words, no logs): works, now and then a little slow, no other faults**; whether smooth edges were on is not known. Wishes: wheels, colours (colours are in "My car") |
 | 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | 45 minutes in the owner's car without a hang; **Tone, Telephone and Setup MMI with Audi's old pictures** |
 | 0.41 | Audi's old pictures in our places mended; Tone without the driver's side wheels; the route's arrows point to the pin; Android Auto seen from further back; station logos in the testers' package too, with a notice | in the owner's car: menus, arrows, Android Auto view and Tone's wheels as meant; Tone slow to appear right after the start |
+| 0.42 | the real car's lights on the 3D car, wheels and Navigation's road stand and roll with it; installing turns the 3D menu on; Telephone closer; the drive mode under "Car" visible; our look for the clock bar and the car's height; logs to a USB stick too | not tried |
 
 ## Pictures (outside this repo)
 
@@ -663,7 +664,7 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   chip leaves out what the car hides. The same to the dot as before (`tests/same.sh`, `PART_LATE` is the old order).
 - Not while the car comes, and not with smooth edges: how the chip smooths by coverage in this order is not known.
 
-### The real car's lights, and wheels that roll with it (after 0.41, not tried in the car yet)
+### The real car's lights, and wheels that roll with it (0.42, not tried in the car yet)
 
 The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, `drive.c` keeps time, `scene.c` (`lampgeo`, `carlights`) draws; how they talk: Working.md.
 

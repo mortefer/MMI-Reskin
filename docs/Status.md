@@ -1,15 +1,16 @@
-# Where it stands (2026-12-31)
+# Where it stands (2027-01-02)
 
 Read this first in a new session; keep it current. Details are in the other three files of this folder.
 
 ## Now
 
-- **Last build: 0.41** (2026-12-31), release v0.41, the latest one on GitHub. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
+- **Last build: 0.42** (2027-01-02), sent to the owner, not released on GitHub, not in a car yet. All 14 parts of the check passed on it.
+- **0.41** (2026-12-31), release v0.41, the latest one on GitHub. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
   In the owner's car since 2026-12-31: the menus are right again (by their word, no logs yet). So are the arrows in Navigation, the Android Auto view
   and Tone without the driver's side wheels. Open: Tone was slow to appear, opened right after the start of the unit; is it also later on?
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
-- **Changed since 0.41**: README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
+- **New in 0.42** (changed since 0.41): README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
   **Installing turns the 3D menu on** (the owner, 2027-01-02), also over a version where it was off: so the card brings it back without the green menu and developer mode (`final/setup.sh`).
   A start file that is not as expected: installed, the menu stays off, `result.txt` says why. The phone app does not run `setup.sh`: there a first installation stays off as before.
@@ -27,7 +28,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   How the Java and the 3D program talk is written down in Working.md (the owner's wish).
   Turn signals run from the middle of the car outwards, in front and behind, on every car (the owner, 2027-01-02: so it stays, no choice in "My car").
   Passed: move, live_car, live, menu (new part `car`, through Audi's own dispatcher), threads (its stand-in for the graphics first lacked a call), draw, station, same, cars, shaders, the unit's compiler; on P3634 and K3341 every class and method used is there.
-  Not run: the whole check, memory. Not built as a zip. Nothing of it tried in the car.
+  Nothing of it tried in the car.
   USB sticks: `13` Save logs also writes to `/fs/usb0_0` / `/fs/usb1_0` (`common.sh`); the final script gets 180 s instead of 60 s in the package (`package.py`), so a slower USB copy does not end in error 113. The 180 s timeout was tried in the US K3341 car; saving logs to a USB stick has not been tried in a car.
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the

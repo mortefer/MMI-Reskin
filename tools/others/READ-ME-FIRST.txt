@@ -64,6 +64,8 @@ WHAT TO LOOK AT
   - Radio, Media, Tone, Phone: the new look, with the car behind the lists?
   - Change the volume while a list is open. Reversing camera, a phone call.
   - Is the map in the cockpit as smooth as before?
+  - Parked, engine on, main menu open: do the lights of the car in the picture
+    follow yours (low and high beam, signals, hazards, brake, reverse)?
 
 IF SOMETHING IS WRONG
   - First, BEFORE any (other) restart: green menu, "13. Save the logs on the
