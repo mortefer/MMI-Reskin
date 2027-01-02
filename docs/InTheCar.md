@@ -41,6 +41,10 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
+## To look at with the version after 0.42
+
+- Main menu right after a start: does the very first click go with the hand, to the right and, after another start, to the left?
+
 ## To look at with 0.42
 
 Parked, engine on, main menu open. What is on at the car should be on at the one in the picture, within a moment:

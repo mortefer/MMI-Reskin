@@ -10,6 +10,9 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Open: Tone was slow to appear, opened right after the start of the unit; is it also later on?
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **Changed since 0.42**: **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
+  `Knob.java` assumed the next one until the first click showed it. The starting value is turned round, and so is the stand-in engine in `tests/menu.sh`: with the old value it shows the same
+  fault. Passed: menu, all nine parts. Not built as a zip, not tried in the car.
 - **New in 0.42** (changed since 0.41): README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
   **Installing turns the 3D menu on** (the owner, 2027-01-02), also over a version where it was off: so the card brings it back without the green menu and developer mode (`final/setup.sh`).
@@ -91,8 +94,7 @@ Until it is understood or many drives have gone well:
 ## To ask, to read, after the next drive
 
 What to look at is in InTheCar.md, per version. First of all, from the logs of 0.39:
-1. `the knob: right is the next entry` = our assumption was right. `... the entry before` = change the starting value of `next` in
-   `Knob.java`, or the first click after each start goes the wrong way (promised to the owner for the next build).
+1. `the knob: right is the entry before`: so it is in the owner's car, and assumed after 0.42. `... the next entry` in another car: there the first click after a start goes the wrong way.
 2. `prepared <n>: ms, way` and `behind <n>: ...`: what each background costs on the real chip.
 3. `drive mode ...`: is the mode in the menu's Car the one that is set?
 4. From the US car: which screen lags, and is it gone without smooth edges? In the owner's speed test (0.9) they cost 29-39 against 20-26 pictures/s

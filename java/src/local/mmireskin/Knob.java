@@ -18,7 +18,7 @@ final class Knob {
     private static final File CONF = new File(Menu.DIR.concat(".conf"));
     private static long time = -1, size = -1;
     private static boolean other;
-    private static boolean next = true;                 /* the engine: a right turn goes to the next entry, the one on the right */
+    private static boolean next;                        /* the engine: a right turn goes to the next entry, the one on the right. Not so in the car (the owner, 2027-01-02) */
     private static boolean known;
     private static int sent = -1;
     private static long last;
