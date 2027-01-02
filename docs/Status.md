@@ -54,6 +54,8 @@ Read this first in a new session; keep it current. Details are in the other thre
   Nothing of it tried in the car.
   USB sticks: `13` Save logs also writes to `/fs/usb0_0` / `/fs/usb1_0` (`common.sh`); the final script gets 180 s instead of 60 s in the package (`package.py`), so a slower USB copy does not end in error 113. The 180 s timeout was tried in the US K3341 car; saving logs to a USB stick has not been tried in a car.
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
+- **A third car: an RS 6 C7.5 with P3634** (MU 0910, 2027-01-01, issue #3): the 3D menu and the green menu work, with 0.41 and its installer changed. So all three trains we take have run in a car.
+  By its owner's words, no logs of a drive. Their wish: their own wheels, which are not among the five.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
   version was not said (0.39 was announced), whether smooth edges were on is not known. Its owner's wishes: wheels and colours.
 - **New in 0.40**:

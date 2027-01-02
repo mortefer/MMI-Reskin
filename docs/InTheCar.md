@@ -2,6 +2,8 @@
 
 As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_1 (MU1425), English.
 
+Other cars, by their owners' words only: a US C7.5 with K3341 (2026-12-31) and an RS 6 with P3634 (2027-01-01, issue #3). Status.md has both.
+
 ## What the car has shown
 
 - **0.26 runs there (the user, 2026-12-30: "looking very very good")**: "My car" opens, a colour is on the car almost at once, another

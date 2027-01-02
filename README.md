@@ -41,7 +41,7 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 | Version | |
 |---|---|
 | `MHI2_ER_AU57x_K3663_1` | runs in a car |
-| `MHI2_ER_AU57x_P3634` | in an RS 6, 0.41 with its installer changed (issue #3) |
+| `MHI2_ER_AU57x_P3634` | runs in a car |
 | `MHI2_US_AU57x_K3341` | runs in a car |
 
 The installer refuses every other version and changes nothing there.

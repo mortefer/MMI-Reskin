@@ -100,7 +100,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 4. The live menu over the stock one: **done, comes by itself in the car since 0.14** (2026-12-29).
 5. The inner screens and the other eight cars: made (0.17 to 0.23). Drive select with our car: made (0.24).
 6. Live car behind every list, our own page, less load on the chip, rings that turn with the hand: made (0.25 to 0.39).
-7. A zip for P3634 and K3341, without the logos: done (0.29); K3341 runs in a car. K1006 needs a Chinese font first.
+7. A zip for P3634 and K3341, without the logos: done (0.29); both run in a car (K3341 2026-12-31, P3634 2027-01-01). K1006 needs a Chinese font first.
 8. **Now**: [Status.md](Status.md).
 
 ## How the unit does it
@@ -722,7 +722,7 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
 ### Other C7 trains (checked on the computer 2026-12-30; K3341 runs in a US car since 2026-12-31)
 - Again after each version: `tests/train.sh`. 0.24 on P3634: nothing missing, all 1,781 screens open. Drive select itself was only
   tried on K3663's classes.
-- **P3634** (Europe): 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.
+- **P3634** (Europe): **runs in a car**, an RS 6 (MU 0910, 2027-01-01, issue #3: 0.41 with its installer changed; menu and green menu work, by the owner's words, no logs). 3D file, shader compiler, fonts, start-up file the same; every one of the 1,781 screens opens with our look.
 - **K3341** (US): 3D file, fonts, start-up file the same, the compiler takes our shaders, all its 1,777 screens open. Texts are worded
   differently but the numbers mean the same.
 - **K1006** (China): Java and shaders fit, the 3D file is another build with the same nine cars. Our two fonts have no Chinese

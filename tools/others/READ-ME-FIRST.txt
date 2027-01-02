@@ -9,7 +9,7 @@ FOR WHICH CARS
 @TRAINS@
   Any other version is refused and nothing is changed.
   It has run in three cars so far: an A6 allroad with K3663, a US car with
-  K3341 and an RS 6 with P3634 (0.41, with its installer changed).
+  K3341 and an RS 6 with P3634.
 
 PLEASE KNOW THIS FIRST
   - One car's MMI froze once while this was on, then restarted by itself. While
