@@ -22,6 +22,7 @@ const Which *scene_which(int type, int line);            /* never NULL: an unkno
 /* May be changed at any time; what is drawn next has it. The names: silver white black grey blue red brown green. */
 int  scene_paint(const char *name);                     /* 0: no such colour, it stays as it is */
 const float *scene_colour(int silver);                  /* of the paint now, or of the silver */
+void scene_tilts(float *least, float *most);           /* how far that tilt may go, from the last picture */
 void scene_orbit(float yaw, float tilt);                /* the car turned by hand, and the camera higher (above 0) or lower: radians, 0 0 as the scene is made */
 void scene_lamps(int lit, float sweep);                 /* the lights that are on in the real car, see Drive in drive.h; -1: not known, then they only glint. Only seen with scene_shine */
 void scene_shine(int on);                               /* lamps mirrored in paint and windows, and lights that dazzle */

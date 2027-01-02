@@ -26,11 +26,12 @@ share only small files in `/tmp` (memory, gone at a restart), each written by on
 |---|---|---|---|
 | `menu` | `Menu.write()` | `menu_parse()` in `menu.c` | `MR2 number shown front pressed night active arrows level entries`, a line `id usable name` for each entry, `END number`. 2048 bytes in one go. shown: 0 nothing, 1 the menu, 4 with the key to "My car", 5 with the hint too, 3 our page, 2 a screen of Audi's with a scene behind it (front is then the shade's number) |
 | `lights` (0.42) | `Real.java` | `drive_parse()` in `drive.c` | `LR1 number lights pace END number`, 48 bytes. lights: bits as in `drive.h`, -1 not told; with 4096 only low beam and reverse are known. pace: 0 stands, 1 to 6 in steps of 10 km/h, -1 not known |
+| `turn` (after 0.43) | `Turn.java` | `turn_parse()` in `turn.c` | `TR1 number x y down END number`, 64 bytes. x, y: how far the finger has gone in all, right and down; down: it is on the pad |
 | `alive` | `live.c`, ten times a second | `Menu.watch()` | a number that counts, and `c` once the car is loaded. It stops for a second: the stock menu comes back |
 | `ready`, `go` | `live.c`, then `menu.sh` | `menu.sh`, then `live.c` | the window has a picture; the window has its place on the screen |
 | `java.log`, `menu.log` | each its own | people | the logs; `java.log` takes 170 lines, 40 of them for `Pulse`, 30 for `Real` |
 
-- The number is first and last in `menu` and `lights`, so a file caught half written does not count and the one before stays.
+- The number is first and last in `menu`, `lights` and `turn`, so a file caught half written does not count and the one before stays.
 - Settings go the other way round: `Page.java` or the green menu write `/mnt/app/mmi-reskin.conf`, `live.c` reads it once a second (`settings_read()`).
 - **Threads in the Java**: `Menu.watch()` is our own, a turn each 150 ms; all that is asked again and again hangs there (`state()`, `Pulse.look()`,
   `Real.look()`, `Page.seen()`). What touches the screen goes through `Menu.onHmi()` to the interface's thread. What Audi's services tell comes on the thread
@@ -41,7 +42,7 @@ share only small files in `/tmp` (memory, gone at a restart), each written by on
 - **One turn of `live()`**: count, settings (once a second), `look()` at the menu, `car_does()` for the lights, then one of four: a scene behind a list (`scene_behind`),
   our page (`page`), nothing, or the menu (`anim_step`, `scene_draw`). `rest()` slows it down to 15 pictures a second when nobody turns.
 - **To add a value**: Java note -> its file -> parser -> `Anim` (what moves) or a setter of `scene.c` (how it looks). A new C file goes into `build.sh` and into the
-  tests that build the whole program (`draw`, `live`, `memory`, `threads`). A new shader: one more in the count in `tests/all.sh`.
+  tests that build the whole program (`draw`, `live`, `live_car`, `memory`, `threads`). A new shader: one more in the count in `tests/all.sh`.
 
 ## Needed on the computer
 
@@ -59,8 +60,8 @@ No full run and no build to send (the user, 2026-12-31). `J=../Tooling/K3663_MU1
 |---|---|
 | Java of the menu, "My car", drive select | `tests/menu.sh $J` (makes the jar itself, about a minute) |
 | Java of the inner screens | `java/build.sh`, then `tests/skin.sh $J $F/hmi <out> ../Tooling/mmi-reskin/pictures/stock-screens` |
-| `live.c`, `menu.c`, `drive.c` | `tests/live.sh $F/content.kzb <out>`, `tests/live_car.sh $F/content.kzb` (half a minute) |
-| `anim.c`, `drive.c` | `tests/move.sh` (seconds) |
+| `live.c`, `menu.c`, `drive.c`, `turn.c` | `tests/live.sh $F/content.kzb <out>`, `tests/live_car.sh $F/content.kzb` (half a minute) |
+| `anim.c`, `drive.c`, `turn.c` | `tests/move.sh` (seconds) |
 | scenes, shaders | `tests/station.sh $F/content.kzb <out>`, `tests/draw.sh`, `tests/same.sh`, `tests/shaders.sh $F/lib` |
 | loading the car | `tests/threads.sh $F/content.kzb` |
 | `card/` | the lint below; the part of `tests/package_in_unit.sh` it touches |

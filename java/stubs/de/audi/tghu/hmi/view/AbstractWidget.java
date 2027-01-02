@@ -9,6 +9,7 @@ public abstract class AbstractWidget {
     public void touchPadPressed(TouchEvent e) { }
     public void touchPadReleased(TouchEvent e) { }
     public void touchPadPositionMoved(TouchEvent e) { }
+    public void touchPadPalmRecognized(TouchEvent e) { }
     public void touchPadCharactersRecognized(TouchEvent e) { }
     protected HMITerminalImpl terminal;
     protected fi.hybrid.hwg.Bitmap getBitmap(int n) { return null; }

@@ -378,7 +378,8 @@ static int paint_, shine_;
 int scene_paint(const char *name) { int i; for (i = 0; i < (int)(sizeof PAINTS / sizeof *PAINTS); i++) if (!strcmp(name, PAINTS[i].name)) { paint_ = i; return 1; } return 0; }
 const float *scene_colour(int silver) { return PAINTS[silver ? 0 : paint_].c; }
 void scene_shine(int on) { shine_ = on; }
-static float yaw_, tilt_;
+static float yaw_, tilt_, least_, most_;
+void scene_tilts(float *least, float *most) { *least = least_; *most = most_; }
 void scene_orbit(float yaw, float tilt) { yaw_ = yaw; tilt_ = tilt; }
 void scene_lamps(int lit, float sweep) { lamps_ = lit; sweep_ = sweep; }
 /* k: metallic, glossy, has the picture, own light */
@@ -930,13 +931,17 @@ static void camera(const Anim *a, float th, V3 *eye, V3 *look, float *fov) {
         l = mixv(l, turned(KIND[K_PHONE].at, th), ease(z3, 0, .6f)); *fov += z3 * (KIND[K_PHONE].fov - 24); if (z3 > .5f && !calm) eye->y += (z3 - .5f) * .03f * sinf(t * .9f); }
     *look = l;
 }
+#define PAGE_SIDE .7f
+static float along(float dx, float dz, float th) { return fabsf(dx * cosf(th) - dz * sinf(th)); }        /* 1: seen from the front or from behind, 0: from the side */
 /* Turned by hand: the further round, the more the camera looks at the car's middle; never into the floor, never over the top. */
-static void orbit(V3 *eye, V3 *at) {
-    float f = (1 - cosf(yaw_)) / 2, r, h, dx, dy, dz, b; if (yaw_ == 0 && tilt_ == 0) return;
-    at->x *= 1 - f; at->z *= 1 - f; dx = eye->x - at->x; dy = eye->y - at->y; dz = eye->z - at->z; h = sqrtf(dx * dx + dz * dz); r = sqrtf(h * h + dy * dy); b = atan2f(dy, h) + tilt_;
-    if (b > .85f) b = .85f;
-    if (at->y + r * sinf(b) < .35f) b = asinf((.35f - at->y) / r);
-    dx /= h; dz /= h; h = b > .35f ? (b - .35f) / .5f : 0; r *= 1 + .14f * f + .30f * h; at->y -= .30f * f + .55f * h;       /* from the side and from above it takes more room, and the buttons are below */
+static void orbit(V3 *eye, V3 *at, float th) {
+    float f = (1 - cosf(yaw_)) / 2, r, h, dx, dy, dz, b, b0, top, low, side;
+    at->x *= 1 - f; at->z *= 1 - f; dx = eye->x - at->x; dy = eye->y - at->y; dz = eye->z - at->z; h = sqrtf(dx * dx + dz * dz); r = sqrtf(h * h + dy * dy); b0 = atan2f(dy, h); b = b0 + tilt_;
+    top = b0 > .85f ? b0 : .85f; low = eye->y < .35f ? b0 : asinf((.35f - at->y) / r); least_ = low - b0; most_ = top - b0; if (yaw_ == 0 && tilt_ == 0) return;
+    if (b > top) b = top;
+    if (b < low) b = low;
+    dx /= h; dz /= h; top = b0 > .35f ? b0 : .35f; h = b > top ? (b - top) / .5f : 0; r *= 1 + .14f * f + .30f * h; at->y -= .30f * f + .55f * h;       /* from the side and from above it takes more room, and the buttons are below */
+    if (calm) { side = along(dx, dz, th - yaw_) - along(dx, dz, th); r *= 1 + .16f * f + (side > 0 ? PAGE_SIDE * side : 0); }        /* our page has words beside it */
     *eye = v3(at->x + dx * r * cosf(b), at->y + r * sinf(b), at->z + dz * r * cosf(b));
 }
 static float nearest(V3 e, float th) {  /* how far the camera is from the car's box: sets where drawing begins */
@@ -1219,7 +1224,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     float C[3], t = a->t, th = angle(a, a->car) + yaw_, fov, op = a->E[K_CAR] < .004f ? 0 : a->E[K_CAR], X = a->E[K_SOUND] < .004f ? 0 : a->E[K_SOUND], z3 = a->Z[K_PHONE], in = a->E[K_PHONE] > z3 ? a->E[K_PHONE] : z3, near, win, tot = 0, back, e; M4 body, mir, vp, px = ident(); V3 eye, look_, lp; int i, k; const float *K = a->E;
     {   int i0 = (int)floorf(a->pos), n = a->n; float f = a->pos - i0; const float *p = KIND[a->kind[((i0 % n) + n) % n]].c, *q = KIND[a->kind[(((i0 + 1) % n) + n) % n]].c; for (i = 0; i < 3; i++) C[i] = p[i] + (q[i] - p[i]) * f; }
     body = mul(rotY(th), move(-.165f, 0, -CZ)); mir = ident(); mir.m[5] = -1; mir = mul(mir, body);
-    stand(a); camera(a, th, &eye, &look_, &fov); orbit(&eye, &look_); near = nearest(eye, th);
+    stand(a); camera(a, th, &eye, &look_, &fov); orbit(&eye, &look_, th); near = nearest(eye, th);
     vp = mul(persp(fov, (float)w / h, near, 60.f), look(eye, look_, &RX, &UY)); {
     px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
     for (i = 0; i < K_PLAIN; i++) if (i != K_PHONE) tot += a->Z[i];

@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 K=$(cd "$(dirname "$1")" && pwd); O=$(mkdir -p "$2" && cd "$2" && pwd)
 docker run --rm -v "$PWD":/w:ro -v "$K":/k:ro -v "$O":/out -w /w mmi-reskin-mesa:1 sh -euc '
-S="src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c src/drive.c tests/window_mesa.c"; F="-std=gnu99 -g -Wall -Wextra"
+S="src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c src/drive.c src/turn.c tests/window_mesa.c"; F="-std=gnu99 -g -Wall -Wextra"
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1; : > /tmp/mmi-reskin.go
 gcc $F -O2 -o /tmp/plain $S -lEGL -lGLESv2 -lm -lpthread
 gcc $F -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -o /tmp/asan $S -lEGL -lGLESv2 -lm -lpthread

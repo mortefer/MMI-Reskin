@@ -6,11 +6,13 @@
  *   /tmp/mmi-reskin.go      from menu.sh: the window has its place in the screen setup
  *   /tmp/mmi-reskin.menu    from our Java: what the menu shows
  *   /tmp/mmi-reskin.lights  from our Java: the real car's lights, and how fast its wheels turn, roughly; see drive.h
+ *   /tmp/mmi-reskin.turn    from our Java: the finger on the touch pad, see turn.h
  *   /tmp/mmi-reskin.alive   from here, ten times a second: when it stops counting, the stock menu comes back
  *                           with a c behind the number once the car is there: from then on a station may show it
  * It draws only while the menu, our page or a screen with a scene of ours behind it is on. */
 #include "live.h"
 #include "drive.h"
+#include "turn.h"
 #include "scene.h"
 #include "window.h"
 #include <GLES2/gl2.h>
@@ -57,6 +59,13 @@ static void car_does(Drive *d, double s) {
     if (d->bits >= 0 && d->bits & L_PART && !(told & 4)) { told |= 4; printf("the car tells some of its lights, unit on for %.0f s\n", now()); fflush(stdout); }
     if (d->bits >= 0 && !(d->bits & L_PART) && !(told & 1)) { told |= 1; printf("the car tells its lights, unit on for %.0f s\n", now()); fflush(stdout); }
     if (drive_known(d) && !(told & 2)) { told |= 2; printf("the car tells whether it moves, unit on for %.0f s\n", now()); fflush(stdout); } }
+/* The touch pad turns the car: at Car in the main menu, in drive select, and on our page while the whole car is there. Menu.turns() in our Java says the same. */
+static int turned(Turn *n, const Menu *m, const Menu *was, int car, double s) {
+    static int told; char b[65]; int k = menu_kind(m->front), i, f = open(TMP ".turn", O_RDONLY); float least, most; if (f >= 0) { i = read(f, b, sizeof b - 1); close(f); if (i > 0) turn_parse(b, i, n); }
+    if ((!m->shown && !m->page) || m->page != was->page) turn_reset(n);
+    scene_tilts(&least, &most); i = turn_step(n, car && (m->page ? m->front < PAGE_WHEELS : m->shown && (k == K_CAR || (k >= K_OFFROAD && k < K_PLAIN))), m->front != was->front, least, most, s > 1 ? 1 : (float)s); scene_orbit(n->yaw, n->tilt);
+    if (i && !told) { told = 1; printf("the car is turned by hand, unit on for %.0f s\n", now()); fflush(stdout); }
+    return i; }
 static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_scene(m, i); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; anim_height(a, m->level, m->arrows, m->front == m->active); if (a->held) a->ride = a->height; }
 /* Nobody turns: fewer pictures, the cockpit's map needs the same chip. The knob ends it at once. */
 static void rest(const Menu *m, double t, double touched) { while (t - touched > REST && now() - t < CALM && !stopping) { Menu q = *m; usleep(5000); look(&q); if (q.number != m->number) break; } }
@@ -83,13 +92,13 @@ static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring,
 
 int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     static Anim an, st, pg, pr; static Menu m, was; static Settings set, now_set; const Which *which = (settings_read(&set), named(set.car, type, line)), *want; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0, NULL, 0, 0 }; char err[256] = "?", look_[96], paint[96], rims[96]; int wheels = 0; float zoom = 0, faint = 0; int got = 0, looks, i, rc = 0, beat = -1, car = 0, left = 0; long behinds = 0; pthread_t th;
-    static Drive dr; double drove = now(); static Anim wm; int warm = 0; double warmed = 0, took, slow = 0, since = 0, told = 0, touched = 0; long shots = 0;
+    static Drive dr; static Turn tn; double drove = now(); static Anim wm; int warm = 0; double warmed = 0, took, slow = 0, since = 0, told = 0, touched = 0; long shots = 0;
     double last, t, seen, cpu, c, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
 #endif
-    drive_init(&dr); unlink(TMP ".ready"); unlink(TMP ".alive"); now_set = set;
+    drive_init(&dr); turn_init(&tn); unlink(TMP ".ready"); unlink(TMP ".alive"); now_set = set;
     f = window_free_kb(); printf("the car: %d %d, %s, %s, wheels %s\n", which->type, which->line, set.colour, set.shine ? "with lamps" : "without lamps", set.wheels); scene_paint(set.colour); strcpy(paint, set.colour); strcpy(rims, set.wheels); scene_wheels(rims); scene_shine(set.shine); printf("smooth edges %s\n", smooth && set.smooth ? "on" : "off"); printf("live: free memory %.1f MB, unit on for %.1f s\n", f / 1024., now()); fflush(stdout);
     if (f >= 0 && f < NEED_KB) { printf("ERROR: too little free memory, not starting\n"); return 4; }
     if (!scene_read(kzb, which)) { printf("ERROR: no thread to read the car\n"); return 1; }
@@ -113,7 +122,8 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
         if (!car) {                     /* a menu opened this early sees the empty stage first */
             if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
             if (car) { an.coming = pg.coming = 1; if (!m.shown) an.there = 1; if (!m.page) pg.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
-        was = m; look(&m); car_does(&dr, t - drove); drove = t;
+        was = m; look(&m); car_does(&dr, t - drove); if (turned(&tn, &m, &was, car, t - drove)) touched = t;
+        drove = t;
         if (m.number != was.number || !car || (m.page ? pg.there : an.there) < 1) touched = t;
         if (m.number != was.number) { if (m.page) settings_read(&now_set); if (m.front != was.front || m.page != was.page) turned_ = t; }     /* the page says "kept" only once it is written */
         if (memcmp(&now_set, &set, sizeof set)) { if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); }

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 K=$(cd "$(dirname "$1")" && pwd); O=$(mkdir -p "$2" && cd "$2" && pwd)
 docker run --rm -v "$PWD":/w:ro -v "$K":/k:ro -v "$O":/out -w /w mmi-reskin-mesa:1 bash -uc '
 export EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 T=/tmp/mmi-reskin F=0
-S="src/main.c src/live.c src/drive.c src/menu.c src/kzb.c src/scene.c src/anim.c tests/window_mesa.c"
+S="src/main.c src/live.c src/drive.c src/turn.c src/menu.c src/kzb.c src/scene.c src/anim.c tests/window_mesa.c"
 gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -Isrc -o /tmp/parse tests/menu_check.c src/menu.c src/anim.c -lm && /tmp/parse || F=1
 gcc -std=gnu99 -g -Wall -Wextra -O1 -fsanitize=address,undefined -fno-omit-frame-pointer -DCONF=\"/tmp/set.conf\" -DAPART=1 -o /tmp/live $S -lEGL -lGLESv2 -lm -lpthread || exit 1
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }

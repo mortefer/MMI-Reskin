@@ -78,12 +78,6 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 
 ## Ideas not built
 
-- **The touch pad turns the car** in the main menu, in some views at least (the owner, 2027-01-02, for the future). Known: the unit tells our page "My car" about the
-  finger (`touchPadPositionMoved` in `Page.java`, unused there). Looked up 2027-01-02 in K3663's Java: the main menu gets the finger too, but the pad stands on "radio" there (recogniser mode 9), and a touch opens Audi's
-  station presets. A screen can ask for another mode (`setDesiredRecognizerMode`; 6 is moving a map), to be given back after. So where the car turns, the presets do not open. How fine and how often the unit tells the finger's place: only the car can say.
-  The lists have one still picture of the car (0.6 s for a new one): it cannot turn there.
-  Pictures made for "Car", "My car" and drive select: `scene_orbit()` in `scene.c` turns the car all the way round and moves the camera from just over the floor to 49 degrees; nothing calls it in the program yet.
-  To decide: which views, and whether the car turns back by itself.
 - **A calm mode** (the owner, 2027-01-02, for the future): less flashy, calmer, more strict. To choose in "My car". Might draw less too, not measured. Pictures first.
 - Slow the loop down after a minute without the knob (saves the chip). Unanswered.
 - Bars that follow the real music: not known whether the unit lets us hear it.
@@ -91,6 +85,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 - Other platforms (A3, A4, Q7): their 3D files not looked at.
 - Offered 2026-12-30, not chosen yet: the menu's car mirrors the real one (doors, lights), its paint and wheels, a welcome scene, a
   glow in the drive mode's colour elsewhere, a glow from the album cover, an evening look.
+- **Leaving out the car's far side** (the owner's question, 2027-01-02: doors and wheels on the other side, the rear seen from the front). Evaluated, not built. What is hidden already costs no painting: back faces
+  are skipped by the chip, and the body is drawn before what is behind it. Left is the work on the corners. Counted on the computer with the allroad in 17 views, every 80 cm block that shows not one point: 19 to 40 % of the
+  car's triangles in view, mostly 23 to 31; the wheels alone at most 3,500 of 39,000. That is the most it could bring, by 0.6's and 0.9's numbers some 3 ms a picture. Telephone lost a third of its triangles in 0.8 and no gain was seen in
+  the car. It would also need a list for every direction now that the car can be turned, and a wrong one shows holes. First find out where the 70 to 90 ms of a picture in the menu go.
 - Small rings with a boxed name over a playing title and during a call: still Audi's way, not done.
 - Info and breakdown call: a scene of their own; for now they get the grille, like all unknown ones.
 
@@ -698,7 +696,8 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   - `DimmedHeadlight` is never filled in by it: **the low beam asked for in 0.43 will most likely never come** with K3663.
   - `DisplayDayNightDesign` is made from the dimming signal of the button lighting (terminal 58s): night = the buttons are lit. The owner sees the low beam come on together with them (light switch on Auto).
     So it stands for the low beam (the owner's yes, 2027-01-02; after 0.43), until `DimmedHeadlight` is once told as on, which then counts alone. It is most likely on with the parking lights alone, too. Buttons dark:
-    lights off, and nothing glints (the owner with 0.43 in the car: switch on 0, buttons dark, the glint stayed). Whether the daytime strip is to shine then is asked.
+    the daytime strip, and nothing glints. The owner's wish (2027-01-02): switch at Off nothing, Auto by day the strip, Auto at night the low beam. **Off and Auto by day cannot be told apart**: the buttons are dark in both,
+    and nothing the interface is told says where the switch stands (looked through: both state services, `DSICarLight`, which has settings only). So Off shows the strip, too.
   - **Measured 2027-01-02** (0.43, K3663, the owner's car): the switch turned to 0 and back: `day`, `night` within 3 s. `DimmedHeadlight` was not told.
 - **Only some known** (`L_PART`): reverse alone adds its lights to the glinting ones; the low beam brings the whole look, strip and rear lights with it. Off looks as if nothing was known.
 - To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
@@ -732,3 +731,14 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
 - **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.
+
+## The touch pad turns the car (after 0.43, not tried in the car yet)
+
+- **Where** (the owner, 2027-01-02): at Car in the main menu, on "My car" while the whole car is to be seen, in drive select. Not behind the lists: the car there is a still picture, 0.6 s for a new one.
+- **How it feels**: once across the pad is a good half turn, all the way round as often as one likes; up and down from just over the floor to some 49 degrees from above. It follows the finger softly, stays as it was left and goes back
+  by itself 5 s after the last touch, or at once when the knob is turned. A finger resting on the pad holds it, for a minute at the most. All of it in `src/turn.c`, the numbers at its top.
+- **The pad**: a screen says what the unit is to make of a finger (`setDesiredRecognizerMode`): 9 is Audi's radio presets, the default, 6 movement as for its map. `Turn.java`, a part without a picture in both screens, asks for 6 while the
+  car can be turned (not for an entry that is only passed: 0.3 s) and gives back what was there. So **the presets do not open there, and do everywhere else**. When the screen goes, Audi tells its parts (`disconnecting`): then only
+  what this screen asks for next time is put right, for the next one asks for its own.
+- In movement mode the steps are bytes with a sign, as Audi's map reads them. How fine and how often they come, only the car can say.
+- On "My car" the camera goes further back from the side, so that the car stays clear of the words beside it.

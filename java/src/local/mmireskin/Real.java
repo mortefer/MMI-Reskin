@@ -214,7 +214,9 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
         }
         if (!told || ((seen & (DAY | LOW | HIGH)) == 0 && (options != 1 || seen == 0))) {
             l = ((dimTold ? dim : night) ? LOW : 0) | (reverse ? BACK : 0);
-            if (!nightTold) {                               /* else dark buttons are an answer, too: lights off, nothing glints (the owner, 2027-01-02) */
+            if (nightTold) {                                /* dark buttons: by day, the strip (the owner, 2027-01-02). The switch at Off looks the same, nothing tells them apart */
+                l |= (l & LOW) != 0 ? 0 : DAY;
+            } else {
                 l = l == 0 ? -1 : l | PART;
             }
         }

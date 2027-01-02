@@ -38,6 +38,7 @@ import java.util.List;
  */
 public final class Menu implements Runnable {
     static final int MAIN_MENU = 1, MODES = 60138;      /* the screens we stand in for; MODES: Audi drive select */
+    static final int CAR = 1003;                        /* its entry in the main menu */
     static final int STOCK_CONTEXT = 24, CONTEXT = 99, DARK = 0, LABELS_OFF = 3;
     static final int NOT_YET = 0, NO_MODE = -1;
     static final int VISIBLE = 1, ENABLED = 4, SIZE = 2048, MOST = 16;
@@ -75,7 +76,7 @@ public final class Menu implements Runnable {
     private static int stockLabels;
     private final int job;
 
-    private Menu(int job) {
+    Menu(int job) {
         this.job = job;
     }
 
@@ -131,6 +132,8 @@ public final class Menu implements Runnable {
                 repaint();
             } else if (this.job == 6) {
                 Screens.live(car);
+            } else if (this.job == 8) {
+                Turn.settle();
             } else if (this.job == 7) {
                 Screens.way(ourLift == null ? 0 : arrows);
             } else if (this.job >= 4) {
@@ -288,6 +291,7 @@ public final class Menu implements Runnable {
             Pulse.look(ok);
             Real.look(ok && car);
             Page.seen();
+            Turn.look();
             Thread.sleep(150L);
         }
     }
@@ -463,6 +467,13 @@ public final class Menu implements Runnable {
         return ourController != null && alive;
     }
 
+    /** Can the car in front be turned by the touch pad? mmi3d decides the same (live.c). */
+    static boolean turns() {
+        synchronized (LOCK) {
+            return shown == 1 && !dark && isOurs() && car && (pageIds != null ? pageFront < Page.RIMS : view == MODES || front == CAR);
+        }
+    }
+
     /** May our page open? */
     static boolean ready() {
         return view == MAIN_MENU && key && alive && car && ourController != null && shown == 1;
@@ -536,7 +547,7 @@ public final class Menu implements Runnable {
         call(o, m, INT, new Object[] {new Integer(v)});
     }
 
-    private static Object screen() throws Exception {
+    static Object screen() throws Exception {
         Object hmi = field(WIDGET, "hmiService").get(null);
         Object root = Class.forName("de.audi.atip.hmi.HMIService").getMethod("getRootWindow", INT)
                 .invoke(hmi, new Object[] {new Integer(0)});
@@ -665,6 +676,11 @@ public final class Menu implements Runnable {
         }
         if (id == MAIN_MENU) {
             page(s);
+        }
+        try {
+            Turn.put(s);
+        } catch (Throwable t) {
+            log("no touch pad for the car", t);
         }
         labels(w, LABELS_OFF);
         set(c, "setStaticContext", alive ? CONTEXT : DARK);

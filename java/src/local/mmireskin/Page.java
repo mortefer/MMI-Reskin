@@ -26,7 +26,8 @@ import java.util.Properties;
 final class Page extends AbstractWidget {
     static final int OK = 17, BACK = 15, UPPER_LEFT = 9, LOWER_LEFT = 10, UPPER_RIGHT = 11, LOWER_RIGHT = 12;
     /* The numbers mmi3d knows them by (src/live.h). */
-    private static final int TOP = 9001, CARS = 9100, COLOURS = 9200, RIMS = 9300;
+    private static final int TOP = 9001, CARS = 9100, COLOURS = 9200;
+    static final int RIMS = 9300;
     private static final int CAR = 0, COLOUR = 1, WHEELS = 2, SHINE = 3, SMOOTH = 4, LOOK = 5, MENU = 6, TURN = 7, HINT = 8;
     private static final String[] KEY = {"CAR", "COLOUR", "WHEELS", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN", "HINT"},
         STANDARD = {"auto", "silver", "auto", "1", "0", "1", "1", "0", "0"};
@@ -140,6 +141,11 @@ final class Page extends AbstractWidget {
         return key != null && !((AbstractWidget) key).isVisible();
     }
 
+    /** The touch pad is ours as well, see Turn. */
+    static boolean isOpen() {
+        return open != null;
+    }
+
     /** Closed. Whoever calls this has the menu drawn anew, unless it is being left. */
     static void shut() {
         Page p = open;
@@ -214,28 +220,6 @@ final class Page extends AbstractWidget {
     }
 
     public void keyMoved(JoystickEvent e) {
-        if (open == this && !e.isConsumed()) {
-            e.consume(false);
-        }
-    }
-
-    public void touchPadPressed(TouchEvent e) {
-        touched(e);
-    }
-
-    public void touchPadReleased(TouchEvent e) {
-        touched(e);
-    }
-
-    public void touchPadPositionMoved(TouchEvent e) {
-        touched(e);
-    }
-
-    public void touchPadCharactersRecognized(TouchEvent e) {
-        touched(e);
-    }
-
-    private void touched(TouchEvent e) {
         if (open == this && !e.isConsumed()) {
             e.consume(false);
         }

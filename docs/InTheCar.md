@@ -56,6 +56,9 @@ picture of a background 620 and 722 ms, only the first times after the start. 1,
 
 - Light switch on Auto, main menu open, when it gets dark (or in a garage): do the headlights and rear lights in the picture come on together with the lighting of the buttons, and go with it?
 - With the parking lights alone: does the picture show low beam?
+- By day, buttons dark: the daytime strip. With the switch at Off it shows as well: that cannot be told apart.
+- Touch pad at Car, on "My car" and in drive select: does the car follow the finger the right way, fast enough, without jerks? Back by itself after 5 s? No station presets there, but as always at Radio, in the lists and on the map?
+  Logs: `the touch pad turns the car` (java.log), `the car is turned by hand` (menu.log); only the first: the finger is not told. `/tmp/mmi-reskin.turn` has how far it went.
 
 ## To look at with 0.43
 
