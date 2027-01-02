@@ -7,7 +7,7 @@ Read this first in a new session; keep it current. Details are in the other thre
 - **Last build: 0.42** (2027-01-02), sent to the owner, not released on GitHub, not in a car yet. All 14 parts of the check passed on it.
 - **0.41** (2026-12-31), release v0.41, the latest one on GitHub. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
   In the owner's car since 2026-12-31: the menus are right again (by their word, no logs yet). So are the arrows in Navigation, the Android Auto view
-  and Tone without the driver's side wheels. Open: Tone was slow to appear, opened right after the start of the unit; is it also later on?
+  and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
 - **Changed since 0.42**: **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
@@ -103,6 +103,7 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 
 ## Planned for Saturday, 2027-01-02: the short stalls (the owner, 2026-12-31)
 
+With 0.41 the interface stood still for 3.9 s once, on leaving the main menu (InTheCar.md, 2027-01-02): the log should also name the entry that was pressed.
 Nothing of it is written yet. Read from the logs of the 45 minutes with 0.40 (InTheCar.md):
 - The 3D program: 14 stalls, 0.45 s at the most, 5 to 15 ms of our own processor time in the worst of nearly each line (60 ms once): waiting, not computing. On three
   of the four list screens the slowest picture (0.15 to 0.24 s) was well shorter than the stall (0.37 to 0.44 s): part of the wait is outside drawing.

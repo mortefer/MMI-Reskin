@@ -25,6 +25,11 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   "My car" and the wheels were read, short stalls of 0.4 to 1 s, no hang in 16 minutes.
   The same drive to its end (logs of 13:49, the same start of the unit): 45 minutes, no hang, no error, nothing refused or unreadable. Ours stalled 0.45 s at the most, with hardly any
   processor time of our own in it; the interface once 1.5 s, on the main menu, while our picture went on. 13 pictures a second in the resting menu is as meant (`CALM`). 992 MB free.
+- **0.41 (2027-01-02, logs of 09:43, ten minutes since the unit's start)**: no error, no hang of ours, nothing refused, 1,029 MB free, 18 to 20 pictures a second while the menu was used.
+  `the knob: right is the entry before` in both runs: the first click after a start went the wrong way (mended after 0.42).
+  **Tone is quick**: prepared in 54 ms, slowest picture 9 ms. It was slow only in the very first start after installing 0.41: the interface stood still for 1.5 s just then.
+  Ours stalled twice, 461 and 369 ms with 6 and 12 ms of our own work. **The interface stood still for 3.9 s once**, from the open main menu to a screen that is not ours, about 2.5 minutes
+  after the unit's start; our picture missed 0.46 s at the most around then. The longest one seen so far. Which entry was pressed is not in the log, nor why.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
