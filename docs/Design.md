@@ -78,6 +78,10 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 
 ## Ideas not built
 
+- **The touch pad turns the car** in the main menu, in some views at least (the owner, 2027-01-02, for the future). Known: the unit tells our page "My car" about the
+  finger (`touchPadPositionMoved` in `Page.java`, unused there); whether the main menu gets it too, and what Audi does with it there (letters), is to be looked up.
+  To decide: which views, and whether the car turns back by itself.
+- **A calm mode** (the owner, 2027-01-02, for the future): less flashy, calmer, more strict. To choose in "My car". Might draw less too, not measured. Pictures first.
 - Slow the loop down after a minute without the knob (saves the chip). Unanswered.
 - Bars that follow the real music: not known whether the unit lets us hear it.
 - Live second line: song, station, phone's name, next turn.
