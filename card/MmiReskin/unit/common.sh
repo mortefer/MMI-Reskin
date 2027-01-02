@@ -84,7 +84,17 @@ remember() {
     for K in MENU LOOK CAR COLOUR SHINE SMOOTH TURN HINT WHEELS; do
         if [ "$K" = "$1" ]; then echo "MMIRESKIN_$K=$2"; else echo "MMIRESKIN_$K=`value $K`"; fi
     done > $CONF.new
-    if [ `wc -l < $CONF.new` = 9 ]; then mv $CONF.new $CONF; else rm -f $CONF.new; return 1; fi
+    if [ `wc -l < $CONF.new` = 9 ]; then
+        mv $CONF.new $CONF
+        # The 3D program reads a copy in /tmp: flash may be slow, and it reads its settings once a second. Keep it in step; if the copy cannot be made, it reads the flash again.
+        if cp $CONF /tmp/mmireskin.conf.new 2>/dev/null; then
+            mv /tmp/mmireskin.conf.new /tmp/mmireskin.conf 2>/dev/null || rm -f /tmp/mmireskin.conf
+        else
+            rm -f /tmp/mmireskin.conf
+        fi
+    else
+        rm -f $CONF.new; return 1
+    fi
 }
 # 0.25 put two files of ours among the pages of another package, "Add-on settings": away with them; /mnt/app must be writable.
 tidy() { rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx; }
@@ -98,6 +108,8 @@ keep_logs() {
     [ -f $DIR/ON ] || return 0
     { echo "MMI-Reskin `cat $DIR/version.txt`"; for F in menu.log java.log; do echo "---- $F"; tail -150 $T.$F; done; } > $T.save 2>&1
     if [ -f $DIR/now.txt ] && [ "`cat $T.save`" = "`cat $DIR/now.txt`" ]; then rm -f $T.save; return 0; fi
+    # The 3D program's log says if a stall happened while logs were saved. A stale timestamp is ignored there.
+    echo saving > /tmp/mmireskin.saving 2>/dev/null
     # Writable already: somebody is installing. Then it is not ours to make read-only.
     KW=0
     # Not with ":": where that cannot write, the unit's shell leaves the function without a word (0.35 in the car).

@@ -20,11 +20,13 @@
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 #ifndef TMP
 #define TMP "/tmp/mmi-reskin"
 #endif
+#define SAVING "/tmp/mmireskin.saving"      /* common.sh writes it while logs are saved to flash */
 #define WINDOW_ID 5
 #define NEED_KB (60 * 1024)
 #define STOP_KB (25 * 1024)
@@ -40,13 +42,19 @@ static void onsig(int s) { (void)s; stopping = 1; }
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 static void *guard(void *a) { unsigned last = __atomic_load_n(&turns, __ATOMIC_RELAXED), is; int still = 0; (void)a; for (;;) { sleep(1); is = __atomic_load_n(&turns, __ATOMIC_RELAXED); still = is == last ? still + 1 : 0; last = is; if (still >= HANG) { fprintf(stderr, "HUNG: ended by the guard\n"); fflush(NULL); _exit(9); } } return NULL; }
 /* Stalls, for the log: the first at once, then all since the last word in one line. Our processor time tells work of our own from waiting for
- * the chip or for others. end: the last chance to say it. */
+ * the chip or for others. where: the phase most of the worst stall was spent in. end: the last chance to say it. */
+enum { PH_DRAW, PH_SWAP, PH_SETTINGS, PH_MENU, PH_LOAD, PH_REST, PH_OTHER, PH_N };
+static double phase[PH_N];
+static const char *const PH_NAME[PH_N] = { "drawing", "waiting for the chip (swap)", "reading the settings", "reading the menu", "preparing", "resting", "other work" };
 static double used(void) { struct timespec t; return clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &t) ? 0 : t.tv_sec + t.tv_nsec / 1e9; }
 static void stalls(double t, double took, double cpu, const Menu *m, int car, int end) {
-    static int n; static double worst, its, told = -1e9; static char on[40];
-    if (took >= SLOW) { n++; if (took > worst) { worst = took; its = cpu; if (m->behind) snprintf(on, sizeof on, "a list, %d", m->behind); else strcpy(on, m->page ? "our page" : m->shown ? "the menu" : "nothing of ours"); if (!car) strcat(on, ", car loading"); } }
+    static int n; static double worst, its, told = -1e9, worst_ph[PH_N]; static int worst_save; static char on[40]; int k, most = 0; double sum = 0;
+    if (took >= SLOW) { n++; if (took > worst) { worst = took; its = cpu; if (m->behind) snprintf(on, sizeof on, "a list, %d", m->behind); else strcpy(on, m->page ? "our page" : m->shown ? "the menu" : "nothing of ours"); if (!car) strcat(on, ", car loading");
+        memcpy(worst_ph, phase, sizeof worst_ph); for (k = 0; k < PH_OTHER; k++) sum += worst_ph[k]; worst_ph[PH_OTHER] = sum < took ? took - sum : 0;
+        { struct stat st; worst_save = !stat(SAVING, &st) && time(NULL) - st.st_mtime <= 2; } } }
     if (!n || (!end && t - told < APART)) return;
-    printf("stalled: %d x, up to %.0f ms, %.0f of it our processor time, on: %s, unit on for %.0f s\n", n, worst * 1000, its * 1000, on, t); fflush(stdout); n = 0; worst = 0; told = t; }
+    for (k = 1; k < PH_N; k++) if (worst_ph[k] > worst_ph[most]) most = k;
+    printf("stalled: %d x, up to %.0f ms, %.0f of it our processor time, on: %s, unit on for %.0f s, most in %s (%.0f ms)%s\n", n, worst * 1000, its * 1000, on, t, PH_NAME[most], worst_ph[most] * 1000, worst_save ? ", while logs were saved" : ""); fflush(stdout); n = 0; worst = 0; worst_save = 0; told = t; }
 static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDONLY); if (f < 0) return 0; n = read(f, b, sizeof b); close(f); return n > 0 && menu_parse(b, n, m); }
 static void same(Anim *a, const Menu *m) { int i, k[MAXITEMS], c = a->coming; float th = a->there; for (i = 0; i < m->n; i++) k[i] = menu_scene(m, i); anim_init(a, k, m->n, menu_entry(m)); a->there = th; a->coming = c; anim_height(a, m->level, m->arrows, m->front == m->active); if (a->held) a->ride = a->height; }
 /* Nobody turns: fewer pictures, the cockpit's map needs the same chip. The knob ends it at once. */
@@ -75,7 +83,7 @@ static void page(int w, int h, const Menu *m, const Anim *car, const Anim *ring,
 int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     static Anim an, st, pg, pr; static Menu m, was; static Settings set, now_set; const Which *which = (settings_read(&set), named(set.car, type, line)), *want; Words tx = { NULL, NULL, NULL, NULL, which->engine, 0, 0, 0, NULL, 0, 0 }; char err[256] = "?", look_[96], paint[96], rims[96]; int wheels = 0; float zoom = 0, faint = 0; int got = 0, looks, i, rc = 0, beat = -1, car = 0, left = 0; long behinds = 0; pthread_t th;
     static Anim wm; int warm = 0; double warmed = 0, took, slow = 0, since = 0, told = 0, touched = 0; long shots = 0;
-    double last, t, seen, cpu, c, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0;
+    double last, t, seen, cpu, c, q, turned_ = 0, closed = -9, beaten = 0, checked = 0, worst = 0, opened = 0; long f, frames = 0; unsigned count = 0; int ok;
     signal(SIGTERM, onsig); signal(SIGINT, onsig); signal(SIGHUP, SIG_IGN); signal(SIGPIPE, SIG_IGN);
 #ifdef __QNX__
     setprio(0, 10);                     /* the interface that starts us has 12: it comes first */
@@ -97,29 +105,31 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
     if (!stopping && pthread_create(&th, NULL, guard, NULL)) { printf("ERROR: no guard, not starting\n"); stopping = 1; rc = 1; }
     last = seen = now(); cpu = used();
     while (!stopping) {
-        __atomic_add_fetch(&turns, 1, __ATOMIC_RELAXED); t = now(); c = used(); stalls(t, t - seen, c - cpu, &m, car, 0); seen = t; cpu = c;
+        __atomic_add_fetch(&turns, 1, __ATOMIC_RELAXED); t = now(); c = used(); stalls(t, t - seen, c - cpu, &m, car, 0); seen = t; cpu = c; memset(phase, 0, sizeof phase);
         if (t - beaten >= .1) { char b[16]; snprintf(b, sizeof b, "%010u%c\n", ++count, car ? 'c' : ' '); if (pwrite(beat, b, 12, 0) != 12) { printf("ERROR: cannot tell that we are here\n"); rc = 8; break; } beaten = t; }
         if (t - checked >= 1) { checked = t; f = window_free_kb(); if (f >= 0 && f < STOP_KB) { printf("ERROR: memory ran low (%ld KB), stopped\n", f); rc = 4; break; }
-            settings_read(&now_set); }  /* looked at once a second: chosen in the green menu meanwhile. Smooth edges only at the start: see window.h */
+            q = now(); settings_read(&now_set); phase[PH_SETTINGS] += now() - q; }  /* looked at once a second: chosen in the green menu meanwhile. Smooth edges only at the start: see window.h */
         if (!car) {                     /* a menu opened this early sees the empty stage first */
-            if ((car = scene_more(err, sizeof err)) < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
+            q = now(); car = scene_more(err, sizeof err); phase[PH_LOAD] += now() - q;
+            if (car < 0) { printf("ERROR: %s\n", err); rc = -car; break; }
             if (car) { an.coming = pg.coming = 1; if (!m.shown) an.there = 1; if (!m.page) pg.there = 1; printf("the car is there, unit on for %.1f s\n", t); fflush(stdout); } }
-        was = m; look(&m);
+        was = m; q = now(); look(&m); phase[PH_MENU] += now() - q;
         if (m.number != was.number || !car || (m.page ? pg.there : an.there) < 1) touched = t;
-        if (m.number != was.number) { if (m.page) settings_read(&now_set); if (m.front != was.front || m.page != was.page) turned_ = t; }     /* the page says "kept" only once it is written */
-        if (memcmp(&now_set, &set, sizeof set)) { if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); }
-            set = now_set; printf("now %s, %s, %s, wheels %s\n", set.car, set.colour, set.shine ? "with lamps" : "without lamps", set.wheels); fflush(stdout); }
+        if (m.number != was.number) { if (m.page) { q = now(); settings_read(&now_set); phase[PH_SETTINGS] += now() - q; } if (m.front != was.front || m.page != was.page) turned_ = t; }     /* the page says "kept" only once it is written */
+        if (memcmp(&now_set, &set, sizeof set)) { q = now(); if (now_set.shine != set.shine) { scene_shine(now_set.shine); scene_behind_new(); }
+            set = now_set; phase[PH_LOAD] += now() - q; printf("now %s, %s, %s, wheels %s\n", set.car, set.colour, set.shine ? "with lamps" : "without lamps", set.wheels); fflush(stdout); }
         looks = looked_at(&m, look_, sizeof look_);
-        if (strcmp(paint, looks == 1 ? look_ : set.colour)) { strcpy(paint, looks == 1 ? look_ : set.colour); scene_paint(paint); scene_behind_new(); }
+        if (strcmp(paint, looks == 1 ? look_ : set.colour)) { q = now(); strcpy(paint, looks == 1 ? look_ : set.colour); scene_paint(paint); scene_behind_new(); phase[PH_LOAD] += now() - q; }
         /* Wheels: read beside the car. On our page they are all wanted as soon as one is at their entry. */
-        if (strcmp(rims, looks == 3 ? look_ : set.wheels)) { strcpy(rims, looks == 3 ? look_ : set.wheels); scene_wheels(rims); }
+        if (strcmp(rims, looks == 3 ? look_ : set.wheels)) { q = now(); strcpy(rims, looks == 3 ? look_ : set.wheels); scene_wheels(rims); phase[PH_LOAD] += now() - q; }
         i = m.page && (looks == 3 || m.front == PAGE_TOP + 2);
-        if (car && !scene_wheels_more(kzb, m.page ? 1 + i : 0) && i) touched = t;
+        q = now(); ok = car && !scene_wheels_more(kzb, m.page ? 1 + i : 0) && i; phase[PH_LOAD] += now() - q; if (ok) touched = t;
         /* Another car takes its time: not while one turns past it, and not before the last one is there. The window stays, with an empty stage. */
         want = named(looks == 2 ? look_ : set.car, type, line);
         if (want != which && car && !scene_busy() && (looks != 2 || t - turned_ > .7)) {
             which = want; tx.engine = which->engine; car = 0; printf("another car: %s\n", which->name); fflush(stdout);
-            if (!scene_next(kzb, which)) { printf("ERROR: no thread to read the car\n"); rc = 1; break; }
+            q = now(); ok = scene_next(kzb, which); phase[PH_LOAD] += now() - q;
+            if (!ok) { printf("ERROR: no thread to read the car\n"); rc = 1; break; }
             an.there = pg.there = 0; an.coming = pg.coming = 0; st.n = 0; }
         if (was.shown && !m.shown) closed = t;
         if (was.behind && m.behind != was.behind && shots) { printf("behind %d: %.0f s, %ld pictures, slowest %.0f ms\n", was.behind, t - since, shots, slow * 1000); fflush(stdout); shots = 0; }
@@ -132,12 +142,12 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
                 if (m.behind != SCENE_STATION || (t - closed < 2 && menu_kind(left) == K_RADIO)) st.E[i] = st.Z[i] = 1;
                 if (!behinds++ || m.behind == SCENE_STATION) { printf("behind a screen: %d, unit on for %.1f s\n", m.behind, t); fflush(stdout); } }
             anim_behind(&st, (float)(t - last)); last = t;
-            took = now(); i = scene_behind(w, h, m.behind, &st);
-            if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
+            took = now(); q = took; i = scene_behind(w, h, m.behind, &st); phase[PH_DRAW] += now() - q;
+            q = now(); if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; } phase[PH_SWAP] += now() - q;
             while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
             took = now() - took; shots++; if (took > slow) slow = took;
             if (t - told >= 300) { printf("behind %d for %.0f s, %ld pictures, slowest %.0f ms, unit on for %.0f s\n", m.behind, t - since, shots, slow * 1000, t); fflush(stdout); told = t; }
-            if (i) { int k; for (k = 0; k < 3; k++) usleep(20000); }        /* the lights need no more than a dozen pictures a second */
+            if (i) { int k; q = now(); for (k = 0; k < 3; k++) usleep(20000); phase[PH_REST] += now() - q; }        /* the lights need no more than a dozen pictures a second */
             continue; }
         if (m.page) {
             if (!was.page) { static const int still[] = { K_PLAIN }; anim_init(&pg, still, 1, 0); pg.there = car; pg.coming = car; last = t; zoom = faint = 0; wheels = looks == 3; if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); } printf("our page\n"); fflush(stdout); }
@@ -145,32 +155,32 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
             else if (m.front != was.front) anim_to(&pr, menu_entry(&m));
             if (wheels != (looks == 3)) { wheels = !wheels; faint = 1; }     /* to the front wheel or back; meanwhile the other ring comes */
             zoom += (wheels ? 1 : -1) * (float)(t - last) / 1.1f; zoom = zoom < 0 ? 0 : zoom > 1 ? 1 : zoom; faint -= (float)(t - last) / .5f; if (faint < 0) faint = 0;
-            anim_step(&pg, (float)(t - last)); anim_step(&pr, (float)(t - last)); last = t;
-            page(w, h, &m, &pg, &pr, car, set.wheels, zoom, faint);
-            if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
+            q = now(); anim_step(&pg, (float)(t - last)); anim_step(&pr, (float)(t - last)); last = t;
+            page(w, h, &m, &pg, &pr, car, set.wheels, zoom, faint); phase[PH_DRAW] += now() - q;
+            q = now(); if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; } phase[PH_SWAP] += now() - q;
             while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
-            rest(&m, t, touched);
+            q = now(); rest(&m, t, touched); phase[PH_REST] += now() - q;
             continue; }
         if (!m.shown) {
             if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); }
             if (car) an.there = 1;
             /* The first picture of a background took 0.6 to 0.7 s in the car (0.35): each is drawn once now, unseen, while nothing else is on. */
             if (car && t - warmed > .3 && (i = scene_behind_number(warm)) >= 0) {
-                int k = scene_behind_kind(i); warm++; anim_init(&wm, &k, 1, 0); wm.E[k] = wm.Z[k] = 1; anim_step(&wm, .01f); took = now(); scene_behind(w, h, i, &wm); glFinish();
+                int k = scene_behind_kind(i); warm++; anim_init(&wm, &k, 1, 0); wm.E[k] = wm.Z[k] = 1; anim_step(&wm, .01f); took = now(); q = took; scene_behind(w, h, i, &wm); glFinish(); phase[PH_DRAW] += now() - q;
                 while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
                 warmed = seen = now(); printf("prepared %d: %.0f ms, way %d\n", i, (warmed - took) * 1000, scene_behind_way()); fflush(stdout); }
-            usleep(car ? 25000 : 2000); last = now(); continue; }
+            q = now(); usleep(car ? 25000 : 2000); last = now(); phase[PH_REST] += now() - q; continue; }
         if (!was.shown || list_changed(&m, &was)) { same(&an, &m); if (!was.shown) { if (!opened) { printf("first shown, unit on for %.1f s%s\n", t, car ? "" : ", empty stage"); fflush(stdout); } opened = last = t; frames = 0; worst = 0; } }
         else if (m.front != was.front) anim_to(&an, menu_entry(&m));
         for (tx.car = tx.active = tx.off = i = 0; i < m.n; i++) { an.kind[i] = menu_scene(&m, i); if (menu_kind(m.id[i]) == K_CAR) tx.car = i + 1; if (m.id[i] == m.active) tx.active = i + 1; if (!m.usable[i]) tx.off |= 1 << i; }     /* the drive mode may change while one looks */
         tx.key = m.key && car ? "My car" : NULL; tx.hint = m.hint && car; tx.arrows = m.arrows; anim_height(&an, m.level, m.arrows, m.front == m.active);
         if (frames > 1 && t - last > worst) worst = t - last;
-        anim_step(&an, (float)(t - last)); last = t;
+        q = now(); anim_step(&an, (float)(t - last)); last = t;
         i = anim_front(&an); tx.title = i < m.n ? m.name[i] : NULL; tx.line = i + 1 == tx.car ? menu_mode(&m) : NULL;
-        scene_draw(w, h, &an, &tx); frames++;
-        if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
+        scene_draw(w, h, &an, &tx); frames++; phase[PH_DRAW] += now() - q;
+        q = now(); if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; } phase[PH_SWAP] += now() - q;
         while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
-        rest(&m, t, touched);
+        q = now(); rest(&m, t, touched); phase[PH_REST] += now() - q;
     }
     stalls(now(), 0, 0, &m, car, 1);
     if (beat >= 0) close(beat);

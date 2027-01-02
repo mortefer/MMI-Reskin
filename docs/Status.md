@@ -13,6 +13,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
   Idea, not decided: the card turns the 3D menu on too, so that nobody needs the green menu and developer mode for it.
   USB sticks: `13` Save logs also writes to `/fs/usb0_0` / `/fs/usb1_0` (`common.sh`); the final script gets 180 s instead of 60 s in the package (`package.py`), so a slower USB copy does not end in error 113. The 180 s timeout was tried in the US K3341 car; saving logs to a USB stick has not been tried in a car.
+  **Settings copy and stall diagnostics (2027-01-01)**: the 3D program reads its settings from `/tmp/mmireskin.conf`; `menu.sh` and `remember()` keep the copy in step, `settings_read()` falls back to the flash file if the copy is missing, and `uninstall.sh` removes the copy (part 1 of the short-stall plan). `stalled:` in the 3D program's log now gives the phase most of the worst stall was spent in (drawing, waiting for the chip (swap), reading the settings, reading the menu, preparing, resting or other work) and says `while logs were saved` when a fresh `/tmp/mmireskin.saving` (written by `keep_logs()` in `common.sh`, removed by `uninstall.sh`, ignored once older than 2 s) was there. `Pulse.java` adds whether our own thread was late too (its longest gap between looks) or stayed on time (part 2 of the short-stall plan). The combined test build with the performance pass ran fine in the US K3341 car (by words, no logs read yet). Related checks: `tests/menu.sh` passed all cases (`the interface stood still: ... on: a list, 10010, our own thread on time, at most 156 ms`); `tests/live.sh` reached 60 of 61 checks green under heavy host load, including the stall line, its one failure changing with the load; the QNX compiler and `java/build.sh` passed. `tests/skin.sh` and `tests/package.sh` were not run here (no stock HMI images/fonts, no `mib-unit-sim:3`).
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
   version was not said (0.39 was announced), whether smooth edges were on is not known. Its owner's wishes: wheels and colours.
@@ -84,7 +85,7 @@ What to look at is in InTheCar.md, per version. First of all, from the logs of 0
 
 ## Planned for Saturday, 2027-01-02: the short stalls (the owner, 2026-12-31)
 
-Nothing of it is written yet. Read from the logs of the 45 minutes with 0.40 (InTheCar.md):
+Both parts are written; see "Changed since 0.41". Read from the logs of the 45 minutes with 0.40 (InTheCar.md):
 - The 3D program: 14 stalls, 0.45 s at the most, 5 to 15 ms of our own processor time in the worst of nearly each line (60 ms once): waiting, not computing. On three
   of the four list screens the slowest picture (0.15 to 0.24 s) was well shorter than the stall (0.37 to 0.44 s): part of the wait is outside drawing.
 - Probable for some, not proven: `keep_logs` (`common.sh`) makes `/mnt/app` writable and writes once a minute if there is a new line, while the loop
@@ -94,10 +95,10 @@ Nothing of it is written yet. Read from the logs of the 45 minutes with 0.40 (In
   (clearing memory)? Not in the log. None of this explains the hang: Audi's guard needs 20 s.
 
 To do:
-1. The 3D program reads its settings from a copy in `/tmp`, not from the flash. Everything that writes the settings (`set.sh`, installer, green
-   menu, phone app) has to reach that copy. The logs go on outlasting a restart.
-2. The log says where a stall was: drawing, waiting for the chip (swap), reading the settings, during a save. For the interface: did all of Java
-   stop (our own thread late as well) or one job only?
+1. Done: the 3D program reads its settings from a copy in `/tmp`, not from the flash. Everything that writes the settings (`set.sh`, installer, green
+   menu, phone app) reaches that copy through `remember()`, and `menu.sh` copies it at the start. The logs go on outlasting a restart.
+2. Done: the log says where a stall was: drawing, waiting for the chip (swap), reading the settings, while logs were saved. For the interface, `Pulse.java` says whether our own
+   thread was late too or stayed on time.
 
 ## Offered, waiting for an answer
 

@@ -26,7 +26,7 @@ if [ "$1" != away ] && cp "$0" /tmp/mmi-reskin.uninstall 2>/dev/null; then exec 
     rm -f /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.idx
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after a restart."
-    rm -f /tmp/mmi-reskin.*
+    rm -f /tmp/mmi-reskin.* /tmp/mmireskin.conf /tmp/mmireskin.conf.new /tmp/mmireskin.saving
     for F in /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new /mnt/app/eso/hmi/engdefs/mmi-reskin.esd /mnt/app/mmi-reskin.conf /mnt/app/eso/hmi/lsd/mibsettings/apps/mmi-reskin.msd; do
         if [ -e $F ]; then echo "Still there: $F"; echo MMIRESKIN_REMOVE_FAILED; exit 1; fi
     done
