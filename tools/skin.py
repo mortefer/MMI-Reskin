@@ -151,8 +151,8 @@ def edge(n, first, flat):
     save(n, (g[None, :], a[None, :]) if flat else (g[:, None], a[:, None]))
 edge(8036, False, False); edge(8037, True, False); edge(8038, False, True); edge(8039, True, True)
 # ---- the bar at the bottom ----
-bar = np.linspace(.055, .085, 47)[:, None]
-save(8848, (bar, np.ones((47, 1)))); save(8849, (np.array([[.16], [.10], [.055], [.055]]), np.ones((4, 1))))
+for ground, line, a in ((8848, 8849, 1.), (8987, 8851, .9)):     # the second two: over the map, which shows through a little, as before
+    save(ground, (np.full((47, 1), .066), np.full((47, 1), a))); save(line, (np.array([[.19], [.066], [.066], [.066]]), np.array([[1.], [a], [0.], [0.]])))
 # ---- our own numbers, put on the screens by Screens.java ----
 # 9990, 9991: the glowing bar beside a corner button's text, in the screen's colour.
 for n, at in ((9990, 10.), (9991, 26.)):

@@ -401,7 +401,7 @@ static V3 way(float u) {              /* the route on the ground */
     for (k = 0; k < 2; k++) { float a = c[i ? i - 1 : 0][k], b = c[i][k], d = c[i + 1][k], e = c[i < 4 ? i + 2 : 5][k]; o[k] = .5f * (2 * b + (d - a) * u + (2 * a - 5 * b + 4 * d - e) * u * u + (3 * b - a - 3 * d + e) * u * u * u); }
     return v3(o[0], .03f, o[1] + CZ);
 }
-#define RINGY 259                   /* the menu's clock bar covers 432 and below */
+#define RINGY 259                   /* the menu's clock bar covers 431 and below: the name and the second line end above it */
 static void band(List *l, float x0, float x1, float y0, float y1, float a0, float a1) { V3 p = v3(a0, 0, 0), q = v3(a1, 0, 0); quad(l, v3(x0, y0, 0), v3(x1, y0, 0), v3(x1, y1, 0), v3(x0, y1, 0), p, p, q, q); }
 /* A card with round corners, soft at its edge by one point. */
 #define CARD_X0 582
@@ -1187,8 +1187,8 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
     if (there < 1) {        /* whoever was made to pay for this reads it at every start; gone when the car is there */
         float o = 1 - ease(there, 0, .2f); text(px, "Free software. If you paid for it, you were cheated.", 0, 400, 96, 1, .93f, .94f, .97f, o); text(px, "github.com/mortefer/MMI-Reskin", 0, 400, 122, 1, .55f, .68f, 1, o); }
-    if (txt->title) text(px, txt->title, 1, 400, RINGY + 157, 1, 1, 1, 1, e);
-    if (txt->line) text(px, txt->line, 0, 400, RINGY + 184, 1, .68f, .71f, .76f, e);
+    if (txt->title) text(mul(px, mul(move(400, RINGY + 143, 0), scale(28 / 34.f, 28 / 34.f, 1))), txt->title, 1, 0, 0, 1, 1, 1, 1, e);
+    if (txt->line) text(px, txt->line, 0, 400, RINGY + 165, 1, .71f, .73f, .78f, e);
     if (txt->left) text(px, txt->left, 0, 24, 36, 0, .84f, .85f, .88f, 1);
     if (txt->right) text(px, txt->right, 1, 776, 42, 2, 1, 1, 1, 1);
     if (txt->key) corner(px, txt->key, 1);

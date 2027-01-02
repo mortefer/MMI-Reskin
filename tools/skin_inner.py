@@ -187,3 +187,53 @@ def dial(n, w, h, a):
 for n, a in ((8249, 1.), (8250, .4), (8251, 1.)): dial(n, 29, 30, a)
 for n, a in ((8252, 1.), (8253, .3)):
     y, x = np.mgrid[0:66, 0:54] / 6 + 1 / 12; Image.fromarray(np.uint8((np.clip(.5 - (np.hypot(x - 4.5, y - 5.5) - 2.4) * 2, 0, 1) * a).reshape(11, 6, 9, 6).mean((1, 3)) * 255 + .5), "L").save(OUT / f"{n}.png")
+
+# ---- the bar with the clock: what stands left and right of the time ----
+# Grey, without Audi's frames. Widths as Audi's on the right, where its places depend on them; the words on the left are as wide as they are.
+LIT, DIM = .66, .27
+def layer(w, h, k=8): i = Image.new("L", (w * k, h * k)); return i, ImageDraw.Draw(i), k
+def flat(n, i, k, a=LIT): i.resize((i.width // k, i.height // k), Image.BOX).point(lambda v: round(v * a)).save(OUT / f"{n}.png")
+def word(n, t, a=LIT, w=None, size=17, y=14.5, h=27, x=None, face="Bold"):
+    f = ImageFont.truetype(str(FONTS / f"roboto/Roboto-{face}.ttf"), size * 8); i, d, k = layer(w or int(np.ceil(f.getlength(t) / 8)) + 2, h)
+    d.text((i.width / 2 if x is None else x * k, y * k), t, font=f, fill=255, anchor="mm" if x is None else "lm"); flat(n, i, k, a)
+for n, t, a in ((8803, "TMC", LIT), (8804, "TMC", DIM), (8805, "TMC PRO", LIT), (8806, "TMC PRO", DIM), (8990, "TPEG", LIT), (9115, "TPEG", DIM), (8989, "ONLINE", LIT), (8807, "TP", LIT), (8808, "TP", DIM)): word(n, t, a)
+for n, t, w in ((8831, "SIM", 56), (8832, "PIN", 51), (8833, "PUK", 61)): word(n, t, w=w)
+for n, t in ((9075, "2G"), (9076, "3G"), (9077, "4G"), (9152, "LTE")): word(n, t, w=16, size=11 if t != "LTE" else 9, y=19)
+for n, t in ((8267, "AM"), (8268, "PM")): word(n, t, 1., w=23, size=12, y=13.5, h=19, x=4, face="Medium")      # the clock's colour comes on top
+def sign(n, w, h, name, size=23, a=LIT, x=None):
+    i, d, k = layer(w, h); symbol(d, name, (w / 2 if x is None else x) * k, h / 2 * k, size * k, 255, 1, 500); flat(n, i, k, a)
+sign(8802, 21, 27, "volume_off", 22); sign(8839, 21, 27, "record_voice_over", 21); sign(8809, 25, 27, "lock", 19); sign(8819, 31, 27, "mail", 23); sign(8820, 36, 27, "unsubscribe", 23)
+sign(8821, 17, 27, "phone_missed", 17); sign(8822, 15, 27, "bluetooth", 23); sign(8824, 21, 27, "bluetooth_connected", 23); sign(9095, 12, 27, "smartphone", 19); sign(9098, 12, 27, "smartphone", 19, DIM)
+def strength(n, w, h, lit, left, off=False, kind="L"):
+    """Five bars, as many of them lit as the network is strong."""
+    i, d, k = layer(w, h)
+    for b in range(5): x, t = left + b * 5.6, 22 - 4 - b * 3.4; d.rounded_rectangle((x * k, t * k, (x + 3.6) * k, 23 * k), 1.2 * k, fill=round(255 * (LIT if b < lit else DIM)))
+    if off: d.line(((left - 2) * k, 5 * k, (left + 28) * k, 25 * k), fill=0, width=5 * k); d.line(((left - 2) * k, 5 * k, (left + 28) * k, 25 * k), fill=round(255 * LIT), width=round(1.8 * k))
+    if kind == "L": return flat(n, i, k, 1.)
+    d.rectangle(((left - 2) * k, 1 * k, (left + 11) * k, 13 * k), fill=0); symbol(d, "keyboard_return", (left + 4.5) * k, 7 * k, 15 * k, round(255 * LIT), 1, 600)
+    a = i.resize((w, h), Image.BOX); p = Image.new("RGBA", (w, h), (255, 255, 255, 0)); p.putalpha(a); p.save(OUT / f"{n}.png")
+for b in range(6): strength(9081 + b, 42, 28, b, 11); strength(8825 + b, 38, 28, b, 7); strength(9229 + b, 38, 28, b, 7, kind="RGBA")
+strength(9080, 42, 28, 0, 11, True); strength(9099, 38, 28, 0, 7, True); strength(8834, 53, 27, 0, 12, True); strength(9235, 38, 28, 0, 7, True, "RGBA")
+for n, w in ((9096, 56), (9097, 61)): Image.new("L", (w, 27)).save(OUT / f"{n}.png")       # the frames round telephone and data
+
+# ---- drive select: the car's height ----
+# Each as large as Audi's ground, 110 x 106 at 33, 75. 10050 the card, 10051 to 10055 how high it is, then where it goes: 10056 no arrow, 10061 up, 10066 down.
+BLUE, HOLE, PAPER = (120, 170, 255, 255), (44, 49, 59, 255), (245, 247, 250, 255)
+def height(n, draw):
+    k = 8; i = Image.new("RGBA", (110 * k, 106 * k)); d = ImageDraw.Draw(i); draw(d, lambda *v: tuple(q * k for q in v), k)
+    p = np.asarray(i, float).reshape(106, k, 110, k, 4); a = p[..., 3:] / 255; s = a.mean((1, 3)); c = (p[..., :3] * a).mean((1, 3)) / np.maximum(s, 1e-6)
+    Image.fromarray(np.uint8(np.dstack([c, s * 255]) + .5), "RGBA").save(OUT / f"{n}.png")
+def beam(d, at, k, n, **o): y = 75 - (n - 1) * 15; d.rounded_rectangle(at(47, y - 4, 86, y + 4), 4 * k, **o)
+def tip(d, at, up, c): y, s = (9, -1) if up else (73, 1); d.polygon([at(18, y - s * 2.5), at(28, y - s * 2.5), at(23, y + s * 3)], fill=c)
+def card(d, at, k):
+    d.rounded_rectangle(at(.5, 1, 98.5, 89), 14 * k, fill=(16, 19, 25, 215), outline=(74, 80, 92, 255), width=round(1.25 * k)); c = (226, 230, 238, 255)
+    turns = [(15 + 16 * (j % 2), 21 + j * 40 / 7) for j in range(8)]; d.line([at(*q) for q in turns], fill=c, width=round(2.2 * k), joint="curve")
+    for x, y in turns: d.ellipse(at(x - 1.1, y - 1.1, x + 1.1, y + 1.1), fill=c)
+    for y in (17, 65): d.rounded_rectangle(at(13, y - 1.2, 33, y + 1.2), 1.2 * k, fill=c)
+    tip(d, at, True, (92, 98, 110, 255)); tip(d, at, False, (92, 98, 110, 255)); [beam(d, at, k, n, fill=HOLE) for n in range(1, 6)]
+height(10050, card)
+for n in range(1, 6):
+    height(10050 + n, lambda d, at, k: [beam(d, at, k, m, fill=BLUE) for m in range(1, n + 1)])
+    for first, up in ((10055, None), (10060, True), (10065, False)):        # on the way up the next step is not there yet, though the car tells it already
+        height(first + n, lambda d, at, k: (beam(d, at, k, n, fill=HOLE if up else None, outline=PAPER, width=round(1.6 * k)), up is not None and tip(d, at, up, BLUE)))
+print(len(list(OUT.glob("*.png"))), "pictures")

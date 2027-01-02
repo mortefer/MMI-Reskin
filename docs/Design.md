@@ -368,6 +368,10 @@ and leaves Audi's in its place when it does not fit.
   known values; otherwise no pictures either.
 - **Colours**: every one passes `RedrawContext.getColor`; ours changes orange,
   green, blue, red and the pale ones. White accents (Setup) stay silver.
+- **The bar with the clock** (after 0.41): one `StatusBarWidgetD4`, pop-up 16 of the system's factory; every screen's `StatusBarStub` borrows it and registers it,
+  which is where `Screens` changes its font. Its icons: `tools/skin_inner.py`. The signs on the right keep Audi's widths, its places there depend on them.
+- **The car's height** (after 0.41): `Screens.levels()`, three parts of screen 60138. `Menu.modes()` knows the direction, `Screens.way()` lights the arrow.
+  On the way up the car tells the next step already: that bar is hollow until the goal is gone.
 - **Fonts**: `tools/skin_font.py`, from Roboto. The unit reads its font folders
   once, as it starts, before any of our Java: so the line in `lsd.sh` names
   `/mnt/app/mmi-reskin/fonts` after Audi's folder. `menu_on.sh` makes that

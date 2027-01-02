@@ -131,6 +131,8 @@ public final class Menu implements Runnable {
                 repaint();
             } else if (this.job == 6) {
                 Screens.live(car);
+            } else if (this.job == 7) {
+                Screens.way(ourLift == null ? 0 : arrows);
             } else if (this.job >= 4) {
                 takeOver(this.job == 4);                /* 5: the menu is about to be drawn anyway */
             } else if (wanted(view)) {
@@ -791,6 +793,7 @@ public final class Menu implements Runnable {
         if (lift != null) {
             field(WIDGET, "bitmapIndices").set(w, marks);
             faint(lift, 1);
+            Screens.way(0);                             /* nobody asks for the direction any more */
         }
     }
 
@@ -833,6 +836,9 @@ public final class Menu implements Runnable {
                 level = l;
                 write();
             }
+        }
+        if (Screens.turns(a)) {
+            onHmi(new Menu(7));
         }
     }
 

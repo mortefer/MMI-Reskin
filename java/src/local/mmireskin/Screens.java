@@ -1,6 +1,7 @@
 package local.mmireskin;
 
 import de.audi.atip.hmi.view.Screen;
+import de.audi.tghu.hmi.view.AbstractWidget;
 import de.audi.tghu.hmi.view.WidgetRegistry;
 import java.lang.reflect.Array;
 import java.lang.reflect.Field;
@@ -22,7 +23,9 @@ import java.util.Vector;
  *   name, title and artist, and the station's logo;
  * - the FM list (screen 10024): the logo before each name. Its row gets one more
  *   place for a picture, whose number is the row's frequency: Pictures.java
- *   turns that into the logo.
+ *   turns that into the logo;
+ * - the bar with the clock, one part that every screen borrows: our font;
+ * - drive select (screen 60138): the small picture of the car's height.
  *
  * Only places, sizes, fonts, colours and picture numbers change, no event, key
  * or text. A part that is not as expected is left alone. Every change is noted
@@ -36,6 +39,8 @@ final class Screens extends WidgetRegistry {
     static final int BAR_LEFT = 9990, BAR_RIGHT = 9991, INFO = 9993, NO_LOGO = 9994, PLAYING = 9995, NO_LOGO_LARGE = 9996, LAST = 10017, SHADE = 10017, NOTHING = 8047;
     /* What stays the interface's while our program draws the dark: the rings under the round menus, the station's "FM". */
     private static final int[][] OVER = {{9997, 10040}, {9998, 10041}, {9999, 10042}, {SHADE, 10043}};
+    /* The car's height in drive select: the card, five heights, then where it is going: no arrow lit, up, down. */
+    private static final int CARD = 10050, HEIGHTS = 10051, STILL = 10056, UP = 10061, DOWN = 10066, LAST_HEIGHT = 10070;
     private static final int BLACK = 0xff000000, WHITE = 0xffffffff, PALE = 0xffdfe3ea, GREY = 0xffb4bbc7, ORANGE = 0xffff9632, OFF = 0x4dffffff;
     /* corner buttons: x, y, then their text's x, y; ours in the same order, and the picture */
     private static final int[][] CORNERS = {
@@ -54,6 +59,8 @@ final class Screens extends WidgetRegistry {
     private Object[] ofStation;
     private final Rings rings = new Rings(this);
     private boolean off;
+    private Object goal;                                /* drive select's part for where the car's height is going, with our pictures */
+    private int goes = STILL;
 
     Screens(Object fontLoader) {
         loader = fontLoader;
@@ -69,6 +76,9 @@ final class Screens extends WidgetRegistry {
                 }
                 notes = all;
                 walk(s, 0, 0);
+                if (s.getID() == Menu.MODES) {
+                    levels(s);
+                }
                 if (s.getID() == LIST && !done.containsKey(s)) {
                     rows(s);
                 }
@@ -121,6 +131,82 @@ final class Screens extends WidgetRegistry {
             back(station);
         }
         super.screenDisconnected(s);
+    }
+
+    /** Every screen borrows the same bar with the clock and says so here, before the bar is drawn on it. Audi makes the bar,
+     * and its font with it, before ours is there. Should it fail, the bar stays Audi's and nothing else. */
+    public void registerWidget(AbstractWidget w, int role, int n, Screen s) {
+        if (!off && w != null && w.getClass().getName().endsWith(".StatusBarWidgetD4") && first(w)) {
+            Vector before = notes;
+            notes = all;
+            try {
+                font(w, true, 25);
+                Object clock = find(w, "clockCell");
+                Object[] drawn = (Object[]) get(w, "composites");
+                if (clock != null && drawn != null && drawn[1] != null) {       /* drawn already: the text keeps the font it was made with */
+                    Menu.method(drawn[1], "clearDrawables", new Class[0]).invoke(drawn[1], new Object[0]);
+                    Menu.method(clock, "destroyHWGElements", new Class[0]).invoke(clock, new Object[0]);
+                }
+                w.setCompositesDirty(true);
+                Menu.log("inner screens: our font in the bar with the clock");
+            } catch (Throwable e) {
+                Menu.log("inner screens: the bar with the clock stays Audi's", e);
+            }
+            notes = before;
+        }
+        super.registerWidget(w, role, n, s);
+    }
+
+    /** Audi's small picture of the car's height, with our drawings in it. Not as expected: it stays Audi's, all of it. */
+    private void levels(Screen s) throws Exception {
+        Object card = find(s, "airsuspenionBarsBackground"), now = find(s, "airsuspensionBarsRedFields"), to = find(s, "airsuspensionBarsWhiteFrames");
+        if (card == null || done.containsKey(card)) {
+            return;
+        }
+        done.put(card, card);
+        boolean fits = now != null && to != null && at(card, 33, 75, 110, 106) && at(now, 71, 88, 44, 60) && at(to, 72, 89, 42, 58)
+                && ((int[]) get(now, "bitmapIndices")).length == 6 && ((int[]) get(to, "bitmapIndices")).length == 6;
+        for (int i = CARD; fits && i <= LAST_HEIGHT; i++) {
+            fits = Skin.ours.containsKey(new Integer(i));
+        }
+        if (!fits) {
+            Menu.log("inner screens: the car's height as Audi draws it");
+            return;
+        }
+        place(now, 33, 75, 110, 106);
+        place(to, 33, 75, 110, 106);
+        /* Audi paints its bars red on the screen; ours have their colours. */
+        change(now, Menu.field(Skin.VIEW.concat("DecoratorWidget"), "modulateColor"), new Integer(WHITE));
+        set(card, "bitmapIndices", new int[] {CARD});
+        set(now, "bitmapIndices", heights(HEIGHTS));
+        set(to, "bitmapIndices", heights(STILL));
+        goes = STILL;
+        goal = to;
+    }
+
+    private static int[] heights(int first) {
+        return new int[] {NOTHING, first, first + 1, first + 2, first + 3, first + 4};
+    }
+
+    private static int arrow(int way) {
+        return way == 3 ? UP : way == 2 ? DOWN : STILL;
+    }
+
+    /** Is another arrow to be lit? way: 2 the car goes down, 3 up, else none. */
+    static boolean turns(int way) {
+        Screens s = one;
+        return s != null && !s.off && s.goal != null && s.goes != arrow(way);
+    }
+
+    /** On the interface's thread. */
+    static void way(int way) throws Exception {
+        if (turns(way)) {
+            one.goes = arrow(way);
+            AbstractWidget w = (AbstractWidget) one.goal;
+            Menu.field(Skin.VIEW.concat("AbstractWidget"), "bitmapIndices").set(w, heights(one.goes));
+            w.setCompositesDirty(true);
+            w.triggerRepaint();
+        }
     }
 
     /** A screen, not a pop-up: those (volume, messages) come here too, are no ScreenWidget and have no ground. The screen
