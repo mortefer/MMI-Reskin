@@ -63,7 +63,7 @@ While it hung, the car also showed ACC and brake guard faults. It has not
 happened again since, but **the cause is not known, and this software may be it**. So:
 
 - **Turn the 3D menu off for driving**: main menu, lower right key, "My car",
-  "3D menu", Off (it asks once more). To have it back: green menu, entry 4, then restart the MMI.
+  "3D menu", Off (it asks once more). **It is on after every installation.** To have it back: green menu, entry 4, then restart the MMI.
 - **Leave "Smooth edges" off** in "My car".
 
 ## Install
@@ -77,9 +77,9 @@ Read all of it once before you start.
       refused, nothing stays on the unit, and `MmiReskin/result.txt` on the card
       then names the version you have.
 - [ ] **An SD card**, 2 to 32 GB, that may be erased.
-- [ ] **Developer mode is on in the MMI.** Without it the green menu does not open,
-      and you need that menu to turn the 3D menu on: in step 3, and each time you
-      have turned it off. Developer mode is switched on in the coding of the MMI
+- [ ] **Better with developer mode on in the MMI.** Without it the green menu does not open,
+      and you need that menu to turn the 3D menu on again after you have turned it off,
+      and to save logs. The installation itself turns it on. Developer mode is switched on in the coding of the MMI
       (address 5F) with OBDeleven, VCDS or a similar tool, or by somebody who has
       one. Try first whether [the green menu](#how-to-open-the-green-menu) opens: then it is on already.
 - [ ] **The car is parked**, with the engine running outdoors or a charger connected.
@@ -119,14 +119,16 @@ It starts by itself only once: `Swdlautorun.txt` on the card is renamed to
 `_Swdlautorun.txt` right at the beginning. To use the card again, for example in a second car,
 rename it back.
 
-### 3. Turn the 3D menu on
+### 3. Restart and wait two minutes
 
-1. Open the [green menu](#how-to-open-the-green-menu), then `Main`, `MmiReskin`.
-2. Choose `4. Turn the 3D menu on (then restart)`.
-3. Restart the MMI: hold **MENU**, and with it press the **knob** and the **upper right**
-   of the four keys around it.
-4. **Leave it on for two minutes.** The first start is a trial: restarted sooner,
-   Audi's own menu comes back by itself.
+The installation turns the 3D menu on (versions up to 0.41 do not: there, choose 4 in the green menu first).
+
+1. Still Audi's menu after the update? Restart the MMI: hold **MENU**, and with it press the
+   **knob** and the **upper right** of the four keys around it.
+2. The 3D menu is there? **Leave it on for two minutes.** The first start is a trial: restarted
+   sooner, Audi's own menu comes back by itself. To have ours back then:
+   [green menu](#how-to-open-the-green-menu), `Main`, `MmiReskin`,
+   `4. Turn the 3D menu on (then restart)`, or run the update once more.
 
 That is all. Your model, colour and wheels: main menu, lower right key, "My car".
 
@@ -141,8 +143,8 @@ That is all. Your model, colour and wheels: main menu, lower right key, "My car"
 
 ### A newer version
 
-The same steps with the new zip. Your choices are kept, and a 3D menu that was on stays
-on: skip step 3, restart the MMI and leave it on for two minutes again.
+The same steps with the new zip. Your choices are kept. The 3D menu is on after it, also if
+you had turned it off.
 
 ## Something is wrong
 
@@ -159,7 +161,7 @@ named `OFF` (no ending) in the folder `MmiReskin` on the card, and the card in t
 | `result.txt` says `This test build is only for` | Your version is not supported. Nothing stays on the unit. The line above it names your version |
 | `result.txt` says that a file is `missing or damaged` | Format the card and copy everything again |
 | `result.txt` says the automatic start `could not be switched off` | The card is write-protected: move the little slider on its side |
-| Still Audi's menu after the restart | The first start was shorter than two minutes. Do step 3 again |
+| Still Audi's menu after the restart | The first start was shorter than two minutes: green menu, 4, then restart; or run the update again. `result.txt` says whether the menu was turned on |
 | No `result.txt` at all | The update did not run: start it by hand, see step 2 |
 | A fault `B201A00` in the MMI (5F) | Any update from an SD card can leave it. It says that software was changed |
 
@@ -182,8 +184,8 @@ interface's start file; it does nothing without the folder):
 
 What it puts on the unit: the folder `/mnt/app/mmi-reskin`, the choices in
 `/mnt/app/mmi-reskin.conf` and the menu page
-`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. Nothing else is changed until the
-menu is turned on.
+`/mnt/app/eso/hmi/engdefs/mmi-reskin.esd`. The installation also turns
+the menu on: one line in the interface's start file, see [Rules](#rules).
 
 ## More
 
@@ -203,7 +205,7 @@ the car it is tried in.
   the card and with one SSH command. After it the unit is
   byte for byte as before; `tests/package.sh` checks that for whole and for
   broken copies, and every new version has to pass it.
-- One thing of the unit's own is changed, and only by turning the menu on: one
+- One thing of the unit's own is changed, and only while the menu is on: one
   line in `/mnt/app/eso/hmi/lsd/lsd.sh`. Apart from that nothing is, and nothing starts by itself
   that a restart, SSH or the card cannot get rid of.
 

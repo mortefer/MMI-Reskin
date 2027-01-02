@@ -785,7 +785,7 @@ static float text(M4 m, const char *s, int bold, float x, float y, int align, fl
 /* colour, where the camera stands and looks (in the car's own measures), its angle, the button's icon */
 static struct { float c[3], eye[3], at[3], fov; char icon[2]; } KIND[NKIND] = {
     { { .84f, .87f, .92f }, { -8.6f, 4.6f, 6.f },     { -1.25f, .72f, CZ }, 28, "a" },
-    { { .24f, .80f, .51f }, { -1.5f, 2.15f, 6.f },    { .12f, 1.12f, CZ },  26, "b" },
+    { { .24f, .80f, .51f }, { -1.2f, 2.f, 4.7f },     { .25f, 1.3f, CZ },   22, "b" },
     { { .27f, .59f, 1.f },  { 10.8f, 3.4f, 8.f },     { .9f, 1.95f, CZ },   27, "c" },
     { { .35f, .86f, .67f }, { .85f, 1.70f, CZ },      { -1.08f, 1.36f, CZ }, 37, "d" },
     { { .24f, .47f, 1.f },  { 11.2f, 4.6f, -4.6f },   { -2.4f, .1f, CZ - .5f }, 30, "e" },

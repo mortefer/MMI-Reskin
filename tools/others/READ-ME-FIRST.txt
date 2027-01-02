@@ -15,7 +15,7 @@ PLEASE KNOW THIS FIRST
   - One car's MMI froze once while this was on, then restarted by itself. While
     it hung, the car also showed ACC and brake guard faults. The cause is not
     known yet, and this software may be it. So:
-    KEEP THE 3D MENU OFF WHILE DRIVING. Before you set off: main menu, lower
+    KEEP THE 3D MENU OFF WHILE DRIVING. It is on after every installation. Before you set off: main menu, lower
     right key, "My car", 3D menu, Off (or green menu, 5). On again: green menu,
     4, then restart the MMI.
   - Leave "Smooth edges" off ("My car"): on, it can slow everything down. Did
@@ -26,8 +26,9 @@ PLEASE KNOW THIS FIRST
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
   - Engine running outdoors, or a charger connected.
-  - You need an empty SD card (FAT32, 2 to 32 GB) and the green engineering menu.
-    It opens with BACK and the lower left of the four keys around the knob, held
+  - You need an empty SD card (FAT32, 2 to 32 GB).
+  - The green engineering menu turns the 3D menu on again after you turned it off,
+    and saves logs. It opens with BACK and the lower left of the four keys around the knob, held
     together; some owners report a long press of MENU instead.
     It does not open? Then developer mode is most likely off. It is switched on
     in the coding of the MMI (address 5F) with OBDeleven, VCDS or the like.
@@ -45,10 +46,12 @@ INSTALL
      Nothing happens? Hold BACK and the upper left key at the knob together
      until the service menu appears (developer mode must be on in the unit),
      then: Software updates/versions, Update, the SD card, MMI-Reskin.
-  3. Green menu, Main, MmiReskin: "4. Turn the 3D menu on (then restart)".
-  4. Restart the MMI: hold MENU, press the knob and the upper right key.
-  5. Leave it on for two minutes. The first start is a trial: restarted sooner,
-     Audi's own menu comes back by itself.
+  3. The 3D menu is turned on by the installation. Still Audi's menu after the
+     update? Restart the MMI: hold MENU, press the knob and the upper right key.
+  4. Leave it on for two minutes. The first start is a trial: restarted sooner,
+     Audi's own menu comes back by itself. To have ours back then: green menu,
+     Main, MmiReskin, "4. Turn the 3D menu on (then restart)", or run the
+     update once more.
 
 YOUR CAR: MODEL, COLOUR AND WHEELS
   Main menu, press the lower right key: "My car". There you choose the model,

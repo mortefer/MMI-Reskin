@@ -90,7 +90,8 @@ CARD=/t/card
 card() { rm -rf /fs/sda0; cp -R $CARD /fs/sda0; }
 # As the unit does it: the green menu page first, then the final script.
 upd() { cp $K/GEM/mmi-reskin.esd /eso/hmi/engdefs/; : > /tmp/mounts; /bin/ksh $K/final/finalScript.sh FM2 /net/mmx.mibhigh.net/fs/sda0 > /tmp/fin 2>&1; tail -1 $K/result.txt; }
-inst() { train K3663; card; upd > /dev/null; cp /tmp/start3d $D/mmi3d; chmod 755 $D/mmi3d; echo 76 > /tmp/ctx; echo ok > /tmp/how; rm -f /tmp/dmdt_how; }
+# Installed, and the menu turned off again: most parts begin there. Installing turns it on.
+inst() { train K3663; card; upd > /dev/null; sh $D/menu_off.sh > /dev/null; cp /tmp/start3d $D/mmi3d; chmod 755 $D/mmi3d; echo 76 > /tmp/ctx; echo ok > /tmp/how; rm -f /tmp/dmdt_how; }
 over() { N=0; while [ -f $T.busy ] && [ $N -lt 400 ]; do sleep 1; N=`expr $N + 1`; done; if [ -f $T.busy ]; then echo "FAIL  the run did not end"; F=`expr $F + 1`; fi; }
 shown() { rm -f /tmp/shown; sh $D/run.sh > /dev/null; N=0; while [ ! -s /tmp/shown ] && [ $N -lt 200 ]; do sleep 1; N=`expr $N + 1`; done; }
 go() { sh $D/run.sh > /dev/null; over; }
@@ -103,9 +104,12 @@ same() { tree > /tmp/now; ok "$1: unit byte for byte as before" "`cat /tmp/stock
 case $PART in
 install)
     card; ok "install" MMIRESKIN_INSTALLED "`upd`"; ok "/mnt/app read-only again" "-ur /mnt/app" "`grep /mnt/app /tmp/mounts | tail -1`"
-    ok "files on the unit" "`wc -l < $K/unit/files.lst`" "`ls $D | wc -l`"
-    ok "everything else untouched" "`cat /tmp/stock`" "`tree | grep -v mmi-reskin`"
-    tree > /tmp/one; ok "install again" MMIRESKIN_INSTALLED "`upd`"; tree > /tmp/two; ok "the same after it" "`cat /tmp/one`" "`cat /tmp/two`"
+    ok "files on the unit" "`wc -l < $K/unit/files.lst`" "`ls $D | grep -v '^ON$\|^TRY$\|^fonts$' | wc -l`"
+    ok "everything else untouched" "`grep -v lsd.sh /tmp/stock`" "`tree | grep -v 'mmi-reskin\|lsd.sh'`"
+    ok "the menu is on, by one line in the start file" "1 1 `grep lsd.sh /tmp/stock | sed 's/.* //'`" "`sed -n 's/^MMIRESKIN_MENU=//p' /mnt/app/mmi-reskin.conf` `grep -c MmiReskin.jar $L` `grep -v MmiReskin.jar $L | /simtools/md5sum`"
+    ok "it says so" 1 "`grep -c 'The 3D menu is on' $K/result.txt`"; ok "nothing of it left on the card" 0 "`ls $K | grep -c tmp`"
+    tree > /tmp/one; ok "install again" MMIRESKIN_INSTALLED "`upd`"; tree > /tmp/two; ok "the same after it" "`cat /tmp/one`" "`cat /tmp/two`"; ok "the first start is a trial" "ours stock" "`start` `start`"
+    sh $D/menu_off.sh > /dev/null; ok "turned off, then installed: on again" "MMIRESKIN_INSTALLED ours" "`upd` `start`"
     : > $K/UNINSTALL.txt; ok "uninstall with the card" MMIRESKIN_REMOVED "`upd`"; same "after it"
     ok "uninstall when nothing is there" MMIRESKIN_REMOVED "`upd`"; same "after it"
     card; train K1006 CN; ok "other train refused" MMIRESKIN_FAILED "`upd`"; same "after it"
@@ -140,7 +144,7 @@ ssh)
     ok "uninstall over SSH" MMIRESKIN_REMOVED "`sh $D/uninstall.sh | tail -1`"; same "after it"
     ;;
 menu)
-    inst; ok "installing leaves the start file alone" "`cat /tmp/stock | grep lsd.sh`" "`tree | grep lsd.sh`"; tree > /tmp/in
+    inst; ok "installed and turned off: the start file as before" "`cat /tmp/stock | grep lsd.sh`" "`tree | grep lsd.sh`"; tree > /tmp/in
     ok "turned on" MMIRESKIN_MENU_ON "`sh $D/menu_on.sh | tail -1`"
     ok "one line, right before the interface" 1 "`grep -B 1 '^BOOTCLASSPATH.*lsd.jxe' $L | head -1 | grep -c '^if /bin/sh .*MmiReskin.jar"; case .* esac; fi$'`"
     ok "nothing else in it changed" "" "`grep -v MmiReskin $L > /tmp/a; sed 1,1d $L > /dev/null; /simtools/md5sum < /tmp/a > /tmp/b; grep "lsd.sh \`cat /tmp/b\`" /tmp/stock > /dev/null || echo differs`"
@@ -184,7 +188,7 @@ others)
     ok "USB installs get time for the final script" 1 "`grep -c 'FinalScriptMaxTime = \"180\"' $CARD/metainfo2.txt`"
     ok "the logos never without the notice" "1 1 1 1" "`find $CARD | grep -c logos.bin` `grep -c 'trademarks and property' $CARD/MmiReskin/notice.txt` `grep -c 'trademarks and property' $CARD/READ-ME-FIRST.txt` `grep -c 'trademarks of their owners' $CARD/MmiReskin/GEM/mmi-reskin.esd`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
     for t in "K3663 ER" "P3634 ER" "K3341 US"; do
-        train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: menu on, and there" "MMIRESKIN_MENU_ON ours" "`sh $D/menu_on.sh | tail -1` `start`"
+        train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: the menu is there" ours "`start`"
         : > $K/UNINSTALL; ok "$t: off again" MMIRESKIN_REMOVED "`upd`"; same "$t"; done
     for t in "K1006 CN" "K2589 ER" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; same "$t"; done
     # It is renamed before anything else is done, and when that cannot be, nothing is done.
@@ -246,7 +250,7 @@ moments)
     done
     sh $D/menu_off.sh > /dev/null; ok "and off: the start file as before" "`grep lsd.sh /tmp/stock`" "`tree | grep lsd.sh`"
     inst; sh $D/menu_on.sh > /dev/null; awk '/^on -p/ { print "# added later" } { print }' $L > /tmp/a; cat /tmp/a > $L; rm $D/menu_off.sh $D/common.sh; sh $D/uninstall.sh > /dev/null; ok "what others changed since stays" "1 0 1" "`grep -c 'added later' $L` `grep -c MmiReskin $L` `grep -c ClusterMapStart $L`"
-    grep -v "lsd.jxe\"" $L > /tmp/a; cat /tmp/a > $L; inst; tree > /tmp/one; ok "another start file: refused" MMIRESKIN_FAILED "`sh $D/menu_on.sh | tail -1`"; tree > /tmp/two; ok "and left alone" "`cat /tmp/one`" "`cat /tmp/two`"
+    grep -v "lsd.jxe\"" $L > /tmp/a; cat /tmp/a > $L; cp $L /tmp/a; ok "another start file: installed, the menu off" "MMIRESKIN_INSTALLED 1" "`card; upd` `grep -c 'The 3D menu is off' $K/result.txt`"; ok "and it is left alone" "`cat /tmp/a`" "`cat $L`"; inst; tree > /tmp/one; ok "another start file: refused" MMIRESKIN_FAILED "`sh $D/menu_on.sh | tail -1`"; tree > /tmp/two; ok "and left alone" "`cat /tmp/one`" "`cat /tmp/two`"
     ;;
 ssh-?|card-?|hand-?)
     # Whatever is wrong with the copy on the unit, each way takes all of it off.

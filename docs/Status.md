@@ -11,7 +11,12 @@ Read this first in a new session; keep it current. Details are in the other thre
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
 - **Changed since 0.41**: README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
-  Idea, not decided: the card turns the 3D menu on too, so that nobody needs the green menu and developer mode for it.
+  **Installing turns the 3D menu on** (the owner, 2027-01-02), also over a version where it was off: so the card brings it back without the green menu and developer mode (`final/setup.sh`).
+  A start file that is not as expected: installed, the menu stays off, `result.txt` says why. The phone app does not run `setup.sh`: there a first installation stays off as before.
+  **Telephone in the main menu: the camera is closer** (the owner, 2027-01-02): 35 % fewer triangles with the allroad (39,311 to 25,347), 31 % with the RS 7, counted on the computer.
+  Looked at, not done: the radio's waves drawn over the car. It would paint 67,000 points for each picture instead of 40,000 (the chip skips what the car hides). Telephone's waves are on top already.
+  Passed: cars, same, station, drawn with a browser's OpenGL ES on the Mac because Docker did not answer; the installer by hand against a stand-in folder (first time, again, turned off and
+  again, removed, odd start file, other train). Not run yet: the changed `tests/package_in_unit.sh` in the stand-in unit. Nothing of it tried in the car.
   USB sticks: `13` Save logs also writes to `/fs/usb0_0` / `/fs/usb1_0` (`common.sh`); the final script gets 180 s instead of 60 s in the package (`package.py`), so a slower USB copy does not end in error 113. The 180 s timeout was tried in the US K3341 car; saving logs to a USB stick has not been tried in a car.
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the
@@ -105,7 +110,6 @@ To do:
 
 ## Parked: only when the owner says so
 
-- A closer camera in the menu's Telephone scene (35 % fewer triangles).
 - Other platforms, RS3 / A3 8V (P5089) first: see "Other Audis" below.
 - Not covered, nobody asked: we go on drawing behind the reversing camera (how to know that it is on, is not known).
 - More ideas: Design.md, "Ideas not built".

@@ -30,7 +30,7 @@ Tried as pictures first: cards, tiles, list with a live panel, 3D. 3D won.
 | Entry | Icon | Colour (RGB) | What happens | While the knob rests |
 |---|---|---|---|---|
 | Car | directions_car | that of the mode | since 0.38 the drive mode that is set, as in drive select, its name below (the user: "not only about the engine but mostly about the suspension, handling, lights"). A car without drive select: the bonnet opens, a V6 TDI under it | as in drive select; light runs along the pipes |
-| Telephone | call | 60 205 130 | camera to the driver's window, waves at the seat | waves go on |
+| Telephone | call | 60 205 130 | camera close to the driver's window (closer since 0.42), waves at the seat | waves go on |
 | Audi connect | public | 70 150 255 | a globe of points rises over the antenna | it turns, data runs up |
 | Android Auto | smartphone | 90 220 170 | flight along the side and in through a front door's window to the MMI screen rising from the dash | the map on it drives on |
 | Navigation | navigation | 60 120 255 | the car drives a blue route to a red pin | wheels turn, road runs |
@@ -294,7 +294,7 @@ The stock menu is left for one case only: our program cannot run at all (three t
 
 ### Turning the menu on (since 0.8)
 
-`menu_on.sh` adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the
+`menu_on.sh` (run by the installer too since 0.42) adds one line to `/mnt/app/eso/hmi/lsd/lsd.sh`, before `lsd.jxe`: it asks `boot.sh`, and only on a yes the
 jar is loaded. Without our folder, or with a broken `boot.sh`, the interface starts as it always did. The first start is
 a trial: `boot.sh` takes `TRY` away before it says yes, `menu.sh` writes `GOOD` when the interface has run for a minute.
 Restarted sooner: the next start is the stock one (the user's choice, 2026-12-29: three tries were built and taken out

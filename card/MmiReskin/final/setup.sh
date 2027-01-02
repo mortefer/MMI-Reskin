@@ -57,8 +57,6 @@ install() {
     if [ -z "$FREE" ] || [ "$FREE" -lt $NEED_KB ]; then echo "Not enough room."; return 1; fi
 
     if [ -f $DIR/stop.sh ]; then sh $DIR/stop.sh > /dev/null 2>&1; fi
-    WAS_ON=
-    if [ -f $DIR/ON ]; then WAS_ON=yes; fi
     mount -uw /mnt/app || { echo "Could not make /mnt/app writable."; return 1; }
     rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new
     mkdir -p $DIR || { echo "Could not make $DIR."; return 1; }
@@ -68,14 +66,19 @@ install() {
     done < "$PKG/unit/files.lst"
     # The update copied the green menu page already; not on every way in.
     if ! cp "$PKG/GEM/mmi-reskin.esd" $ESD; then echo "Could not write the green menu page."; return 1; fi
-    # It was on: on again the same way, because the line in the start file may be a new one.
-    if [ -n "$WAS_ON" ]; then
-        if sh $DIR/menu_on.sh > /dev/null 2>&1; then echo "The menu stays on. Restart the unit."; else echo "The menu is off now. Turn it on in the green menu."; fi
-        mount -uw /mnt/app
+    # Every installation turns the menu on, the first one too: nobody needs the green menu for it.
+    sh $DIR/menu_on.sh > "$PKG/on.tmp" 2>&1
+    IS_ON=$?
+    mount -uw /mnt/app
+    if [ $IS_ON = 0 ]; then
+        echo "The 3D menu is on from the next start of the unit. Leave it on for two minutes then."
     else
+        grep -v MMIRESKIN_ "$PKG/on.tmp"
+        echo "The 3D menu is off. Turn it on in the green menu."
         # In a shell of its own: these are the unit's functions, not ours. Choices of before stay.
         ( . $DIR/common.sh; remember MENU 0; tidy; if [ `value LOOK` = 0 ]; then echo 1 > $DIR/NOLOOK; fi )
     fi
+    rm -f "$PKG/on.tmp"
     sync
     mount -ur /mnt/app || echo "WARNING: /mnt/app is still writable; it is not after the restart."
     return 0
