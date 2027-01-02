@@ -11,6 +11,10 @@ FOR WHICH CARS
   It has run in three cars so far: an A6 allroad with K3663, a US car with
   K3341 and an RS 6 with P3634. K2589, K2570 and K3324 were only checked on a
   computer: yours may be the first car. Please tell how it went.
+  K2587, K2568, P3236, K3334 and P3327 WERE NOT TRIED AT ALL, neither in a car
+  nor on a computer: we never had them. The installer takes them because the
+  versions next to them fit. You have one? Read how to remove everything first,
+  and please tell how it went.
 
 PLEASE KNOW THIS FIRST
   - One car's MMI froze once while this was on, then restarted by itself. While

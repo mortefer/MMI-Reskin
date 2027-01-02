@@ -46,10 +46,19 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 | `MHI2_ER_AU57x_K2589` | Europe | 0.45 and later | on a computer only |
 | `MHI2_ER_AU57x_K2570` | Europe | 0.45 and later | on a computer only |
 | `MHI2_US_AU57x_K3324` | US | 0.45 and later | on a computer only |
+| `MHI2_ER_AU57x_K2587` | Europe | 0.46 and later | **not at all** |
+| `MHI2_ER_AU57x_K2568` | Europe | 0.46 and later | **not at all** |
+| `MHI2_ER_AU57x_P3236` | Europe | 0.46 and later | **not at all** |
+| `MHI2_US_AU57x_K3334` | US | 0.46 and later | **not at all** |
+| `MHI2_US_AU57x_P3327` | US | 0.46 and later | **not at all** |
 
 "On a computer only" means: every screen was opened and the 3D menu drawn with that version's
 own files, but nobody has told us yet how it runs in a car. Yours may be the
 first: please [tell how it went](https://github.com/mortefer/MMI-Reskin/issues).
+
+"Not at all" means: we never had that version, neither in a car nor on a computer. The
+installer takes it because the versions next to it fit. If you have one, you are the
+first to try it: know [how to remove it](#remove) before you start, and please tell how it went.
 
 On K2589 and K2570 the menu has no Smartphone, Apple CarPlay or Android Auto entry.
 That is how Audi made those versions; ours shows the entries Audi's menu has.

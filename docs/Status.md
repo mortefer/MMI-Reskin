@@ -13,6 +13,9 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
+- **Changed since 0.45, not in a build that was sent:** the installer takes K2587, K2568, P3236 (Europe), K3334 and P3327 (US) too, by the owner's wish (2027-01-02). **Not one of them was seen, not even on a
+  computer**; README.md and READ-ME-FIRST.txt say so. Who reports one: ask for the logs and, if it can be had, the firmware.
+  Passed: package (all 14 parts, with each of the eleven names).
 - **New in 0.45:** the installer takes K2589 and K2570 (Europe) and K3324 (US) too (the owner's yes, 2027-01-02); studied in Design.md,
   "Other C7 trains". `Page.java` knows the lower right key by its name there (`skSEAsia`), or our settings page would not open. None of the three was in a car: a tester is needed, above all
   for K2589 or K2570, whose graphics files are others than in any car so far.

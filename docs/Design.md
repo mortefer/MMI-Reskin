@@ -736,6 +736,8 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   - Their main menu has no Smartphone, CarPlay or Android Auto entry (Android Auto and CarPlay came to it later): not a fault.
   - **The lower right key is called `skSEAsia` there, its label `skSELabelAsia`** (K3663: `skSE`), and it is hidden from the start. 0.44 does not know it, so our page would
     never open; `Page.java` does since 0.45, and `MenuCheck` knows both menus.
+- **K2587, K2568, P3236 (Europe), K3334, P3327 (US): in `trains.txt` after 0.45 without having been seen** (the owner's wish, 2027-01-02). Their names come from the
+  update lists of K2589 and K3341; P3236 is known from a car's report. What guards such a unit: `menu_on.sh` changes only a start file it knows, and the first start is a trial.
 - K0538, K0539, P0040: only names and signatures of the Java are known: older, more differences. Their 3D files are unknown.
   `AUG11` looks like the early name of the C7.5: K3663's update takes only `AUG11` and `AU57x` units.
 - **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
