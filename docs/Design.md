@@ -738,8 +738,12 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
     never open; `Page.java` does since 0.45, and `MenuCheck` knows both menus.
 - **K2587, K2568, P3236 (Europe), K3334, P3327 (US): in `trains.txt` after 0.45 without having been seen** (the owner's wish, 2027-01-02). Their names come from the
   update lists of K2589 and K3341; P3236 is known from a car's report. What guards such a unit: `menu_on.sh` changes only a start file it knows, and the first start is a trial.
-- K0538, K0539, P0040: only names and signatures of the Java are known: older, more differences. Their 3D files are unknown.
-  `AUG11` looks like the early name of the C7.5: K3663's update takes only `AUG11` and `AU57x` units.
+- **K0539, K0538 (US) and P0040 (Europe, `AUG11`): do not fit, studied 2027-01-02.** The program does: with their own 3D files and compilers shaders, cars, station, same, live,
+  live_car and draw all pass; the start file has our place. The Java does not:
+  - **Audi's parts have no names there** (`AbstractWidget` has no `widgetName`). `Menu.part`, `Screens`, `Skin` and `Page` find things by name: they would have to go by place, event or picture instead.
+  - Nine light fields of `DynamicVehicleInfoMidFrequent` and its view options are missing (`Real.java` uses them by name).
+  - `MenuCheck`, `SkinCheck` and `InnerCheck` do not even compile against them, so nothing is known of their screens.
+  - Their software is in the folders 20 and 70 (on K0539 and K0538 the same in both), not 50. `AUG11` is the early name of the C7.5: K3663's update takes `AUG11` and `AU57x` units.
 - **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.
