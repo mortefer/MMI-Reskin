@@ -79,6 +79,8 @@ They run well side by side. A default is in three places: `settings_read()` in `
     tests/all.sh                                    # 13 parts, 12 to 13 minutes, in the background; logs of failed ones in out/failed/
     python3 ../clusterMapPrj/tools/unit_shell_lint.py card      # no output: fine
 
+0. Another train: `tests/train.sh`, `tests/menu.sh` with its jar, then shaders, cars, draw, same, station, live, live_car with its own 3D file and compiler, `libs.py`; only with the
+   owner's yes into `trains.txt`, and then README.md's table, READ-ME-FIRST.txt, Design.md ("Other C7 trains") and `package_in_unit.sh`.
 1. Version in `card/MmiReskin/unit/version.txt`; a row in Design.md's table of versions, InTheCar.md and Status.md.
 2. Build, then all checks **on that build**; change no file while they run. `out/failed/` may hold old logs. Nothing in `src`, `java/src` or `card` may be newer than the zip.
 3. Commit, read what goes up (the repo is public), push. Copy the zip to `../Tooling/test-builds/mmi-reskin/`.

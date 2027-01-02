@@ -100,7 +100,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
 4. The live menu over the stock one: **done, comes by itself in the car since 0.14** (2026-12-29).
 5. The inner screens and the other eight cars: made (0.17 to 0.23). Drive select with our car: made (0.24).
 6. Live car behind every list, our own page, less load on the chip, rings that turn with the hand: made (0.25 to 0.39).
-7. A zip for P3634 and K3341, without the logos: done (0.29); both run in a car (K3341 2026-12-31, P3634 2027-01-01). K1006 needs a Chinese font first.
+7. A zip for P3634 and K3341, without the logos: done (0.29); both run in a car (K3341 2026-12-31, P3634 2027-01-01). K2589, K2570 and K3324 since 0.45, not in a car yet. K1006 needs a Chinese font first.
 8. **Now**: [Status.md](Status.md).
 
 ## How the unit does it
@@ -204,6 +204,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.42 | the real car's lights on the 3D car, wheels and Navigation's road stand and roll with it; installing turns the 3D menu on; Telephone closer; the drive mode under "Car" visible; our look for the clock bar and the car's height; logs to a USB stick too | in the owner's car: runs; its lights are not told there, reverse and movement are |
 | 0.43 | the first click after a start goes the right way; low beam from a second service, reversing lights, the wheels turn back in reverse | in the owner's car: runs; low beam is not told that way, the lighting of the buttons is |
 | 0.44 | low beam with the lighting of the buttons, the daytime strip while they are dark; the touch pad turns the car; slower wheels; the log says where the time of a picture goes; the installer copies all files at once (issue #3) | not tried |
+| 0.45 | the installer takes K2589 and K2570 (Europe) and K3324 (US); our settings page opens there too | not tried |
 
 ## Pictures (outside this repo)
 
@@ -727,15 +728,16 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   differently but the numbers mean the same.
 - **K1006** (China): Java and shaders fit, the 3D file is another build with the same nine cars. Our two fonts have no Chinese
   letters, and it has no Info area. Not without a font.
-- **K3324** (US, MU 0925; studied 2027-01-02, in `trains.txt` after 0.44, never in a car): 3D file, compiler, graphics libraries, screen tool, fonts and start file
+- **K3324** (US, MU 0925; studied 2027-01-02, in `trains.txt` since 0.45, never in a car): 3D file, compiler, graphics libraries, screen tool, fonts and start file
   are the same files as K3341's. All 1,777 screens open, `tests/menu.sh` all ok. Nothing to change.
-- **K2589** (MU 1429) and **K2570** (MU 0924), Europe (studied 2027-01-02, in `trains.txt` after 0.44, never in a car). Both have the same native files, others than
+- **K2589** (MU 1429) and **K2570** (MU 0924), Europe (studied 2027-01-02, in `trains.txt` since 0.45, never in a car). Both have the same native files, others than
   K3663's: 3D file (all nine cars there), compiler (takes our shaders), graphics libraries (all found), screen tool (only compared: another file, as K3341's is).
   Fonts and start file as K3663. All 1,719 screens open. cars, draw, same, station, live, live_car passed with their 3D file.
-  - Their main menu has no Smartphone, CarPlay or Android Auto entry, as K3663's owners knew it before updating: not a fault.
+  - Their main menu has no Smartphone, CarPlay or Android Auto entry (Android Auto and CarPlay came to it later): not a fault.
   - **The lower right key is called `skSEAsia` there, its label `skSELabelAsia`** (K3663: `skSE`), and it is hidden from the start. 0.44 does not know it, so our page would
-    never open; `Page.java` does since then, and `MenuCheck` knows both menus.
+    never open; `Page.java` does since 0.45, and `MenuCheck` knows both menus.
 - K0538, K0539, P0040: only names and signatures of the Java are known: older, more differences. Their 3D files are unknown.
+  `AUG11` looks like the early name of the C7.5: K3663's update takes only `AUG11` and `AU57x` units.
 - **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.

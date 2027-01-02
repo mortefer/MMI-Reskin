@@ -4,7 +4,8 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.44** (2027-01-02), sent to the owner, release v0.44, the latest one on GitHub; not in a car yet. Replies posted on issues #2 and #3, both still open. All 14 parts of the check passed on it.
+- **Last build: 0.45** (2027-01-02), sent to the owner, not released on GitHub; not in a car yet. All 14 parts of the check passed on it. To do when it is released: take "0.45 is not among the releases yet" out of README.md.
+- **0.44** (2027-01-02), sent to the owner, release v0.44, the latest one on GitHub; not in a car yet. Replies posted on issues #2 and #3, both still open. All 14 parts of the check passed on it.
 - **0.43** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day. All 14 parts of the check passed on it.
 - **0.42** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day: **its lights are not told there** (InTheCar.md). All 14 parts of the check passed on it.
 - **0.41** (2026-12-31), release v0.41. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
@@ -12,7 +13,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
-- **Changed since 0.44, not in a build that was sent:** the installer takes K2589 and K2570 (Europe) and K3324 (US) too (the owner's yes, 2027-01-02); studied in Design.md,
+- **New in 0.45:** the installer takes K2589 and K2570 (Europe) and K3324 (US) too (the owner's yes, 2027-01-02); studied in Design.md,
   "Other C7 trains". `Page.java` knows the lower right key by its name there (`skSEAsia`), or our settings page would not open. None of the three was in a car: a tester is needed, above all
   for K2589 or K2570, whose graphics files are others than in any car so far.
   Passed: menu on K3663, K2589, K2570 and K3324 (261 each), package (all 14 parts, each new version installed and taken off without a trace).
