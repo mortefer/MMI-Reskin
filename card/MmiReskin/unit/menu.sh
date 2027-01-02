@@ -5,6 +5,9 @@
 trap '' 1 13
 if running; then exit 0; fi
 [ -f $DIR/ON ] || exit 0
+# The 3D program reads its settings from this copy: flash may be slow, and it reads them once a second. If there is no copy, it reads the flash.
+rm -f /tmp/mmireskin.conf
+cp /mnt/app/mmi-reskin.conf /tmp/mmireskin.conf 2>/dev/null
 exec < /dev/null > $T.menu.log 2>&1
 echo "MMI-Reskin menu `cat $DIR/version.txt`"
 # The logs of the three runs before, last.txt is the newest: for the phone and the card. Then once a minute this one's.

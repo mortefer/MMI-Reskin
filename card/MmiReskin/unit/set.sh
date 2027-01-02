@@ -28,6 +28,6 @@ if [ $KEY = COLOUR ]; then remember HINT 5; fi
 if [ $KEY = LOOK ]; then if [ $VALUE = 0 ]; then echo 1 > $DIR/NOLOOK; else rm -f $DIR/NOLOOK; fi; fi
 read_only
 [ "`value $KEY`" = "$VALUE" ] || no "Could not write in the unit"
-# mmi3d looks at the file by itself, once a second; at SMOOTH only when it starts.
+# mmi3d looks at its copy of the file by itself, once a second; at SMOOTH only when it starts.
 echo "$KEY is $VALUE"
 exit 0

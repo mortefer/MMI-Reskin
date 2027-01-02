@@ -20,11 +20,12 @@ final class Pulse implements Runnable {
     private static Pulse last;
     private static boolean on, off;
     private static int times, lines;
-    private static long worst, said;
+    private static long worst, ownMost, said, lastLook;
     private static String where;
     private final long sent;
     private boolean told;
     private volatile long came = -1;
+    private long own;
 
     private Pulse(long now) {
         sent = now;
@@ -56,6 +57,13 @@ final class Pulse implements Runnable {
         try {
             long t = now();
             Pulse p = last;
+            if (lastLook != 0 && p != null) {
+                long gap = t - lastLook;
+                if (gap > p.own) {
+                    p.own = gap;
+                }
+            }
+            lastLook = t;
             if (p != null && p.came < 0) {
                 if (!p.told && t - p.sent >= LONG) {
                     p.told = true;
@@ -69,12 +77,18 @@ final class Pulse implements Runnable {
                     worst = p.came - p.sent;
                     where = Menu.on();
                 }
+                if (p.own > ownMost) {
+                    ownMost = p.own;
+                }
             }
             if (times > 0 && (lines == 0 || worst >= LONG || t - said >= APART)) {
                 say("the interface stood still: ".concat(String.valueOf(times)).concat(times == 1 ? " time, " : " times, up to ")
-                        .concat(String.valueOf(worst)).concat(" ms, on: ").concat(where));
+                        .concat(String.valueOf(worst)).concat(" ms, on: ").concat(where)
+                        .concat(ownMost >= LATE ? ", our own thread late too, up to " : ", our own thread on time, at most ")
+                        .concat(String.valueOf(ownMost)).concat(" ms"));
                 times = 0;
                 worst = 0;
+                ownMost = 0;
                 said = t;
             }
             last = new Pulse(t);

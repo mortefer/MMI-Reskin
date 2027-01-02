@@ -49,9 +49,18 @@ int menu_parse(const char *text, int len, Menu *m) {
 }
 #ifndef CONF
 #define CONF "/mnt/app/mmi-reskin.conf"
+#define CONF_FAST "/tmp/mmireskin.conf"
+#define CONF_MIRROR 1
+#else
+#define CONF_FAST CONF
 #endif
 void settings_read(Settings *s) {
-    FILE *f = fopen(CONF, "r"); char l[80], v[16]; memset(s, 0, sizeof *s); strcpy(s->car, "auto"); strcpy(s->colour, "silver"); strcpy(s->wheels, "auto"); s->shine = 1; if (!f) return;
+    FILE *f = fopen(CONF_FAST, "r"); char l[80], v[16]; memset(s, 0, sizeof *s); strcpy(s->car, "auto"); strcpy(s->colour, "silver"); strcpy(s->wheels, "auto"); s->shine = 1;
+#ifdef CONF_MIRROR
+    /* menu.sh and remember() keep this copy in step; if it is not there, read the one on flash. */
+    if (!f) f = fopen(CONF, "r");
+#endif
+    if (!f) return;
     while (fgets(l, sizeof l, f)) {
         if (sscanf(l, "MMIRESKIN_CAR=%15[a-z0-9]", v) == 1) { memset(s->car, 0, sizeof s->car); strcpy(s->car, v); }
         else if (sscanf(l, "MMIRESKIN_COLOUR=%15[a-z]", v) == 1) { memset(s->colour, 0, sizeof s->colour); strcpy(s->colour, v); }
