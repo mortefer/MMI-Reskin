@@ -727,8 +727,16 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   differently but the numbers mean the same.
 - **K1006** (China): Java and shaders fit, the 3D file is another build with the same nine cars. Our two fonts have no Chinese
   letters, and it has no Info area. Not without a font.
-- Of the others only the names and signatures of the Java are known: K3324 (US) as K3341. K2570, K2589: a few small
-  differences, none in what we call by name. K0538, K0539, P0040: older, more differences. Their 3D files are unknown.
+- **K3324** (US, MU 0925; studied 2027-01-02, not in `trains.txt`, never in a car): 3D file, compiler, graphics libraries, screen tool, fonts and start file
+  are the same files as K3341's. All 1,777 screens open, `tests/menu.sh` all ok. Nothing to change.
+- **K2589** (MU 1429) and **K2570** (MU 0924), Europe (studied 2027-01-02, not in `trains.txt`, never in a car). Both have the same native files, others than
+  K3663's: 3D file (all nine cars there), compiler (takes our shaders), graphics libraries (all found), screen tool (only compared: another file, as K3341's is).
+  Fonts and start file as K3663. All 1,719 screens open. cars, draw, same, station, live, live_car passed with their 3D file.
+  - Their main menu has no Smartphone, CarPlay or Android Auto entry, as K3663's owners knew it before updating: not a fault.
+  - **The lower right key is called `skSEAsia` there, its label `skSELabelAsia`** (ours: `skSE`). 0.44 does not know it, so our page (MMI-Reskin's settings) never opens;
+    the rest works. Needed in `Page.java`: look for `skSEAsia` if there is no `skSE`, and `skSELabelAsia` in `THEIRS`. Tried in a copy: the whole
+    menu check passes on both, and on K3663 with the first of the two. `skSEAsia` is hidden from the start: `MenuCheck` expects it shown first, so the test has to learn that.
+- K0538, K0539, P0040: only names and signatures of the Java are known: older, more differences. Their 3D files are unknown.
 - **Since 0.41 one package for everybody, the owner too.** Since 0.29 a package for testers (the user, 2026-12-30): K3663, P3634, K3341, without the logos until 0.40,
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.
