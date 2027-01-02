@@ -205,6 +205,7 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.43 | the first click after a start goes the right way; low beam from a second service, reversing lights, the wheels turn back in reverse | in the owner's car: runs; low beam is not told that way, the lighting of the buttons is |
 | 0.44 | low beam with the lighting of the buttons, the daytime strip while they are dark; the touch pad turns the car; slower wheels; the log says where the time of a picture goes; the installer copies all files at once (issue #3) | not tried |
 | 0.45 | the installer takes K2589 and K2570 (Europe) and K3324 (US); our settings page opens there too | not tried |
+| 0.46 | the installer takes K2519, and K2587, K2568, P3236 (Europe), K3334, P3327 (US) without our having seen them; the docs name those that do not work | not tried |
 
 ## Pictures (outside this repo)
 
@@ -736,9 +737,9 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   - Their main menu has no Smartphone, CarPlay or Android Auto entry (Android Auto and CarPlay came to it later): not a fault.
   - **The lower right key is called `skSEAsia` there, its label `skSELabelAsia`** (K3663: `skSE`), and it is hidden from the start. 0.44 does not know it, so our page would
     never open; `Page.java` does since 0.45, and `MenuCheck` knows both menus.
-- **K2587, K2568, P3236 (Europe), K3334, P3327 (US): in `trains.txt` after 0.45 without having been seen** (the owner's wish, 2027-01-02). Their names come from the
+- **K2587, K2568, P3236 (Europe), K3334, P3327 (US): in `trains.txt` since 0.46 without having been seen** (the owner's wish, 2027-01-02). Their names come from the
   update lists of K2589 and K3341; P3236 is known from a car's report. What guards such a unit: `menu_on.sh` changes only a start file it knows, and the first start is a trial.
-- **K2519** (Europe, MU 0389; studied 2027-01-02, never in a car): the same native files as K2589 and K2570. 3,727 uses, none missing; all 1,719 screens open; menu 261 ok. It fits as it is.
+- **K2519** (Europe, MU 0389; studied 2027-01-02, in `trains.txt` since 0.46, never in a car): the same native files as K2589 and K2570. 3,727 uses, none missing; all 1,719 screens open; menu 261 ok. It fits as it is.
   So K2568 and K2587, between it and K2589 by number, very likely have those files too.
 - **K0539, K0538 (US) and P0040 (Europe, `AUG11`): do not fit, studied 2027-01-02.** The program does: with their own 3D files and compilers shaders, cars, station, same, live,
   live_car and draw all pass; the start file has our place. The Java does not:

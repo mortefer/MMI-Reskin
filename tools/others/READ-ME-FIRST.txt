@@ -7,10 +7,13 @@ ask for your money back. https://github.com/mortefer/MMI-Reskin
 FOR WHICH CARS
   A6 / A7 C7.5 (also S and RS) with one of these software versions:
 @TRAINS@
-  Any other version is refused and nothing is changed.
+  DOES NOT WORK with K0539 and K0538 (US), P0040 and other AUG11 versions
+  (Europe), K1006 (China).
+  These and any other version are refused and nothing is changed.
   It has run in three cars so far: an A6 allroad with K3663, a US car with
-  K3341 and an RS 6 with P3634. K2589, K2570 and K3324 were only checked on a
-  computer: yours may be the first car. Please tell how it went.
+  K3341 and an RS 6 with P3634.
+  K2589, K2570, K2519 and K3324 were only checked on a computer: yours may be
+  the first car. Please tell how it went.
   K2587, K2568, P3236, K3334 and P3327 WERE NOT TRIED AT ALL, neither in a car
   nor on a computer: we never had them. The installer takes them because the
   versions next to them fit. You have one? Read how to remove everything first,

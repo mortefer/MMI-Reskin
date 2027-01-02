@@ -46,6 +46,7 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 | `MHI2_ER_AU57x_K2589` | Europe | 0.45 and later | on a computer only |
 | `MHI2_ER_AU57x_K2570` | Europe | 0.45 and later | on a computer only |
 | `MHI2_US_AU57x_K3324` | US | 0.45 and later | on a computer only |
+| `MHI2_ER_AU57x_K2519` | Europe | 0.46 and later | on a computer only |
 | `MHI2_ER_AU57x_K2587` | Europe | 0.46 and later | **not at all** |
 | `MHI2_ER_AU57x_K2568` | Europe | 0.46 and later | **not at all** |
 | `MHI2_ER_AU57x_P3236` | Europe | 0.46 and later | **not at all** |
@@ -60,11 +61,20 @@ first: please [tell how it went](https://github.com/mortefer/MMI-Reskin/issues).
 installer takes it because the versions next to it fit. If you have one, you are the
 first to try it: know [how to remove it](#remove) before you start, and please tell how it went.
 
-On K2589 and K2570 the menu has no Smartphone, Apple CarPlay or Android Auto entry.
+On K2589, K2570 and K2519 the menu has no Smartphone, Apple CarPlay or Android Auto entry.
 That is how Audi made those versions; ours shows the entries Audi's menu has.
 
-Not supported: China (`MHI2_CN_AU57x_K1006`; our fonts have no Chinese letters) and
-every version that is not in the table.
+**These do not work.** We looked at them, and the installer refuses them:
+
+| Version | Region | Why not |
+|---|---|---|
+| `MHI2_US_AU57x_K0539` | US | too old: Audi's menu is built differently there |
+| `MHI2_US_AU57x_K0538` | US | the same |
+| `MHI2_ER_AUG11_P0040` | Europe | the same; other `AUG11` versions are refused too |
+| `MHI2_CN_AU57x_K1006` | China | our fonts have no Chinese letters, and the menu has no Info entry |
+
+With one of them, or any other that is not in the first table, MMI-Reskin can only be
+installed after the MMI itself was updated to a version that is.
 
 The installer refuses every other version and changes nothing there.
 

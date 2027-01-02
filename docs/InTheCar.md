@@ -3,7 +3,7 @@
 As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_1 (MU1425), English.
 
 Other cars, by their owners' words only: a US C7.5 with K3341 (2026-12-31) and an RS 6 with P3634 (2027-01-01, issue #3). Status.md has both.
-Taken by the installer since 0.45, in no car yet: K2589 and K2570 (Europe), K3324 (US). After 0.45, never seen by us at all: K2587, K2568, P3236, K3334, P3327.
+Taken by the installer since 0.45, in no car yet: K2589 and K2570 (Europe), K3324 (US). Since 0.46 K2519 too (Europe), and, never seen by us at all: K2587, K2568, P3236, K3334, P3327.
 
 ## What the car has shown
 
@@ -55,7 +55,7 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
-## To look at with 0.44 or 0.45 (the same on K3663)
+## To look at with 0.44, 0.45 or 0.46 (the same on K3663)
 
 - Installing: does it end in MMIRESKIN_INSTALLED, and sooner than before? It copies all files at once now.
 - Light switch on Auto, main menu open, when it gets dark (or in a garage): do the headlights and rear lights in the picture come on together with the lighting of the buttons, and go with it?
