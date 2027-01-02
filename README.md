@@ -47,7 +47,7 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 | `MHI2_ER_AU57x_K2570` | Europe | 0.45 and later | on a computer only |
 | `MHI2_US_AU57x_K3324` | US | 0.45 and later | on a computer only |
 
-0.45 is not among the releases yet. "On a computer only" means: every screen was opened and the 3D menu drawn with that version's
+"On a computer only" means: every screen was opened and the 3D menu drawn with that version's
 own files, but nobody has told us yet how it runs in a car. Yours may be the
 first: please [tell how it went](https://github.com/mortefer/MMI-Reskin/issues).
 

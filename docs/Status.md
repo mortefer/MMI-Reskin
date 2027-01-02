@@ -4,8 +4,8 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.45** (2027-01-02), sent to the owner, not released on GitHub; not in a car yet. All 14 parts of the check passed on it. To do when it is released: take "0.45 is not among the releases yet" out of README.md.
-- **0.44** (2027-01-02), sent to the owner, release v0.44, the latest one on GitHub; not in a car yet. Replies posted on issues #2 and #3, both still open. All 14 parts of the check passed on it.
+- **Last build: 0.45** (2027-01-02), sent to the owner, release v0.45, the latest one on GitHub; not in a car yet. All 14 parts of the check passed on it.
+- **0.44** (2027-01-02), sent to the owner, release v0.44; not in a car yet. Replies posted on issues #2 and #3, both still open. All 14 parts of the check passed on it.
 - **0.43** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day. All 14 parts of the check passed on it.
 - **0.42** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day: **its lights are not told there** (InTheCar.md). All 14 parts of the check passed on it.
 - **0.41** (2026-12-31), release v0.41. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
