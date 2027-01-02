@@ -1,2 +1,6 @@
 package org.osgi.framework;
-public interface BundleContext { }
+public interface BundleContext {
+    ServiceReference getServiceReference(String name);
+    Object getService(ServiceReference r);
+    boolean ungetService(ServiceReference r);
+}

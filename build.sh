@@ -6,7 +6,7 @@ mkdir -p out/unit
 docker run --rm --platform=linux/amd64 -v "$PWD":/w -w /w qnx65-armv7-toolchain:8.5 bash -euc '
 export PATH=/opt/qnx650/host/linux/x86/usr/bin:$PATH QNX_HOST=/opt/qnx650/host/linux/x86 QNX_TARGET=/opt/qnx650/target/qnx6
 P=arm-unknown-nto-qnx6.5.0eabi
-$P-gcc -std=gnu99 -O2 -Wall -Wextra -Werror -mfloat-abi=softfp -mfpu=vfpv3-d16 -mno-unaligned-access -o out/unit/mmi3d src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c src/window_qnx.c -lEGL -lGLESv2 -lm
+$P-gcc -std=gnu99 -O2 -Wall -Wextra -Werror -mfloat-abi=softfp -mfpu=vfpv3-d16 -mno-unaligned-access -o out/unit/mmi3d src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c src/drive.c src/window_qnx.c -lEGL -lGLESv2 -lm
 $P-gcc -shared -fPIC -std=gnu99 -O2 -Wall -Wextra -mfloat-abi=softfp -o out/unit/libflush.so src/flush.c
 $P-strip out/unit/mmi3d out/unit/libflush.so
 $P-objdump -p out/unit/mmi3d | grep NEEDED'

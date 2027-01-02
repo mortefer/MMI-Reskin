@@ -1,4 +1,5 @@
 #include "anim.h"
+#include <math.h>
 #include <string.h>
 static int wrap(int i, int n) { i %= n; return i < 0 ? i + n : i; }
 int anim_entry(const Anim *a) { return wrap(a->target, a->n); }
@@ -21,6 +22,7 @@ static const struct { float high, roll; } MODE[] = { { .10f, 3 }, { .055f, 8 }, 
 void anim_height(Anim *a, int level, int arrows, int set) {
     a->held = arrows || (level && set);         /* while another mode is only looked at, the body shows that one's */
     a->height = level ? (level - 2) * .055f : arrows == 2 ? 0 : .13f; }
+void anim_drive(Anim *a, int known, float want) { if (known && !a->driven) { a->pace = want; a->pacev = 0; } a->driven = known; a->want = want; }
 void anim_step(Anim *a, float s) {
     const float H = 1 / 240.f; int i, now = a->kind[anim_entry(a)]; if (!(s > 0)) return; if (s > .25f) s = .25f;    /* a long pause is no reason to jump */
     while (s > 0) {
@@ -39,9 +41,11 @@ void anim_step(Anim *a, float s) {
         {   float turn = 13 * a->E[K_NAV], high = 0;
             for (i = K_OFFROAD; i < K_PLAIN; i++) { turn += MODE[i - K_OFFROAD].roll * a->E[i]; if (i == now) high = MODE[i - K_OFFROAD].high; }
             spring(&a->ride, &a->ridev, a->held ? a->height : high, a->held ? 1.8f : 5, h);      /* the real one takes its time */
-            a->way += h * turn * .5f; if (a->way > 1000) a->way -= 1000;
-            a->wheel += h * turn; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; }
+            if (a->driven) { spring(&a->pace, &a->pacev, a->want, 3, h); turn = a->pace; if (a->want == 0 && fabsf(turn) < .01f) turn = 0; }
+            a->way += h * turn * .5f; if (a->way > 1000) a->way -= 1000; else if (a->way < 0) a->way += 1000;
+            a->road += h * (a->driven ? turn * .7f : 9.1f); if (a->road >= 48) a->road -= 48; else if (a->road < 0) a->road += 48;
+            a->wheel += h * turn; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; else if (a->wheel < 0) a->wheel += 6.2831853f; }
     }
 }
 /* What moves behind a list must not draw the eye from it, nor from the road (the user, 2026-12-30, after a look in the car). */
-void anim_behind(Anim *a, float s) { float t = a->t; anim_step(a, s); a->t = t + (a->t - t) / 3; }
+void anim_behind(Anim *a, float s) { float t = a->t, r = a->road, d; anim_step(a, s); a->t = t + (a->t - t) / 3; d = a->road - r; if (d > 24) d -= 48; if (d < -24) d += 48; a->road = r + d / 3; if (a->road >= 48) a->road -= 48; else if (a->road < 0) a->road += 48; }

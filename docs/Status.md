@@ -22,6 +22,12 @@ Read this first in a new session; keep it current. Details are in the other thre
   code; `Screens.registerWidget` gives it ours when the first screen borrows it. To be looked for in the logs: `our font in the bar with the clock`. Still Audi's: progress bars (media, updates, Google), Asian signs, a second phone's import, charging.
   **The car's height in drive select** (the same yes): our card with five bars, 10050 to 10070. Another build's picture, or one of ours missing: Audi's stays, all of it.
   Passed for the three: menu, skin (with the new `BarCheck`), P3634 and K3341 (`tests/train.sh`), same, cars, station. `tests/skin.sh` and `tests/train.sh` run their parts at once now. Nothing of it tried in the car. Pictures: 899 (`tools/package.py`).
+  **The real car's lights on the 3D car, and wheels that stand and roll with it** (the owner's idea, their yes to the pictures, 2027-01-02): Design.md, "The real car's lights". Whether the
+  values come in a real car is not known; if not, all stays as it was. The log names the lights seen, never the speed. New: `src/drive.c`, `Real.java`, `tests/move.sh`, `tests/live_car.sh`.
+  How the Java and the 3D program talk is written down in Working.md (the owner's wish).
+  Turn signals run from the middle of the car outwards, in front and behind, on every car (the owner, 2027-01-02: so it stays, no choice in "My car").
+  Passed: move, live_car, live, menu (new part `car`, through Audi's own dispatcher), threads (its stand-in for the graphics first lacked a call), draw, station, same, cars, shaders, the unit's compiler; on P3634 and K3341 every class and method used is there.
+  Not run: the whole check, memory. Not built as a zip. Nothing of it tried in the car.
   USB sticks: `13` Save logs also writes to `/fs/usb0_0` / `/fs/usb1_0` (`common.sh`); the final script gets 180 s instead of 60 s in the package (`package.py`), so a slower USB copy does not end in error 113. The 180 s timeout was tried in the US K3341 car; saving logs to a USB stick has not been tried in a car.
 - **In the owner's car: 0.41.** 0.40 before it: one drive of 45 minutes without a hang (InTheCar.md). Its fault, Audi's old pictures in our places, is mended in 0.41, seen in the car.
 - **A second car: a US C7.5 with K3341** (2026-12-31): works, now and then a little slow, no other faults. By words only: no logs, the

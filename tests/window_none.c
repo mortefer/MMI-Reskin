@@ -35,4 +35,4 @@ NOTHING(glTexImage2D, (GLenum a, GLint b, GLint c, GLsizei d, GLsizei e, GLint f
 NOTHING(glCopyTexImage2D, (GLenum a, GLint b, GLenum c, GLint d, GLint e, GLsizei f, GLsizei g, GLint h))
 NOTHING(glCopyTexSubImage2D, (GLenum a, GLint b, GLint c, GLint d, GLint e, GLint f, GLsizei g, GLsizei h))
 void glGetIntegerv(GLenum a, GLint *v) { if (a != GL_VIEWPORT) { *v = 8; return; } (void)a; v[0] = v[1] = 0; v[2] = 800; v[3] = 480; }     /* only asked for the viewport */
-NOTHING(glUniform2f, (GLint a, GLfloat b, GLfloat c)) NOTHING(glUniform3fv, (GLint a, GLsizei b, const GLfloat *c)) NOTHING(glGenerateMipmap, (GLenum a))
+NOTHING(glPolygonOffset, (GLfloat a, GLfloat b)) NOTHING(glUniform2f, (GLint a, GLfloat b, GLfloat c)) NOTHING(glUniform3fv, (GLint a, GLsizei b, const GLfloat *c)) NOTHING(glGenerateMipmap, (GLenum a))

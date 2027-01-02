@@ -8,7 +8,7 @@ K=$(cd "$(dirname "$1")" && pwd); T=$(mktemp -d "${TMPDIR:-/tmp}/threads.XXXXXX"
 # The thread checker needs a call that Docker's own rules refuse.
 for part in whole "stop thread" "stop address,undefined" fail wheels; do
 docker run --rm --security-opt seccomp=unconfined -v "$PWD":/w:ro -v "$K":/k:ro -w /w mmi-reskin-mesa:1 bash -uc '
-F=0; T=/tmp/mmi-reskin; : > $T.go; S="src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c tests/window_none.c"
+F=0; T=/tmp/mmi-reskin; : > $T.go; S="src/main.c src/kzb.c src/scene.c src/anim.c src/menu.c src/live.c src/drive.c tests/window_none.c"
 build() { gcc -std=gnu99 -g -Wall -Wextra -O1 -Isrc -fsanitize=$1 -fno-omit-frame-pointer -o /tmp/p $S -lm -lpthread || exit 1; }
 ok() { if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: want [$2] got [$3]"; F=1; fi; }
 bad() { grep -cE "WARNING: Thread|ERROR: (Add|Leak)|runtime error|Segm" $1; }

@@ -153,7 +153,7 @@ public final class Menu implements Runnable {
     /* The unit's Java is an old one: no StringBuilder, so no "a" + b in here. */
     static synchronized void log(String s) {
         System.out.println("MmiReskin: ".concat(s));
-        if (lines++ >= 140) {                           /* 40 of them are for Pulse */
+        if (lines++ >= 170) {                           /* 40 of them are for Pulse, 30 for Real */
             return;
         }
         RandomAccessFile f = null;
@@ -286,6 +286,7 @@ public final class Menu implements Runnable {
                 onHmi(new Menu(3));
             }
             Pulse.look(ok);
+            Real.look(ok && car);
             Page.seen();
             Thread.sleep(150L);
         }

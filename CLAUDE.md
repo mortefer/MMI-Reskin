@@ -6,7 +6,7 @@ nothing of it goes into clusterMapPrj, and nothing of ClusterMap's into here.
 Read, in this order (`CLAUDE.local.md`, if it is there, holds what is about the owner and this computer only):
 0. `docs/Status.md`: where it stands, what is open, offered, parked. Keep it current.
 1. `docs/InTheCar.md`: which version ran in the car, what is still to be looked at, how to read what went wrong.
-2. `docs/Working.md`: building, checking, sending; tools; traps.
+2. `docs/Working.md`: what is where, **how our Java and the 3D program talk** (do not work that out again), building, checking, sending; tools; traps.
 3. `docs/Design.md`: the look, the user's rules, how the unit works, how each version does it.
 
 Never:

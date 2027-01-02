@@ -663,6 +663,24 @@ Over SSH, with the main menu open. `/tmp` is empty after every start.
   chip leaves out what the car hides. The same to the dot as before (`tests/same.sh`, `PART_LATE` is the old order).
 - Not while the car comes, and not with smooth edges: how the chip smooths by coverage in this order is not known.
 
+### The real car's lights, and wheels that roll with it (after 0.41, not tried in the car yet)
+
+The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, `drive.c` keeps time, `scene.c` (`lampgeo`, `carlights`) draws; how they talk: Working.md.
+
+- **Lights**: daytime strip, low beam (strip and rear lights with it), high beam, turn signals and hazards, brake with the third light, reverse, rear fog light on the
+  left. They shine on the floor; signals are in the mirrors too. Front fog light: read, not drawn, the cars in the file have no lamp for it. Amber signals behind on every
+  car, also the US one.
+- **Lamps**: the file has one piece for each, no bulbs. `lampgeo` cuts it finely and notes for each point how far along the lamp and how high it is; `FS_LAMP` paints
+  strip and lenses from that. 374 to 1,109 triangles for a lamp; only those that look at the camera and have a light on are drawn.
+- **Turn signal**: whether the car tells every flash or only that it is on is not known. Both come out right: a flash begins when the bit comes and goes on by itself.
+- **Nothing known, nothing changed**: until one of daytime light, low or high beam was on once, the lamps glint as before; a car that does not tell would look dark otherwise.
+  The setting "Reflections and flares" off: no lights either.
+- **Wheels**: in every scene of the main menu and in drive select they turn as the real ones, softly, up to a limit above which spokes seem to run backwards; standing they
+  stand, in reverse they turn back. The road in Navigation does the same, also behind its lists. "My car" stands still, one chooses wheels there.
+- **Behind the lists** the car is one still picture: there the lamps glint as before. A changing light would mean drawing it anew each time, which took 0.6 s in the car.
+- To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
+  `signal off`, `the car tells whether it moves`.
+
 ### The user's choices
 - `/mnt/app/mmi-reskin.conf`, beside our folder so that installing again keeps it: `MMIRESKIN_CAR` (auto a6 s6 a6avant s6avant rs6avant
   a6allroad a7 s7 rs7), `_COLOUR` (silver white black grey blue red brown green), `_WHEELS` (auto a6 s6 rs6 rs7), `_SHINE`, `_SMOOTH`, `_LOOK`, `_MENU`, `_TURN` (1 or 0), `_HINT` (0 to 5: starts with the hint about the colour; 5: never again).

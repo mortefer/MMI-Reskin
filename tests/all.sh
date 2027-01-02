@@ -18,18 +18,19 @@ start "the scenes behind the screens" tests/station.sh "$F/content.kzb" "$T/stat
 start "memory over a full run" tests/memory.sh "$F/content.kzb"
 start "our Java inside the stock menu" tests/menu.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}"
 start "the inner screens" tests/skin.sh "${HMI_JAR:-../Tooling/K3663_MU1425/out/MU1425-lsd.jar}" "$F/hmi" "$T/screens" "$F/../pictures/stock-screens"
-start "movement" sh -c 'cc -Isrc -o "$1/anim" tests/anim_check.c src/anim.c -lm && "$1/anim"' - "$T"
+start "movement" tests/move.sh
 wait
 # These go by the clock, each by itself: beside the thirteen stand-ins of the first the menu draws at half its speed.
 start "installs, runs, stops, removes" tests/package.sh
 wait
 start "the live menu" tests/live.sh "$F/content.kzb" "$T/live"
+start "the real car: lights and wheels" tests/live_car.sh "$F/content.kzb"
 wait
 start "loading in a second thread" tests/threads.sh "$F/content.kzb"       # by itself: it times things and needs the computer
 wait
 # These two end with 0 also when the program complained: look at what it said.
 grep -qE "Sanitizer|runtime error" "$T/drawing, memory errors, leaks" && echo 1 > "$T/drawing, memory errors, leaks.rc"
-[ "$(grep -c "shaders: 18 of 18" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
+[ "$(grep -c "shaders: 19 of 19" "$T/drawing, memory errors, leaks")" -ge 2 ] || echo 1 > "$T/drawing, memory errors, leaks.rc"
 grep -q "left 0 bytes" "$T/memory over a full run" || echo 1 > "$T/memory over a full run.rc"
 BAD=0
 for r in "$T"/*.rc; do

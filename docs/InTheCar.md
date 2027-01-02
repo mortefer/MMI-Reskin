@@ -41,6 +41,14 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
+## To look at with the version after 0.41
+
+Parked, engine on, main menu open. What is on at the car should be on at the one in the picture, within a moment:
+1. Daytime light, low beam, high beam, left and right signal, hazards, rear fog light; brake and reverse with the foot on the brake.
+2. Do the signals flash evenly, and about as fast as the real ones? 3. Standing: wheels and Navigation's road stand. Driving off: they start softly (a passenger looks).
+4. Lights glint as ever and the wheels turn while standing: the car does not tell. Then the logs say why (`the car has: ...`).
+5. Does the menu run as smoothly as before, with low beam on?
+
 ## To look at with 0.41
 
 **In the owner's car (2026-12-31): the menus are fixed.** No logs yet, so the cause is not proven.

@@ -22,6 +22,7 @@ const Which *scene_which(int type, int line);            /* never NULL: an unkno
 /* May be changed at any time; what is drawn next has it. The names: silver white black grey blue red brown green. */
 int  scene_paint(const char *name);                     /* 0: no such colour, it stays as it is */
 const float *scene_colour(int silver);                  /* of the paint now, or of the silver */
+void scene_lamps(int lit, float sweep);                 /* the lights that are on in the real car, see Drive in drive.h; -1: not known, then they only glint. Only seen with scene_shine */
 void scene_shine(int on);                               /* lamps mirrored in paint and windows, and lights that dazzle */
 const Which *scene_named(const char *name);             /* a6 s6 a6avant s6avant rs6avant a6allroad a7 s7 rs7; NULL: none of them */
 int  scene_read(const char *file, const Which *which);
