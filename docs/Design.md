@@ -681,15 +681,20 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   stand, in reverse they turn back. The road in Navigation does the same, also behind its lists. "My car" stands still, one chooses wheels there.
 - **Behind the lists** the car is one still picture: there the lamps glint as before. A changing light would mean drawing it anew each time, which took 0.6 s in the car.
 - **Where else the car might tell its lights** (studied after 0.42, all of Audi's Java interfaces in K3663; the owner's car has none in `DSICarVehicleStates`). `DSIGeneralVehicleStates` 5,
-  `DimmedHeadlight`: by its name the low beam, asked since, drawn when it comes. 16, `DisplayDayNightDesign`: day or night for the map, Audi's navigation uses it; only logged, to see whether it goes with
-  the light switch. Dead ends: `DSICarLight` has settings and broken bulbs (its `ExtLightStatus` is left over, its listener has no call for it); `DSICarEco` lists fog lights only as users of power, on request;
+  `DimmedHeadlight`: by its name the low beam, asked since, drawn when it comes. 16, `DisplayDayNightDesign`: day or night for the map, Audi's navigation uses it; in 0.43 only logged,
+  after it the low beam's stand-in (below). Dead ends: `DSICarLight` has settings and broken bulbs (its `ExtLightStatus` is left over, its listener has no call for it); `DSICarEco` lists fog lights only as users of power, on request;
   the unit's data server for phones gets its lights from the same service as we do. Signals, brake, high beam: no second source.
 - **Read in the radio processor's own program** (K3663, 2027-01-02; it fills these services from the car's network). Read, not measured in a car:
   - High beam, low beam, daytime light, signals, fog lights and brake come in one message. It asks for it on every platform, also the C7's. `0/0` is what it says while a signal has never come valid: so in the
-    owner's car they do not arrive. Not a switch in the coding, as far as the program shows; why they do not arrive is decided before it (gateway, the unit's network chip), not looked into.
+    owner's car they do not arrive.
+  - **Why: the unit does not pass them on in a C7, and no coding changes that** (found 2027-01-02). The radio processor has one fixed signal table per family of cars, saying which signals of the car's network go to
+    the programs. The C7's has none of the lights, nor signals or brake; the A4 B9 / Q7 family's has signals and brake but no beams; only the one of the MQB cars (A3 and the like) has all. The coding list for such functions has
+    wheel buttons, trailer, oil level, parking sound, VIN, driving school, key and battery: no lights. Another table would mean changing the radio processor's own software: not done.
+  - Dimming and reverse are in the C7's table.
   - `DimmedHeadlight` is never filled in by it: **the low beam asked for in 0.43 will most likely never come** with K3663.
   - `DisplayDayNightDesign` is made from the dimming signal of the button lighting (terminal 58s): night = the buttons are lit. The owner sees the low beam come on together with them (light switch on Auto).
-    So it can stand for the low beam; it would be on with the parking lights alone, too.
+    So it stands for the low beam (the owner's yes, 2027-01-02; after 0.43), until `DimmedHeadlight` is once told as on, which then counts alone. It is most likely on with the parking lights alone, too. Buttons dark: the lamps
+    glint as before, for then nothing is known.
 - **Only some known** (`L_PART`): reverse alone adds its lights to the glinting ones; the low beam brings the whole look, strip and rear lights with it. Off looks as if nothing was known.
 - To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
   `signal off`, `the car tells whether it moves`.

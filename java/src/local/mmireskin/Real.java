@@ -41,7 +41,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
 
     /* guarded by this */
     private int lights, seen, options = -1, pace = -1, standing = -1, blinks, lows, nights;
-    private boolean told, reverse, low;
+    private boolean told, reverse, dim, dimTold, night;
     private int newLights = -1, newPace = -1;
     private boolean fresh;
 
@@ -106,7 +106,8 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
             lights = 0;
         } else {
             reverse = false;
-            low = false;
+            dim = false;
+            night = false;
             standing = -1;
         }
         changed();
@@ -159,18 +160,23 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
 
     public synchronized void updateDimmedHeadlight(boolean is, int flag) {
         if (flag == VALID) {
-            if ((is != low || lows == 0) && lows++ < 6) {
+            if ((is != dim || lows == 0) && lows++ < 6) {
                 say(is ? "low beam, by the other service: on" : "low beam, by the other service: off");
             }
-            low = is;
+            dim = is;
+            dimTold |= is;                              /* an off alone may only mean that nobody fills it in, as with K3663 */
             changed();
         }
     }
 
-    /** Only for the log: does it go with the light switch? */
+    /** Night is the lighting of the buttons (K3663's radio processor makes it from that): it stands for the low beam while nothing better is told. */
     public synchronized void updateDisplayDayNightDesign(boolean is, int flag) {
-        if (flag == VALID && nights++ < 4) {
-            say(is ? "the map's colours: night" : "the map's colours: day");
+        if (flag == VALID) {
+            if ((is != night || nights == 0) && nights++ < 6) {
+                say(is ? "the buttons are lit: night" : "the buttons are not lit: day");
+            }
+            night = is;
+            changed();
         }
     }
 
@@ -205,7 +211,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
             seen |= l;
         }
         if (!told || ((seen & (DAY | LOW | HIGH)) == 0 && (options != 1 || seen == 0))) {
-            l = (low ? LOW : 0) | (reverse ? BACK : 0);
+            l = ((dimTold ? dim : night) ? LOW : 0) | (reverse ? BACK : 0);
             l = l == 0 ? -1 : l | PART;
         }
         if (l == newLights && p == newPace) {
