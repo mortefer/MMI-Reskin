@@ -15,7 +15,7 @@ Never:
   station logos. They are in `../Tooling/mmi-reskin/`, on this computer only. The zips hold some. The station logos may be in both zips from 0.41 on, always with `NOTICE` (the owner, 2026-12-31).
 - Put names, numbers or messages from the car's screenshots in here, in tests or in pictures: invent some.
 - Cover Audi's live 3D car on the car pages. The one exception is drive select (0.24), by the user's own wish.
-- Let the installer take a train that is not in `card/MmiReskin/unit/trains.txt` (K3663, P3634, K3341: the user's yes, 2026-12-30; after 0.38 in every zip).
+- Let the installer take a train that is not in `card/MmiReskin/unit/trains.txt` (K3663, P3634, K3341: the user's yes, 2026-12-30; K2589, K2570, K3324: 2027-01-02).
 - Leave something out of an approved picture without asking first. Show finished pictures only, no working sheets.
 
 Always:

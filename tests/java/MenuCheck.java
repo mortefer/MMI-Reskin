@@ -114,7 +114,7 @@ public final class MenuCheck {
                 Method m = WizardWidget3D.class.getDeclaredMethod("initialize3DEngine"); m.setAccessible(true); m.invoke(wizard); e.finishViewInitialization(-1); current = screen;
                 AbstractWidget.hmiService.getEventDispatcher().postEvent(new RunnableEvent(() -> dc.switchToTargetContext())); return null; }).get(5, TimeUnit.SECONDS);
             Integer s = switched(); int want = how.equals("first-ready") || r > 1 ? 99 : 0; check(how + ": opening " + r + ", the first picture is " + (want == 99 ? "ours" : "dark"), s != null && s == want && wizard.getTooltipMode() == 3);
-            check(how + ": its entries are there", until(() -> { int[] h = head(); return h[1] == 1 && h[5] > 5; }, 1000));
+            check(how + ": its entries are there", until(() -> { int[] h = head(); return h[1] == (older() ? 4 : 1) && h[5] > 5; }, 1000));
             if (want == 0) { beating = true; s = switched(); check(how + ": then ours", s != null && s == 99); }
             Thread.sleep(400); engineAt = 0; check(how + ": the knob is followed", until(() -> { onHmi(() -> { terminal.get3DWizard().keyTurned(0, 1, 7); return null; }); Thread.sleep(50); return head()[2] == IDS[engineAt]; }, 1500));
             onHmi(() -> { ((IEngine3D) en.get(null)).exitView(1); current = null; onScreen = 0; return null; }); if (r == 1 && how.equals("first-ready")) Thread.sleep(300);
@@ -132,7 +132,9 @@ public final class MenuCheck {
     static String front() throws Exception { int[] h = head(); for (String l : file()) if (l.startsWith(h[2] + " 1 ")) return l.substring(l.indexOf(" 1 ") + 3); return "?"; }
     static boolean at(int shown, int front, int entries, int set) throws Exception { int[] h = head(); return h[1] == shown && h[2] == front && h[5] == entries && h[6] == set; }
     static void setter(String more) throws Exception { Path c = Path.of(tmp + ".conf"); Files.writeString(tmp.resolve("set.sh"), "echo \"$1 $2\" >> " + tmp + "/asked\n" + more + "\n( grep -v \"^$1=\" " + c + "; echo \"$1=$2\" ) > " + c + ".new\nmv " + c + ".new " + c + "\necho \"$1 is $2\"\n"); }
-    static float seen(String name) throws Exception { return f(AbstractWidget.class, "opacity").getFloat(named(screen, name)); }
+    static float seen(String name) throws Exception { return f(AbstractWidget.class, "opacity").getFloat(named(screen, !older() ? name : name.equals("skSWLabelInfo") ? "skSELabelAsia" : name.equals("sKSW") ? "title" : name)); }
+    /** K2570 and K2589: the key is called skSEAsia and hidden from the start, and there is no corner on the left. */
+    static boolean older() throws Exception { try { named(screen, "skSE"); return false; } catch (IllegalStateException e) { return true; } }
 
     /** What the menu's engine is told when the knob is turned: 0 right, 1 left. */
     static int way(int clicks) throws Exception { engineDir = -1; for (int i = 0; i < 40 && engineDir < 0; i++) { if (i % 10 == 0) turn(clicks); Thread.sleep(25); } return engineDir; }
@@ -152,7 +154,7 @@ public final class MenuCheck {
     /** Our own page in Audi's own main menu. */
     static void page() throws Exception {
         Path conf = Path.of(tmp + ".conf"); Files.writeString(conf, "MMIRESKIN_MENU=1\nMMIRESKIN_LOOK=1\nMMIRESKIN_CAR=auto\nMMIRESKIN_COLOUR=blue\nMMIRESKIN_SHINE=1\nMMIRESKIN_TURN=1\nMMIRESKIN_HINT=5\n"); setter("");
-        AbstractWidget se = named(screen, "skSE"); Class<?> menu = Class.forName("local.mmireskin.Menu"); int kids = ((List<?>) f(AbstractWidget.class, "children").get(screen)).size();
+        AbstractWidget se = named(screen, older() ? "skSEAsia" : "skSE"); Class<?> menu = Class.forName("local.mmireskin.Menu"); int kids = ((List<?>) f(AbstractWidget.class, "children").get(screen)).size();
         check("page: the key is Audi's while it is to be seen", head()[1] == 1 && se.isVisible());
         IEngine3D en = (IEngine3D) f(ScreenWidget3D.class, "engine3D").get(null); DisplayControllerWidget dc = screen.getDisplayController();
         Callable<Object> again = () -> { en.exitView(1); current = null; en.enterView(1); Method m = WizardWidget3D.class.getDeclaredMethod("initialize3DEngine"); m.setAccessible(true); m.invoke(wizard); current = screen; return null; };
@@ -232,6 +234,7 @@ public final class MenuCheck {
         f(AbstractWidget.class, "terminal").set(wizard, terminal); try { f(WizardWidget3D.class, "terminal").set(wizard, terminal); } catch (NoSuchFieldException e) { }
         f(WizardWidget3D.class, "focusedFunction").setInt(wizard, 1009); int mode = wizard.getTooltipMode();
         if (!a[1].equals("real")) { first(a[1], app, dc); return; }
+        if (older()) named(screen, "skSEAsia").setVisible(true);      /* as if Audi showed it: page() hides it */
         Field wz = f(terminal.getClass(), "wizard3d"); app.initializeEngine(41, false, blank(NullLogChannel.class)); wz.set(null, app); f(ScreenWidget3D.class, "engine3D").set(null, app); app.registerWizardListener((IEngine3DWizardListener) Engine3DWizardListener.class.getConstructor(int.class, EventDispatcher.class).newInstance(0, AbstractWidget.hmiService.getEventDispatcher()));
         onHmi(() -> { current = screen; dc.switchToTargetContext(); return null; }); check("real: the stock menu first", switched() == 24);
         Integer s = switched(); check("real: dark while ours comes, labels off", s != null && s == 0 && wizard.getTooltipMode() == 3);

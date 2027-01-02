@@ -113,8 +113,8 @@ install)
     : > $K/UNINSTALL.txt; ok "uninstall with the card" MMIRESKIN_REMOVED "`upd`"; same "after it"
     ok "uninstall when nothing is there" MMIRESKIN_REMOVED "`upd`"; same "after it"
     card; train K1006 CN; ok "other train refused" MMIRESKIN_FAILED "`upd`"; same "after it"
-    ok "both packages take the same trains" "3 `cat /t/others/MmiReskin/unit/trains.txt`" "`grep -c . /t/card/MmiReskin/unit/trains.txt` `cat /t/card/MmiReskin/unit/trains.txt`"
-    for t in "P3634 ER" "K3341 US"; do train $t; card; ok "$t: installs with the logos too" MMIRESKIN_INSTALLED "`upd`"; sh $D/uninstall.sh > /dev/null; same "$t"; done
+    ok "both packages take the same trains" "6 `cat /t/others/MmiReskin/unit/trains.txt`" "`grep -c . /t/card/MmiReskin/unit/trains.txt` `cat /t/card/MmiReskin/unit/trains.txt`"
+    for t in "P3634 ER" "K3341 US" "K2589 ER" "K2570 ER" "K3324 US"; do train $t; card; ok "$t: installs with the logos too" MMIRESKIN_INSTALLED "`upd`"; sh $D/uninstall.sh > /dev/null; same "$t"; done
     train K3663; card; head -c 1000 /t/card/MmiReskin/unit/mmi3d > $K/unit/mmi3d; ok "damaged card refused" MMIRESKIN_FAILED "`upd`"; same "after it"
     card; rm $K/unit/menu_on.sh; ok "a file missing on the card: refused, and named" "MMIRESKIN_FAILED 1" "`upd` `grep -c '^menu_on.sh is missing' $K/result.txt`"; same "after it"
     card; : > $K/unit/files.lst; ok "no list of files: refused" MMIRESKIN_FAILED "`upd`"; same "after it"
@@ -196,11 +196,11 @@ menu)
 others)
     CARD=/t/others; autorun() { ls /fs/sda0 | grep -i autorun; }
     ok "USB installs get time for the final script" 1 "`grep -c 'FinalScriptMaxTime = \"180\"' $CARD/metainfo2.txt`"
-    ok "the logos never without the notice" "1 1 1 1" "`find $CARD | grep -c logos.bin` `grep -c 'trademarks and property' $CARD/MmiReskin/notice.txt` `grep -c 'trademarks and property' $CARD/READ-ME-FIRST.txt` `grep -c 'trademarks of their owners' $CARD/MmiReskin/GEM/mmi-reskin.esd`"; ok "the instructions name the version and the trains" "1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
-    for t in "K3663 ER" "P3634 ER" "K3341 US"; do
+    ok "the logos never without the notice" "1 1 1 1" "`find $CARD | grep -c logos.bin` `grep -c 'trademarks and property' $CARD/MmiReskin/notice.txt` `grep -c 'trademarks and property' $CARD/READ-ME-FIRST.txt` `grep -c 'trademarks of their owners' $CARD/MmiReskin/GEM/mmi-reskin.esd`"; ok "the instructions name the version and the trains" "1 1 1 1 1 1 1" "`grep -c \"^MMI-Reskin \`awk '{ print $1 }' $CARD/MmiReskin/unit/version.txt\` \" $CARD/READ-ME-FIRST.txt` `for t in ER_AU57x_K3663 ER_AU57x_P3634 US_AU57x_K3341 ER_AU57x_K2589 ER_AU57x_K2570 US_AU57x_K3324; do grep -c MHI2_$t $CARD/READ-ME-FIRST.txt; done | xargs echo`"
+    for t in "K3663 ER" "P3634 ER" "K3341 US" "K2589 ER" "K2570 ER" "K3324 US"; do
         train $t; card; ok "$t: starts by itself" Swdlautorun.txt "`autorun`"; ok "$t: install" MMIRESKIN_INSTALLED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; ok "$t: the menu is there" ours "`start`"
         : > $K/UNINSTALL; ok "$t: off again" MMIRESKIN_REMOVED "`upd`"; same "$t"; done
-    for t in "K1006 CN" "K2589 ER" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; same "$t"; done
+    for t in "K1006 CN" "K0538 US" "K3341 ER"; do train $t; card; ok "$t: refused" MMIRESKIN_FAILED "`upd`"; ok "$t: not a second time" _Swdlautorun.txt "`autorun`"; same "$t"; done
     # It is renamed before anything else is done, and when that cannot be, nothing is done.
     train P3634 ER; card; mv $K/unit/files.lst /tmp/lst; : > $K/unit/files.lst; echo "ls /fs/sda0 | grep autorun > /tmp/seen; exit 0" > $K/unit/uninstall.sh; rm $K/unit/trains.txt; upd > /dev/null; ok "renamed before anything else" _Swdlautorun.txt "`cat /tmp/seen`"; rm -f /tmp/seen /tmp/lst
     card; mkdir -p /tmp/nomv; echo 'exit 1' > /tmp/nomv/mv; chmod 755 /tmp/nomv/mv; sed "s,^PATH=,PATH=/tmp/nomv:," $K/final/setup.sh > /tmp/setup; cat /tmp/setup > $K/final/setup.sh; ok "cannot be renamed: nothing is done" "MMIRESKIN_FAILED Swdlautorun.txt" "`upd` `autorun`"; same "cannot be renamed"; A=$K/final/setup.sh; cp $A /tmp/setup; card; upd > /dev/null; tree > /tmp/was; card; cat /tmp/setup > $A; ok "the same with ours installed" "MMIRESKIN_FAILED Swdlautorun.txt" "`upd` `autorun`"; tree > /tmp/now; ok "and it stays as it was" "`cat /tmp/was`" "`cat /tmp/now`"; rm -rf /tmp/nomv /tmp/setup

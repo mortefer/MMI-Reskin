@@ -12,8 +12,10 @@ Read this first in a new session; keep it current. Details are in the other thre
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
-- **Studied, not built (2027-01-02): K3324 (US), K2589 and K2570 (Europe)**, see Design.md, "Other C7 trains". K3324 fits as it is. K2589 and K2570 need two
-  names in `Page.java` (tried in a copy), or our settings page does not open there. In the installer only after the owner's yes; none was tried in a car.
+- **Changed since 0.44, not in a build that was sent:** the installer takes K2589 and K2570 (Europe) and K3324 (US) too (the owner's yes, 2027-01-02); studied in Design.md,
+  "Other C7 trains". `Page.java` knows the lower right key by its name there (`skSEAsia`), or our settings page would not open. None of the three was in a car: a tester is needed, above all
+  for K2589 or K2570, whose graphics files are others than in any car so far.
+  Passed: menu on K3663, K2589, K2570 and K3324 (261 each), package (all 14 parts, each new version installed and taken off without a trace).
 - **What each family of cars tells about its lights** is in [Lights.md](Lights.md), for the menu on other cars.
 - **New in 0.44: the installer copies all files at once** (issue #3, 2027-01-02). An RS 6 with P3634: 0.41's final script was cut off at 60 s with 180 of 851 files copied, no script among them, so the green menu said
   "script not found". It started a program or more for each file; 0.42 raised the limit to 180 s (svintit), which would still have been tight with 926 files. Now one `ls`, one `awk`, one `cp`: in the stand-in unit

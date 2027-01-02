@@ -40,7 +40,7 @@ final class Page extends AbstractWidget {
         {"brown", "Brown"}, {"green", "Green"}};
     static final String[][] WHEEL_LIST = {{"auto", "As the car has them"}, {"a6", "A6 / allroad"}, {"s6", "S6 / A7 / S7"}, {"rs6", "RS 6"}, {"rs7", "RS 7"}};
     /* Audi's, on the main menu: their names would stand over our page. */
-    private static final String[] THEIRS = {"title", "sKNW", "skNWLabel", "skNWLabelRSE", "sKNE", "skNELabel", "skNELabelRSE", "sKSW", "skSWLabelInfo"};
+    private static final String[] THEIRS = {"title", "sKNW", "skNWLabel", "skNWLabelRSE", "sKNE", "skNELabel", "skNELabelRSE", "sKSW", "skSWLabelInfo", "skSELabelAsia"};
 
     /* The hint in the main menu, that a colour can be chosen here (the user, 0.40): at each start, until one has been here or chosen a
      * colour, and at five starts at the most. */
@@ -138,6 +138,9 @@ final class Page extends AbstractWidget {
 
     private static boolean free(Object menu) throws Exception {
         Object key = Menu.part(menu, "skSE");
+        if (key == null) {
+            key = Menu.part(menu, "skSEAsia");      /* K2570 and K2589 call it so */
+        }
         return key != null && !((AbstractWidget) key).isVisible();
     }
 
