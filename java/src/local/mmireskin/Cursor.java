@@ -8,6 +8,7 @@ final class Cursor {
     private final Object menu;
     private final Field front, bar;
     private final Method item, line, seen;
+    private final Object[] no = new Object[0], one = new Object[1];
 
     Cursor(Object menu) throws Exception {
         this.menu = menu;
@@ -21,11 +22,16 @@ final class Cursor {
 
     /** null: none is. */
     Object item() throws Exception {
-        return Boolean.TRUE.equals(seen.invoke(bar.get(menu), new Object[0])) ? item.invoke(menu, new Object[] {front.get(menu)}) : null;
+        if (!Boolean.TRUE.equals(seen.invoke(bar.get(menu), no))) {
+            return null;
+        }
+        one[0] = new Integer(front.getInt(menu));
+        return item.invoke(menu, one);
     }
 
     /** The chosen line of that item, for one with several. */
     int line() throws Exception {
-        return ((Integer) line.invoke(menu, new Object[] {front.get(menu)})).intValue();
+        one[0] = new Integer(front.getInt(menu));
+        return ((Integer) line.invoke(menu, one)).intValue();
     }
 }

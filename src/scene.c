@@ -767,14 +767,23 @@ static int next(const char **p, int bold) {
     if (c < 32 || c == 127 || c > 0x4FF || (c >= 128 && c < 160)) c = '?';
     return c < 128 ? (bold ? 128 : 0) + c : bold ? 1000 + c : '?';
 }
+/* One table for the glyphs, built once: the letters and icons are asked for a few hundred times a picture. */
+static const Glyph *glyph(int key) {
+    enum { KEYS = 4096 }; static unsigned short at[KEYS]; static int ready = 0; int i;
+    if (!ready) { int n = sizeof font_glyph / sizeof *font_glyph; for (i = 0; i < n; i++) if (font_glyph[i].k >= 0 && font_glyph[i].k < KEYS && !at[font_glyph[i].k]) at[font_glyph[i].k] = (unsigned short)(i + 1); ready = 1; }
+    if (key >= 0 && key < KEYS) { i = at[key]; return i ? &font_glyph[i - 1] : NULL; }
+    for (i = 0; i < (int)(sizeof font_glyph / sizeof *font_glyph); i++) if (font_glyph[i].k == key) return &font_glyph[i];
+    return NULL;
+}
 static float text(M4 m, const char *s, int bold, float x, float y, int align, float r, float g, float b, float a) {
-    static Vtx v[MAXCH * 6]; int n = 0, i, k; float w = 0; const char *p; const int ng = sizeof font_glyph / sizeof *font_glyph; static const int o[6] = { 0, 1, 2, 1, 3, 2 };
+    static Vtx v[MAXCH * 6]; static const int o[6] = { 0, 1, 2, 1, 3, 2 }; const Glyph *gs[MAXCH]; int n = 0, m2, k; float w = 0; const char *p;
 /* a letter's place in the font: icons 256 on, the small letters 0 on, the big ones 128 on and, outside English, 1000 on */
-    for (p = s; *p;) { i = next(&p, bold); for (k = 0; k < ng; k++) if (font_glyph[k].k == i) w += font_glyph[k].adv; }
+    for (p = s; *p;) { const Glyph *q = glyph(next(&p, bold)); if (q) { w += q->adv; if (n < MAXCH) gs[n++] = q; } }
     x -= align == 1 ? w / 2 : align == 2 ? w : 0;
-    for (p = s; *p && n < MAXCH;) { int key = next(&p, bold); for (i = 0; i < ng; i++) if (font_glyph[i].k == key) { const Glyph *q = &font_glyph[i];
-        for (k = 0; k < 6; k++) { Vtx *t = &v[n * 6 + k]; int cx = o[k] & 1, cy = o[k] >> 1; memset(t, 0, sizeof *t); t->p[0] = x + q->l + cx * q->w; t->p[1] = y + q->t + cy * q->h; t->u[0] = (q->x + cx * q->w) / (float)FONT_W; t->u[1] = (q->y + cy * q->h) / (float)FONT_H; }
-        x += q->adv; n++; break; } }
+    for (m2 = 0; m2 < n; m2++) { const Glyph *q = gs[m2];
+        for (k = 0; k < 6; k++) { Vtx *t = &v[m2 * 6 + k]; int cx = o[k] & 1, cy = o[k] >> 1; memset(t, 0, sizeof *t); t->p[0] = x + q->l + cx * q->w; t->p[1] = y + q->t + cy * q->h; t->u[0] = (q->x + cx * q->w) / (float)FONT_W; t->u[1] = (q->y + cy * q->h) / (float)FONT_H; }
+        x += q->adv; }
+    n = m2;
     if (!n) return w;
     flat(&pText, m, r, g, b, a); glUniform1i(pText.tex, 0); glBindTexture(GL_TEXTURE_2D, tFont); glBindBuffer(GL_ARRAY_BUFFER, 0);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 24, v[0].p); glVertexAttribPointer(1, 3, GL_BYTE, GL_TRUE, 24, v[0].n); glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 24, v[0].u);
@@ -901,8 +910,8 @@ static void tick(M4 px, float X, float Y, float R, float o) {
     float q = 8.5f + R * .1f, x = X + R * .74f, y = Y - R * .74f, s = q * 1.5f / 46;
     flat(&pDisc, rect(x, y, q + 1, q + 1), .95f, .97f, 1, o); glUniform4f(pDisc.k, .05f, .06f, .08f, 1); glUniform3f(pDisc.rim, q, 1.6f, 0); unit();
     text(mul(px, mul(move(x, y + 18 * s, 0), scale(s, s, 1))), "t", 2, 0, 0, 1, .04f, .05f, .07f, o); }
-static void button(M4 px, const Anim *a, const Words *txt, int i, float al, const float *C) {
-    float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
+static void button(M4 px, const Anim *a, const Words *txt, int i, float al, const float *C, float A, float sinA) {
+    float X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinA, dep = (sinA + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], b[3];
     d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * 16; o = al * (1 - .3f * ease(d, 1, 2) - .3f * ease(d, 2, 3) - .1f * ease(d, 3, 4)); if (o < .01f) return;     /* chosen and next to it 100 %, then 70, 40 */
     for (k = 0; k < 3; k++) { static const float F[3] = { .052f, .06f, .08f }, B[3] = { .59f, .62f, .67f }; f[k] = F[k] + (C[k] * .45f - F[k]) * u; b[k] = B[k] + (C[k] * .65f + .35f - B[k]) * u; }
     if (u > 0) { M4 g = rect(X, Y, R + 36, R + 36); RX = v3(1, 0, 0); UY = v3(0, 1, 0); glow(v3(0, 0, 0), 1, C, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, g, .85f * u * al); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); }
@@ -1063,15 +1072,18 @@ static void connect_lights(M4 body, M4 vp, V3 eye, float t, float e) {
     int i, k;
     const float *c = KIND[K_CONNECT].c; static const float W[3] = { .8f, .9f, 1 }; float s = .001f + e, r = t * .7f; M4 g = mul(body, mul(move(1.1f, 2.6f + 1.45f * e, CZ), mul(rotY(r), scale(s, s, s)))); V3 mid = at(&g, v3(0, 0, 0));
     glBlendFunc(GL_SRC_ALPHA, GL_ONE); shape(&pCol, GLOBE, GL_LINES, mul(vp, g), c, .30f * e); glLineWidth(2); shape(&pCol, ARCS, GL_LINES, mul(vp, body), c, .5f * e * e); glLineWidth(1);
-    for (i = 0; i < 260; i++) { float y = 1 - 2 * (i + .5f) / 260, b = i * 2.4f, R = sqrtf(1 - y * y); V3 p; if (sinf(b * 1.7f + 3 * y) + cosf(3.1f * y - b * .6f) <= .1f) continue; p = at(&g, v3(.8f * R * cosf(b), .8f * y, .8f * R * sinf(b))); glow(p, .055f, W, dot(sub(p, mid), sub(eye, mid)) > 0 ? 1 : .35f); }
+    static float dots[260][3]; static int ndots = -1;
+    if (ndots < 0) { ndots = 0; for (i = 0; i < 260; i++) { float y = 1 - 2 * (i + .5f) / 260, b = i * 2.4f, R = sqrtf(1 - y * y); if (sinf(b * 1.7f + 3 * y) + cosf(3.1f * y - b * .6f) <= .1f) continue; dots[ndots][0] = .8f * R * cosf(b); dots[ndots][1] = .8f * y; dots[ndots++][2] = .8f * R * sinf(b); } }
+    for (i = 0; i < ndots; i++) { V3 p = at(&g, v3(dots[i][0], dots[i][1], dots[i][2])); glow(p, .055f, W, dot(sub(p, mid), sub(eye, mid)) > 0 ? 1 : .35f); }
     for (i = 0; i < 5; i++) for (k = 0; k < 2; k++) { float u = frac(t * .6f + i * .21f + k * .5f); glow(at(&body, arc(i, k ? 1 - u : u)), .08f, W, e * sinf(u * PI)); }
     glow(at(&body, v3(aerial.x, aerial.y, CZ)), .3f, c, 1); glBlendFunc(GL_ONE, GL_ONE); dyndraw(&pGlow, vp, e);
 }
 static void media_lights(M4 body, M4 vp, V3 eye, float t, float e, int half) {     /* half: 0 all, 1 those before the car, -1 those behind it */
     int i, k;
-    float b = beat(t, 6.5f, 6);
+    float b = beat(t, 6.5f, 6); static float cg[96], sg[96]; static int ready;
+    if (!ready) { for (i = 0; i < 96; i++) { float g = i * PI / 48; cg[i] = cosf(g); sg[i] = sinf(g); } ready = 1; }
     for (i = 0; i < 96; i++) {
-        float g = i * PI / 48, j = fabsf((i % 48) - 24.f) / 24, y = .02f + e * (.12f + .95f * fabsf(sinf(i * 1.7f + t * 5.1f) * sinf(i * .53f - t * 3.3f)) * (1 - .3f * j) + .35f * b), c[3], x = .165f + 4.6f * cosf(g), z = CZ + 2.35f * sinf(g), s = .05f * sinf(g), q = .05f * cosf(g); V3 p[4], f_ = at(&body, v3(x, 0, z)), o_ = at(&body, v3(.165f, 0, CZ)); static const int o[6] = { 0, 1, 2, 0, 2, 3 }; int m;
+        float j = fabsf((i % 48) - 24.f) / 24, y = .02f + e * (.12f + .95f * fabsf(sinf(i * 1.7f + t * 5.1f) * sinf(i * .53f - t * 3.3f)) * (1 - .3f * j) + .35f * b), c[3], x = .165f + 4.6f * cg[i], z = CZ + 2.35f * sg[i], s = .05f * sg[i], q = .05f * cg[i]; V3 p[4], f_ = at(&body, v3(x, 0, z)), o_ = at(&body, v3(.165f, 0, CZ)); static const int o[6] = { 0, 1, 2, 0, 2, 3 }; int m;
         if (half) { V3 d = sub(f_, o_), v = sub(eye, o_); if ((d.x * v.x + d.z * v.z > 0) != (half > 0)) continue; }     /* only those before, or behind the car */
         bar(y, c); p[0] = v3(x - q - s, 0, z - s + q); p[1] = v3(x + q - s, 0, z + s + q); p[2] = v3(x + q + s, 0, z + s - q); p[3] = v3(x - q + s, 0, z - s - q);
         for (k = 0; k < 4; k++) { V3 A = p[k], B = p[(k + 1) & 3], f[4]; f[0] = A; f[1] = B; f[2] = B; f[3] = A; f[2].y = f[3].y = y; for (m = 0; m < 6; m++) dput(f[o[m]], c, o[m] < 2 ? .45f : 1, 0, 0); }
@@ -1137,7 +1149,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     if (first) { glDepthRangef(1, 1); glEnable(GL_DEPTH_TEST); } else glDisable(GL_DEPTH_TEST);
     glDepthMask(0); glDisable(GL_BLEND); if (scene_parts & PART_BACK) { flat(&pBack, rect(400, 205, 450, 450), C[0], C[1], C[2], 1); unit(); }
     glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-    if (back > .01f && !calm) { ring(px, 1, C, back); for (i = 0; i < a->n; i++) if (sinf(place(a, i)) < 0) button(px, a, txt, i, back, C); }
+    if (back > .01f && !calm) { ring(px, 1, C, back); for (i = 0; i < a->n; i++) { float A = place(a, i), s = sinf(A); if (s < 0) button(px, a, txt, i, back, C, A, s); } }
     RX = rx; UY = uy; if (first) glDepthRangef(0, 1); }
     glDepthMask(1); glEnable(GL_DEPTH_TEST); glDepthFunc(GL_LEQUAL); glDisable(GL_BLEND);
     if (coming) { glScissor(0, 0, (int)(edge * w / 800), h); glEnable(GL_SCISSOR_TEST); }
@@ -1183,7 +1195,7 @@ void scene_draw(int w, int h, const Anim *a, const Words *txt) {
     glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); e = cl(cl(tot) + z3); if (scene_parts & PART_FRONT) {
     { static const float D[3] = { .02f, .024f, .035f }; shape(&pCol, SHADE, GL_TRIANGLES, px, D, 1); }
     ring(px, 0, C, 1 - .55f * e);
-    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float s = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < 0 || (d < .7f) != k) continue; button(px, a, txt, i, k ? 1 : back + (1 - back) * ease(s, 0, .25f), C); }
+    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float A = place(a, i), s = sinf(A), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (s < 0 || (d < .7f) != k) continue; button(px, a, txt, i, k ? 1 : back + (1 - back) * ease(s, 0, .25f), C, A, s); }
     e = 1 - cl(fabsf(a->pos - floorf(a->pos + .5f)) * 1.7f);
     if (there < 1) {        /* whoever was made to pay for this reads it at every start; gone when the car is there */
         float o = 1 - ease(there, 0, .2f); text(px, "Free software. If you paid for it, you were cheated.", 0, 400, 96, 1, .93f, .94f, .97f, o); text(px, "github.com/mortefer/MMI-Reskin", 0, 400, 122, 1, .55f, .68f, 1, o); }
@@ -1366,8 +1378,8 @@ static void mini(int d) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); }
 /* as the paints look in the hall, in the order of PAINTS */
 static const unsigned char SWATCH[][3] = { { 196, 199, 204 }, { 240, 242, 246 }, { 16, 17, 20 }, { 74, 78, 86 }, { 26, 60, 140 }, { 168, 20, 26 }, { 88, 58, 40 }, { 24, 74, 48 } };
-static void choice(M4 px, const Anim *a, const Button *b, int i, float al, int set, const float *C) {
-    float A = place(a, i), X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinf(A), dep = (sinf(A) + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], r[3];
+static void choice(M4 px, const Anim *a, const Button *b, int i, float al, int set, const float *C, float A, float sinA) {
+    float X = 400 + 348 * cosf(A), Y = RINGY + 74 * sinA, dep = (sinA + 1) / 2, d = i - a->pos, u, R, o, s; int k; float f[3], r[3];
     d = fabsf(d - a->n * floorf(d / a->n + .5f)); u = cl(1 - d * 1.5f); R = 21 + dep * 6.5f + u * (b->text ? 14 : 12); o = al * (1 - .3f * ease(d, 1, 2) - .3f * ease(d, 2, 3) - .1f * ease(d, 3, 4)); if (o < .01f) return;
     for (k = 0; k < 3; k++) { static const float F[3] = { .118f, .133f, .165f }, ON[3] = { .19f, .28f, .5f }, L[3] = { .59f, .62f, .67f }, LON[3] = { .75f, .82f, 1 }; f[k] = F[k] + (ON[k] - F[k]) * u; r[k] = L[k] + (LON[k] - L[k]) * u; }
     if (b->paint) for (i = 0; i < (int)(sizeof PAINTS / sizeof *PAINTS); i++) if (!strcmp(PAINTS[i].name, b->paint)) for (k = 0; k < 3; k++) { f[k] = SWATCH[i][k] / 255.f; r[k] = .7f + .3f * u; }
@@ -1376,7 +1388,9 @@ static void choice(M4 px, const Anim *a, const Button *b, int i, float al, int s
     flat(&pDisc, rect(X, Y, R + 1, R + 1), f[0], f[1], f[2], o); glUniform4f(pDisc.k, r[0], r[1], r[2], .55f + .45f * u); glUniform3f(pDisc.rim, R, 1.2f + u, 0); unit();
     if (b->wheels) { int d = rim_named(b->wheels); if (d < 0) d = own_;
         if (d >= 0 && tMini[d]) {       /* a round piece of its picture; how strong it is comes from the blending, so no program of its own is needed */
-            for (k = 0; k < 48; k++) { float g = k * PI / 24, n = g + PI / 24; dput(v3(0, 0, 0), C, 1, 0, 0); dput(v3(cosf(g), sinf(g), 0), C, 1, cosf(g), -sinf(g)); dput(v3(cosf(n), sinf(n), 0), C, 1, cosf(n), -sinf(n)); }
+            static float cg[48], sg[48], cn[48], snn[48]; static int ready;
+            if (!ready) { for (k = 0; k < 48; k++) { float g = k * PI / 24, n = g + PI / 24; cg[k] = cosf(g); sg[k] = sinf(g); cn[k] = cosf(n); snn[k] = sinf(n); } ready = 1; }
+            for (k = 0; k < 48; k++) { dput(v3(0, 0, 0), C, 1, 0, 0); dput(v3(cg[k], sg[k], 0), C, 1, cg[k], -sg[k]); dput(v3(cn[k], snn[k], 0), C, 1, cn[k], -snn[k]); }
             glBlendColor(0, 0, 0, o); glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA); glBindTexture(GL_TEXTURE_2D, tMini[d]); dyndraw(&pStill, rect(X, Y, R - 1.5f - u, R - 1.5f - u), 1); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); } }
     if (b->icon) { s = R * 1.12f / 46; text(mul(px, mul(move(X, Y + 23 * s, 0), scale(s, s, 1))), b->icon, 2, 0, 0, 1, 1, 1, 1, o); }
     if (b->text) { s = R * .47f / 34; text(mul(px, mul(move(X, Y + 12 * s, 0), scale(s, s, 1))), b->text, 1, 0, 0, 1, 1, 1, 1, o); }
@@ -1392,7 +1406,7 @@ void scene_page(int w, int h, const Anim *car, const Anim *a, const Button *b, c
     glViewport(0, 0, w, h); glColorMask(1, 1, 1, 0); glDepthMask(0); glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     px.m[0] = 1 / 400.f; px.m[5] = -1 / 240.f; px.m[12] = -1; px.m[13] = 1;
     shape(&pCol, SHADE, GL_TRIANGLES, px, D, 1); ring(px, 0, f.c, .8f);
-    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float q = sinf(place(a, i)), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (q < 0 || (d < .7f) != k) continue; choice(px, a, &b[i], i, (k ? 1 : ease(q, 0, .25f)) * (1 - cl(p->faint)), i + 1 == p->active, f.c); }
+    for (k = 0; k < 2; k++) for (i = 0; i < a->n; i++) { float A = place(a, i), q = sinf(A), d = i - a->pos; d = fabsf(d - a->n * floorf(d / a->n + .5f)); if (q < 0 || (d < .7f) != k) continue; choice(px, a, &b[i], i, (k ? 1 : ease(q, 0, .25f)) * (1 - cl(p->faint)), i + 1 == p->active, f.c, A, q); }
     if (p->title) text(mul(px, mul(move(400, 400, 0), scale(s, s, 1))), p->title, 1, 0, 0, 1, 1, 1, 1, e);
     if (p->line) text(px, p->line, 0, 400, 422, 1, .71f, .73f, .78f, e);
     s = 24 / 34.f; if (p->head) text(mul(px, mul(move(400, 34, 0), scale(s, s, 1))), p->head, 1, 0, 0, 1, 1, 1, 1, 1);

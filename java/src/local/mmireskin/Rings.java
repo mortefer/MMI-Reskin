@@ -251,12 +251,20 @@ final class Rings {
         final List all = (List) on.get(ring, "children");
         List with = new ArrayList((List) on.get(s, "children"));
         with.add(new Watch() {
+            private Class seen;
+            private java.lang.reflect.Method setOpacity;
+
             void look() throws Exception {
                 Object[] t = (Object[]) words.get(ring);
                 int n = all.size(), now = front.getInt(ring);
                 for (int i = 0; t != null && card.getInt(ring) == 0 && how.getInt(ring) != Menu.LABELS_OFF && i < t.length; i++) {
                     if (t[i] != null && ((AbstractWidget) all.get(i % n)).isVisible()) {
-                        t[i].getClass().getMethod("setOpacity", new Class[] {Float.TYPE}).invoke(t[i], new Object[] {new Float(i % n == now ? 1 : .6f)});
+                        Class cls = t[i].getClass();
+                        if (seen != cls) {
+                            setOpacity = cls.getMethod("setOpacity", new Class[] {Float.TYPE});
+                            seen = cls;
+                        }
+                        setOpacity.invoke(t[i], new Object[] {new Float(i % n == now ? 1 : .6f)});
                     }
                 }
             }
@@ -369,9 +377,10 @@ final class Rings {
 
     /** The number of missed calls stays at the call list's button, wherever that is. */
     private void badge(Screen s, final AbstractWidget calls, final AbstractWidget list) throws Exception {
+        final Field scale = field(list, "scaleFactor");
         add(s, new Watch() {
             void look() throws Exception {
-                int w = (int) (SIZE * field(list, "scaleFactor").getFloat(list)), x = list.getX() + w * 6 / 10 - 308, y = list.getY() + w / 20 - 263;
+                int w = (int) (SIZE * scale.getFloat(list)), x = list.getX() + w * 6 / 10 - 308, y = list.getY() + w / 20 - 263;
                 if (list.isVisible() && list.getX() > 0 && (calls.getX() != x || calls.getY() != y)) {
                     calls.setX(x);
                     calls.setY(y);
