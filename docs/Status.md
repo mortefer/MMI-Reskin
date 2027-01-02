@@ -4,19 +4,20 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.42** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day: **its lights are not told there** (InTheCar.md). All 14 parts of the check passed on it.
+- **Last build: 0.43** (2027-01-02), sent to the owner, not released on GitHub, not in a car yet. All 14 parts of the check passed on it.
+- **0.42** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day: **its lights are not told there** (InTheCar.md). All 14 parts of the check passed on it.
 - **0.41** (2026-12-31), release v0.41, the latest one on GitHub. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
   In the owner's car since 2026-12-31: the menus are right again (by their word, no logs yet). So are the arrows in Navigation, the Android Auto view
   and Tone without the driver's side wheels. Tone was slow only in the first start after installing, by the logs of 2027-01-02.
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
-- **Changed since 0.42**: **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
+- **New in 0.43** (changed since 0.42): **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
   `Knob.java` assumed the next one until the first click showed it. The starting value is turned round, and so is the stand-in engine in `tests/menu.sh`: with the old value it shows the same
   fault. Passed: menu, all nine parts.
   **Lights from a second source, as far as there is one** (the owner's yes, 2027-01-02): low beam from `DSIGeneralVehicleStates`, if the car tells it; the reversing lights, which it does tell; the wheels
   turn back in reverse also when the lights are not known. The study: Design.md, "Where else the car might tell its lights". Turn signals: no other source found.
   Passed: move, live_car, menu, same, cars, live, station, draw, threads, the unit's compiler; on P3634 and K3341 every class and method used is there.
-  Not built as a zip, nothing of it tried in the car.
+  Nothing of it tried in the car.
 - **New in 0.42** (changed since 0.41): README with a guide for first-time users: known problem, checklist, steps, how the green menu opens (BACK + lower left in the owner's car; a long press of
   MENU reported by others), what to do when something is wrong. The same facts, shorter, in `tools/others/READ-ME-FIRST.txt`: in the zip from the next build on.
   **Installing turns the 3D menu on** (the owner, 2027-01-02), also over a version where it was off: so the card brings it back without the green menu and developer mode (`final/setup.sh`).

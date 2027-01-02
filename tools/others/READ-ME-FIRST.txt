@@ -65,7 +65,8 @@ WHAT TO LOOK AT
   - Change the volume while a list is open. Reversing camera, a phone call.
   - Is the map in the cockpit as smooth as before?
   - Parked, engine on, main menu open: do the lights of the car in the picture
-    follow yours (low and high beam, signals, hazards, brake, reverse)?
+    follow yours (low and high beam, signals, hazards, brake, reverse)? Not every
+    car tells the MMI about its lights; those it does not tell stay as they are.
 
 IF SOMETHING IS WRONG
   - First, BEFORE any (other) restart: green menu, "13. Save the logs on the

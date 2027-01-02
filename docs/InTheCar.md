@@ -52,7 +52,7 @@ Offered and not wanted for now (the user: "just make the logs survive the reboot
 before a telephone screen (10002) came over the radio for 3 s: most likely the phone's battery message, before which the user saw it lag. First
 picture of a background 620 and 722 ms, only the first times after the start. 1,079 MB free at the end.
 
-## To look at with the version after 0.42
+## To look at with 0.43
 
 - Main menu right after a start: does the very first click go with the hand, to the right and, after another start, to the left?
 - Standing, main menu open: low beam on and off (by the switch, not on automatic), 5 s each. Do the headlights in the picture follow? Reverse with the foot on the brake: reversing lights behind?
