@@ -178,24 +178,44 @@ bar(8184, 8185, 8186, 6, .26); bar(8187, 8188, 8189, 6, 1.)
 
 # ---- the pop-ups: the volume strip and the climate pop-ins ----
 # Their backgrounds and the volume/mute symbols are ours too; the widgets, models and keys stay Audi's.
-def popup_panel(w, h, r):
+# Three styles: default (the dark card), subtle (quieter and see-through) and accent (the MMI orange edge).
+POPUP_STYLES = ("default", "subtle", "accent")
+def popup_panel(w, h, r, style="default"):
     """A dark card with a fine line, in the same look as the cards above (RGBA)."""
     k = 4
     x, y = np.meshgrid((np.arange(w * k) + .5) / k, (np.arange(h * k) + .5) / k)
     dx, dy = np.abs(x - w / 2) - (w / 2 - r), np.abs(y - h / 2) - (h / 2 - r)
     d = np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)) + np.minimum(np.maximum(dx, dy), 0) - r
     a = np.clip(.5 - d * 2, 0, 1)
-    line = np.clip(1.5 - np.abs(d + .8) * 1.5, 0, 1)
-    v = 26 * (1 - line) + 118 * line
-    p = np.dstack([v, v, v, a * 255]).reshape(h, k, w, k, 4).mean((1, 3))
+    if style == "subtle":
+        line = np.clip(1.0 - np.abs(d + .6) * 1.1, 0, 1)
+        v = np.array([17., 20., 25.]) * (1 - line[..., None]) + np.array([74., 80., 94.]) * line[..., None]
+        p = np.dstack([v, (a * (.66 + .12 * line))[..., None] * 255])
+    elif style == "accent":
+        line = np.clip(1.35 - np.abs(d + .8) * 1.45, 0, 1)
+        glow = np.exp(-(np.clip(-(d + .8), 0, None) / 7.) ** 1.5) * .12
+        v = np.array([24., 20., 17.]) * (1 - glow[..., None]) + np.array([50., 36., 22.]) * glow[..., None]
+        v = v * (1 - line[..., None]) + np.array([255., 150., 50.]) * line[..., None]
+        p = np.dstack([v, (a * (.94 + .06 * line))[..., None] * 255])
+    else:
+        line = np.clip(1.5 - np.abs(d + .8) * 1.5, 0, 1)
+        v = 26 * (1 - line) + 118 * line
+        p = np.dstack([v, v, v, a * 255])
+    p = p.reshape(h, k, w, k, 4).mean((1, 3))
     return Image.fromarray(np.uint8(np.clip(p, 0, 255) + .5), "RGBA")
 
-def popup_slices():
+def popup_put(n, i, style):
+    """As put(), but the other styles go beside Audi's number: 8174-subtle.png and 8174-accent.png."""
+    a = Image.open(AUDI[n]); assert i.size == a.size, (n, i.size, a.size)
+    (i.getchannel("A") if a.mode == "L" else i.convert(a.mode)).save(OUT / (f"{n}.png" if style == "default" else f"{n}-{style}.png"))
+
+def popup_slices(style):
     """8174..8182: the volume pop-up's nine pieces. Same sizes as Audi's, so the pop-up's own layout still fits."""
     names = {'tl': 8181, 'tc': 8180, 'tr': 8182, 'ml': 8178, 'mc': 8177, 'mr': 8179, 'bl': 8175, 'bc': 8174, 'br': 8176}
     size = {k: Image.open(AUDI[n]).size for k, n in names.items()}
     cw, ch = size['tl']
-    img = popup_panel(2 * cw + 1, 2 * ch + 1, min(cw, ch) * .55)
+    r = min(cw, ch) * (.36 if style == "subtle" else .55)
+    img = popup_panel(2 * cw + 1, 2 * ch + 1, r, style)
     boxes = {'tl': (0, 0, cw, ch), 'tc': (cw, 0, cw + 1, ch), 'tr': (cw + 1, 0, 2 * cw + 1, ch),
              'ml': (0, ch, cw, ch + 1), 'mc': (cw, ch, cw + 1, ch + 1), 'mr': (cw + 1, ch, 2 * cw + 1, ch + 1),
              'bl': (0, ch + 1, cw, 2 * ch + 1), 'bc': (cw, ch + 1, cw + 1, 2 * ch + 1), 'br': (cw + 1, ch + 1, 2 * cw + 1, 2 * ch + 1)}
@@ -203,18 +223,31 @@ def popup_slices():
         piece = img.crop(boxes[key])
         if piece.size != size[key]:
             piece = piece.resize(size[key], Image.BOX)
-        put(n, piece)
+        popup_put(n, piece, style)
 
-def popin_card(n):
+def popin_card(n, style):
     w, h = Image.open(AUDI[n]).size
-    put(n, popup_panel(w, h, min(w, h) * .055))
+    popup_put(n, popup_panel(w, h, min(w, h) * (.036 if style == "subtle" else .055), style), style)
 
-popup_slices()
-for n in (8311, 8315, 8327, 8416):
-    popin_card(n)
-for n, name in ((8788, "volume_up"), (8789, "volume_off"), (8790, "volume_mute" if "volume_mute" in NAMES else "volume_off")):
-    if n in AUDI and name in NAMES:
-        put(n, glyph(*Image.open(AUDI[n]).size, name, (255, 255, 255)))
+def popup_icon(n, name, style):
+    if n not in AUDI or name not in NAMES:
+        return
+    w, h = Image.open(AUDI[n]).size
+    if style == "subtle":
+        img = faint(glyph(w, h, name, (226, 231, 240), size=min(w, h) * .72), .80)
+    elif style == "accent":
+        img = glyph(w, h, name, (255, 240, 222))
+    else:
+        img = glyph(w, h, name, (255, 255, 255))
+    popup_put(n, img, style)
+
+for style in POPUP_STYLES:
+    popup_slices(style)
+    for n in (8311, 8315, 8327, 8416):
+        popin_card(n, style)
+    for n, name in ((8788, "volume_up"), (8789, "volume_off"), (8790, "volume_mute" if "volume_mute" in NAMES else "volume_off")):
+        popup_icon(n, name, style)
+
 def cover(n=190):
     y, x = np.mgrid[0:n, 0:n] / n; b = np.array([34, 38, 47.]) * (1 - y[..., None]) + np.array([14, 16, 21.]) * y[..., None] + ORANGE * (.16 * np.exp(-((x - .5) ** 2 + (y - .5) ** 2) / .06))[..., None]
     i = Image.fromarray(np.uint8(np.clip(b, 0, 255)), "RGB").convert("RGBA").resize((n * 4, n * 4)); symbol(ImageDraw.Draw(i), "music_note", n * 2, n * 2, 96 * 4, (255, 160, 66, 255), 1); put(28218, i.resize((n, n), Image.LANCZOS))

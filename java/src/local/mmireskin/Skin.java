@@ -3,9 +3,12 @@ package local.mmireskin;
 import de.audi.atip.hmi.event.EventDispatcher;
 import de.audi.tghu.hmi.view.HMITerminalImpl;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Hashtable;
+import java.util.Properties;
 import org.osgi.framework.BundleContext;
 
 /**
@@ -30,6 +33,11 @@ final class Skin {
         {0xffffaa06, 0xffff9632}, {0xff47e341, 0xff5adcaa}, {0xff2ba4ff, 0xff50a0ff}, {0xffff0000, 0xffff4a42},
         {0xfff2cf8c, 0xffe6ebf2}, {0xffb8d5a2, 0xffe6ebf2}, {0xff98ccf3, 0xffe6ebf2}, {0xffd5b3a2, 0xffe6ebf2}};
     static final Hashtable ours = new Hashtable();      /* number of a picture: its file */
+    /* The pop-ups' pictures are changed in the same place. Other styles lie beside their number, as 8174-subtle.png. */
+    static final String[] POPUP_STYLES = {"default", "subtle", "accent"};
+    static final int[] POPUP_VOLUME = {8174, 8175, 8176, 8177, 8178, 8179, 8180, 8181, 8182, 8788, 8789, 8790};
+    static final int[] POPUP_VENT = {8311, 8315, 8327, 8416};
+    static String volumeStyle = "default", ventStyle = "default";
 
     static boolean on;                                  /* the look is ours, not only the main menu */
 
@@ -42,6 +50,7 @@ final class Skin {
             return;
         }
         on = true;
+        styles();
         Object t;
         try {
             Object loader = Menu.field(VIEW.concat("HMITerminalImpl"), "imageLoader").get(null);
@@ -74,6 +83,57 @@ final class Skin {
         } catch (Throwable e) {
             Menu.log("inner screens: Audi's places", e);
         }
+    }
+
+    /** Which pop-up styles were chosen at this start: a change in "My car" waits for the next one. */
+    private static void styles() {
+        Properties p = new Properties();
+        InputStream f = null;
+        try {
+            f = new FileInputStream(Menu.DIR.concat(".conf"));
+            p.load(f);
+        } catch (java.io.IOException e) {
+            // never chosen: as they come
+        } finally {
+            try {
+                if (f != null) {
+                    f.close();
+                }
+            } catch (java.io.IOException ignored) {
+                // nothing to do
+            }
+        }
+        volumeStyle = style(p.getProperty("MMIRESKIN_VOLUME", "default").trim());
+        ventStyle = style(p.getProperty("MMIRESKIN_VENT", "default").trim());
+        Menu.log("inner screens: pop-up style ".concat(volumeStyle).concat(" volume, ").concat(ventStyle).concat(" ventilation"));
+    }
+
+    private static String style(String v) {
+        for (int i = 0; i < POPUP_STYLES.length; i++) {
+            if (POPUP_STYLES[i].equals(v)) {
+                return v;
+            }
+        }
+        return POPUP_STYLES[0];
+    }
+
+    /** The other styles' files, beside our folder's numbers. All of them or none, so a partial copy stays Audi's. */
+    static boolean popup(Hashtable into, String dir, String style, int[] pictures) {
+        if ("default".equals(style)) {
+            return true;
+        }
+        String[] file = new String[pictures.length];
+        for (int i = 0; i < pictures.length; i++) {
+            file[i] = dir.concat("/").concat(String.valueOf(pictures[i])).concat("-").concat(style).concat(".png");
+            if (!new File(file[i]).isFile()) {
+                Menu.log("inner screens: ".concat(style).concat(" pop-up pictures missing, default"));
+                return false;
+            }
+        }
+        for (int i = 0; i < pictures.length; i++) {
+            into.put(new Integer(pictures[i]), file[i]);
+        }
+        return true;
     }
 
     /** Last, and only with our pictures: the bars and the shades are among them. 9992 is no longer in use. */
@@ -166,6 +226,8 @@ final class Skin {
         if (ours.size() == 0) {
             throw new IllegalStateException("none here");
         }
+        popup(ours, Menu.DIR, volumeStyle, POPUP_VOLUME);
+        popup(ours, Menu.DIR, ventStyle, POPUP_VENT);
         String c = VIEW.concat("HMITerminalImpl");
         Field shared = Menu.field(c, "imageLoader");
         Object old = shared.get(null), manager = Menu.field(c, "hwgManager").get(t);

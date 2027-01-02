@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Properties;
 
 /**
- * "My car", our own settings page: which car, its colour and wheels, reflections, the look of the lists, the 3D menu.
+ * "My car", our own settings page: which car, its colour and wheels, reflections, the look of the lists, the pop-ups, the 3D menu.
  *
  * It is no screen of the interface: the main menu stays open and mmi3d draws the page in the menu's place. This is a
  * part of the main menu that is never seen. It stands before all others, so knob and keys come here first; while the
@@ -26,18 +26,20 @@ import java.util.Properties;
 final class Page extends AbstractWidget {
     static final int OK = 17, BACK = 15, UPPER_LEFT = 9, LOWER_LEFT = 10, UPPER_RIGHT = 11, LOWER_RIGHT = 12;
     /* The numbers mmi3d knows them by (src/live.h). */
-    private static final int TOP = 9001, CARS = 9100, COLOURS = 9200, RIMS = 9300;
-    private static final int CAR = 0, COLOUR = 1, WHEELS = 2, SHINE = 3, SMOOTH = 4, LOOK = 5, MENU = 6, TURN = 7, HINT = 8;
-    private static final String[] KEY = {"CAR", "COLOUR", "WHEELS", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN", "HINT"},
-        STANDARD = {"auto", "silver", "auto", "1", "0", "1", "1", "0", "0"};
-    private static final String[] ROW = {"Car model", "Colour", "Wheels", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu", "Knob direction"};
-    /* As in common.sh, in the same order: value, name, and for a car what its button says. */
+    private static final int TOP = 9001, CARS = 9100, COLOURS = 9200, RIMS = 9300, VOLS = 9400, VENTS = 9500;
+    private static final int CAR = 0, COLOUR = 1, WHEELS = 2, SHINE = 3, SMOOTH = 4, LOOK = 5, MENU = 6, TURN = 7, VOLUME = 8, VENT = 9, HINT = 10;
+    private static final String[] KEY = {"CAR", "COLOUR", "WHEELS", "SHINE", "SMOOTH", "LOOK", "MENU", "TURN", "VOLUME", "VENT", "HINT"},
+        STANDARD = {"auto", "silver", "auto", "1", "0", "1", "1", "0", "default", "default", "0"};
+    private static final String[] ROW = {"Car model", "Colour", "Wheels", "Reflections and flares", "Smooth edges", "New look of the lists", "3D menu", "Knob direction", "Volume style", "Ventilation style"};
+    /* As in common.sh, in the same order: value, name, and what its button says. */
     static final String[][] CAR_LIST = {
         {"auto", "As the car is coded", "Auto"}, {"a6", "A6", "A6"}, {"s6", "S6", "S6"}, {"a6avant", "A6 Avant", "A6 Av"}, {"s6avant", "S6 Avant", "S6 Av"},
         {"rs6avant", "RS 6 Avant", "RS 6"}, {"a6allroad", "A6 allroad", "A6 AR"}, {"a7", "A7", "A7"}, {"s7", "S7", "S7"}, {"rs7", "RS 7", "RS 7"}};
     static final String[][] COLOUR_LIST = {{"silver", "Silver"}, {"white", "White"}, {"black", "Black"}, {"grey", "Grey"}, {"blue", "Blue"}, {"red", "Red"},
         {"brown", "Brown"}, {"green", "Green"}};
     static final String[][] WHEEL_LIST = {{"auto", "As the car has them"}, {"a6", "A6 / allroad"}, {"s6", "S6 / A7 / S7"}, {"rs6", "RS 6"}, {"rs7", "RS 7"}};
+    static final String[][] STYLE_LIST = {{"default", "Default", "Default"}, {"subtle", "Subtle", "Subtle"}, {"accent", "Accent", "Accent"}};
+    static final String[][] VOLUME_LIST = STYLE_LIST, VENT_LIST = STYLE_LIST;
     /* Audi's, on the main menu: their names would stand over our page. */
     private static final String[] THEIRS = {"title", "sKNW", "skNWLabel", "skNWLabelRSE", "sKNE", "skNELabel", "skNELabelRSE", "sKSW", "skSWLabelInfo"};
 
@@ -50,6 +52,7 @@ final class Page extends AbstractWidget {
     private static boolean counted;
 
     private static String smooth;                       /* as mmi3d started with it: it cannot change while it runs */
+    private static String volume, vent;                 /* as Skin loaded them at the interface's start: a change waits for the next restart */
     private static Page open;                           /* null: closed */
     private final Object menu;
     private final String[] value = new String[KEY.length];
@@ -65,6 +68,10 @@ final class Page extends AbstractWidget {
         read();
         if (smooth == null) {
             smooth = value[SMOOTH];
+        }
+        if (volume == null) {
+            volume = value[VOLUME];
+            vent = value[VENT];
         }
     }
 
@@ -268,7 +275,7 @@ final class Page extends AbstractWidget {
             } else {
                 save(list, to);
             }
-        } else if (at <= WHEELS) {
+        } else if (at <= WHEELS || at == VOLUME || at == VENT) {
             top = at;
             list = at;
             at = index(of(list), value[list]);
@@ -343,7 +350,7 @@ final class Page extends AbstractWidget {
     }
 
     private static String[][] of(int list) {
-        return list == CAR ? CAR_LIST : list == COLOUR ? COLOUR_LIST : WHEEL_LIST;
+        return list == CAR ? CAR_LIST : list == COLOUR ? COLOUR_LIST : list == WHEELS ? WHEEL_LIST : list == VOLUME ? VOLUME_LIST : VENT_LIST;
     }
 
     private static int index(String[][] in, String value) {
@@ -364,6 +371,10 @@ final class Page extends AbstractWidget {
         if (i <= WHEELS) {
             return of(i)[index(of(i), value[i])][1];
         }
+        if (i == VOLUME || i == VENT) {
+            String name = of(i)[index(of(i), value[i])][1];
+            return value[i].equals(i == VOLUME ? volume : vent) ? name : name.concat(", after the next restart of the MMI");
+        }
         boolean on = !value[i].equals("0");
         if (i == TURN) {
             return on ? "Reversed" : "Normal: the rings follow your hand";
@@ -376,7 +387,7 @@ final class Page extends AbstractWidget {
 
     /** For mmi3d: name, line below it, value, what its button says; tabs between. */
     private void show() {
-        int n = entries(), first = list < 0 ? TOP : list == CAR ? CARS : list == COLOUR ? COLOURS : RIMS;
+        int n = entries(), first = list < 0 ? TOP : list == CAR ? CARS : list == COLOUR ? COLOURS : list == WHEELS ? RIMS : list == VOLUME ? VOLS : VENTS;
         int[] id = new int[n];
         String[] text = new String[n];
         int set = list < 0 ? -1 : index(of(list), value[list]);

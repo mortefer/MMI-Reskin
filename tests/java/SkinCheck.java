@@ -145,6 +145,12 @@ public final class SkinCheck {
         check("turned off: nothing is exchanged", HMITerminalImpl.imageLoader == old && terminal.getRedrawContext().getClass() == RedrawContext.class);
         drop(8102); check("  before us it has Audi's, and keeps it", manager.getBitmap(8102, 0, true, 0).from.startsWith(images));
         String font = FontLoader.STANDARD_FONT_PLAIN; put.invoke(null); check("our font is not found: Audi's stays, the rest is ours", FontLoader.STANDARD_FONT_PLAIN.equals(font) && HMITerminalImpl.imageLoader != old);
+        int[][] groups = { (int[]) f(k, "POPUP_VOLUME").get(null), (int[]) f(k, "POPUP_VENT").get(null) }; String[] styles = { "subtle", "accent" }; boolean sets = true;
+        for (int[] g : groups) for (int n : g) for (String st : styles) sets &= new File(a[2], n + "-" + st + ".png").isFile();
+        check("pop-up styles: both other sets are in the skin", sets);
+        Method popup = k.getDeclaredMethod("popup", Hashtable.class, String.class, String.class, int[].class); popup.setAccessible(true); Hashtable<String, String> mapped = new Hashtable<>(); boolean mappedAll = true;
+        for (int g = 0; g < groups.length; g++) { String st = g == 0 ? "subtle" : "accent"; mappedAll &= (Boolean) popup.invoke(null, mapped, a[2], st, groups[g]); for (int n : groups[g]) mappedAll &= new File(mapped.get(String.valueOf(n))).isFile(); }
+        check("pop-up styles: a chosen set maps every pop-up picture to its file", mappedAll && mapped.size() == groups[0].length + groups[1].length);
         Graphics.folder(a[2]); fonts.invoke(null, terminal); Graphics.read.clear();
         check("our font", FontLoader.STANDARD_FONT_PLAIN.equals("MMI Reskin") && FontLoader.STANDARD_FONT_BOLD.equals("MMI Reskin Bold"));
         check("our loader and colours are in", HMITerminalImpl.imageLoader.getClass().getName().equals("local.mmireskin.Pictures") && terminal.getRedrawContext().getClass().getName().equals("local.mmireskin.Colours") && f(HWGManager.class, "imageLoader").get(manager) == HMITerminalImpl.imageLoader);
