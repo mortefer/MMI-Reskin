@@ -13,7 +13,9 @@ Read this first in a new session; keep it current. Details are in the other thre
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
 - **What each family of cars tells about its lights** is in [Lights.md](Lights.md), for the menu on other cars.
 - **Changed since 0.43** (not built, not in the car): **the low beam goes with the lighting of the buttons** (`Real.java`; the owner's yes, 2027-01-02), as 0.43's own signal for it is most likely never filled in by
-  K3663. Passed: menu, all nine parts. Log: `the buttons are lit: night`, `the buttons are not lit: day`.
+  K3663. Buttons dark: lights off, no glint (not behind the lists, where the car is a still picture).
+  **The wheels seemed to run backwards while driving** (the owner, 0.43): they turned the right way, but 53 to 70 degrees from one picture to the next at 11 to 14 pictures a second, and the spokes look the same
+  after 36. Now slower, and never more than 14 degrees a picture (`anim.c`). Passed: move, menu, same, live, live_car. Log: `the buttons are lit: night`, `the buttons are not lit: day`.
   Found with it: high beam, signals and brake cannot be had in a C7, and not by coding either: the unit's own signal table for these cars leaves them out (Design.md, "Read in the radio processor's own program").
 - **New in 0.43** (changed since 0.42): **the first click in the main menu after a start went the wrong way** (seen by the owner in the car, 2027-01-02). The 3D engine counts a right turn as the entry before;
   `Knob.java` assumed the next one until the first click showed it. The starting value is turned round, and so is the stand-in engine in `tests/menu.sh`: with the old value it shows the same

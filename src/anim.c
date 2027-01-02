@@ -23,8 +23,11 @@ void anim_height(Anim *a, int level, int arrows, int set) {
     a->held = arrows || (level && set);         /* while another mode is only looked at, the body shows that one's */
     a->height = level ? (level - 2) * .055f : arrows == 2 ? 0 : .13f; }
 void anim_drive(Anim *a, int known, float want) { if (known && !a->driven) { a->pace = want; a->pacev = 0; } a->driven = known; a->want = want; }
+/* The wheels have ten spokes or so: more than half the way from one to the next between two pictures, and they seem to run backwards (seen in the
+ * car with 0.43, 11 to 14 pictures a second). So they turn slower than in life, and never more than this from one picture to the next. */
+#define SPOKE .24f
 void anim_step(Anim *a, float s) {
-    const float H = 1 / 240.f; int i, now = a->kind[anim_entry(a)]; if (!(s > 0)) return; if (s > .25f) s = .25f;    /* a long pause is no reason to jump */
+    float left = SPOKE; const float H = 1 / 240.f; int i, now = a->kind[anim_entry(a)]; if (!(s > 0)) return; if (s > .25f) s = .25f;    /* a long pause is no reason to jump */
     while (s > 0) {
         float h = s < H ? s : H; int inside = a->Z[K_PHONE] > .35f;     /* the car does not turn while the camera is in it */
         s -= h; a->t += h;
@@ -44,7 +47,8 @@ void anim_step(Anim *a, float s) {
             if (a->driven) { spring(&a->pace, &a->pacev, a->want, 3, h); turn = a->pace; if (a->want == 0 && fabsf(turn) < .01f) turn = 0; }
             a->way += h * turn * .5f; if (a->way > 1000) a->way -= 1000; else if (a->way < 0) a->way += 1000;
             a->road += h * (a->driven ? turn * .7f : 9.1f); if (a->road >= 48) a->road -= 48; else if (a->road < 0) a->road += 48;
-            a->wheel += h * turn; if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; else if (a->wheel < 0) a->wheel += 6.2831853f; }
+            { float w = h * turn * (a->driven ? .24f : 1); if (fabsf(w) > left) w = w < 0 ? -left : left; left -= fabsf(w); a->wheel += w; }
+            if (a->wheel > 6.2831853f) a->wheel -= 6.2831853f; else if (a->wheel < 0) a->wheel += 6.2831853f; }
     }
 }
 /* What moves behind a list must not draw the eye from it, nor from the road (the user, 2026-12-30, after a look in the car). */

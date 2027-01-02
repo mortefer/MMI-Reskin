@@ -41,7 +41,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
 
     /* guarded by this */
     private int lights, seen, options = -1, pace = -1, standing = -1, blinks, lows, nights;
-    private boolean told, reverse, dim, dimTold, night;
+    private boolean told, reverse, dim, dimTold, night, nightTold;
     private int newLights = -1, newPace = -1;
     private boolean fresh;
 
@@ -108,6 +108,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
             reverse = false;
             dim = false;
             night = false;
+            nightTold = false;
             standing = -1;
         }
         changed();
@@ -176,6 +177,7 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
                 say(is ? "the buttons are lit: night" : "the buttons are not lit: day");
             }
             night = is;
+            nightTold = true;
             changed();
         }
     }
@@ -212,7 +214,9 @@ final class Real implements DSICarVehicleStatesListener, DSIGeneralVehicleStates
         }
         if (!told || ((seen & (DAY | LOW | HIGH)) == 0 && (options != 1 || seen == 0))) {
             l = ((dimTold ? dim : night) ? LOW : 0) | (reverse ? BACK : 0);
-            l = l == 0 ? -1 : l | PART;
+            if (!nightTold) {                               /* else dark buttons are an answer, too: lights off, nothing glints (the owner, 2027-01-02) */
+                l = l == 0 ? -1 : l | PART;
+            }
         }
         if (l == newLights && p == newPace) {
             return;

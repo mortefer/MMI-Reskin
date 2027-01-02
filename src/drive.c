@@ -27,7 +27,7 @@ void drive_step(Drive *d, float s) {
     d->lit = b;
 }
 int drive_known(const Drive *d) { return d->pace >= 0; }
-/* As in life up to walking pace; faster than that the spokes would seem to run backwards at 15 pictures a second. */
+/* How fast the road goes by; the wheels turn with it, but slower (anim.c). */
 float drive_wheels(const Drive *d) {
     static const float W[PACES + 1] = { 0, 4, 6.5f, 8.5f, 10.5f, 12, 13 };
     return d->pace <= 0 ? 0 : d->bits >= 0 && d->bits & L_BACK ? -W[d->pace] : W[d->pace]; }

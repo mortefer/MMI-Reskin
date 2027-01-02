@@ -82,6 +82,7 @@ The engine, globe, bars, pin, map and speakers are our own shapes, made in
   finger (`touchPadPositionMoved` in `Page.java`, unused there). Looked up 2027-01-02 in K3663's Java: the main menu gets the finger too, but the pad stands on "radio" there (recogniser mode 9), and a touch opens Audi's
   station presets. A screen can ask for another mode (`setDesiredRecognizerMode`; 6 is moving a map), to be given back after. So where the car turns, the presets do not open. How fine and how often the unit tells the finger's place: only the car can say.
   The lists have one still picture of the car (0.6 s for a new one): it cannot turn there.
+  Pictures made for "Car", "My car" and drive select: `scene_orbit()` in `scene.c` turns the car all the way round and moves the camera from just over the floor to 49 degrees; nothing calls it in the program yet.
   To decide: which views, and whether the car turns back by itself.
 - **A calm mode** (the owner, 2027-01-02, for the future): less flashy, calmer, more strict. To choose in "My car". Might draw less too, not measured. Pictures first.
 - Slow the loop down after a minute without the knob (saves the chip). Unanswered.
@@ -696,8 +697,9 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   - Dimming and reverse are in the C7's table.
   - `DimmedHeadlight` is never filled in by it: **the low beam asked for in 0.43 will most likely never come** with K3663.
   - `DisplayDayNightDesign` is made from the dimming signal of the button lighting (terminal 58s): night = the buttons are lit. The owner sees the low beam come on together with them (light switch on Auto).
-    So it stands for the low beam (the owner's yes, 2027-01-02; after 0.43), until `DimmedHeadlight` is once told as on, which then counts alone. It is most likely on with the parking lights alone, too. Buttons dark: the lamps
-    glint as before, for then nothing is known.
+    So it stands for the low beam (the owner's yes, 2027-01-02; after 0.43), until `DimmedHeadlight` is once told as on, which then counts alone. It is most likely on with the parking lights alone, too. Buttons dark:
+    lights off, and nothing glints (the owner with 0.43 in the car: switch on 0, buttons dark, the glint stayed). Whether the daytime strip is to shine then is asked.
+  - **Measured 2027-01-02** (0.43, K3663, the owner's car): the switch turned to 0 and back: `day`, `night` within 3 s. `DimmedHeadlight` was not told.
 - **Only some known** (`L_PART`): reverse alone adds its lights to the glinting ones; the low beam brings the whole look, strip and rear lights with it. Off looks as if nothing was known.
 - To look at: `tools/lamps.c`. To find out in the car, from `java.log`: `the car has: ...` (2/0 is there), `on for the first time: ...`, the times between `signal on` and
   `signal off`, `the car tells whether it moves`.

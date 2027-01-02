@@ -31,6 +31,7 @@ int main(void) {
     anim_drive(&a, 1, 0); RUN(a, .1f); was = a.pace; RUN(a, 5); { float w = a.wheel, o = a.road; RUN(a, 2); ok("it stops: softly, and then altogether", was > 4 && a.wheel == w && a.road == o); }
     anim_drive(&a, 1, -4); for (n = 1, i = 0; i < 6000; i++) { anim_step(&a, 1 / 60.f); n &= a.wheel >= 0 && a.wheel < 6.2832f && a.way >= 0 && a.way <= 1000 && a.road >= 0 && a.road <= 48; } ok("a long way back: sane", n && a.pace < -3.9f);
     anim_init(&a, r, 3, 0); anim_init(&b, r, 3, 0); anim_drive(&b, 0, 0); RUN(a, 2); RUN(b, 2); ok("nothing told: as it always was", a.wheel == b.wheel && a.road == b.road && a.wheel > 0 && a.road > 0);
+    for (n = 1, i = 0; i < 400; i++) { float w, step = i % 7 ? .07f : .35f; anim_init(&a, r, 3, 0); anim_drive(&a, 1, i & 1 ? 13 : -13); anim_step(&a, step); w = a.wheel; anim_step(&a, step); w = fabsf(a.wheel - w); if (w > 3.1416f) w = 6.2832f - w; n &= w > .1f && w < .25f; } ok("few pictures a second: never so far on that the spokes seem to run backwards", n);
     anim_init(&a, p, 1, 0); RUN(a, 2); ok("and the standing car stands", a.wheel == 0); anim_drive(&a, 1, 4); anim_step(&a, 1 / 60.f); ok("opened while it drives: it does already", a.pace > 3.9f);
     printf("failures %d\n", bad); return bad;
 }
