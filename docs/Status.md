@@ -16,6 +16,7 @@ Read this first in a new session; keep it current. Details are in the other thre
   K3663. Buttons dark: the daytime strip, no glint (not behind the lists, where the car is a still picture). **The switch at Off shows the strip, too**: nothing tells it from Auto by day (Design.md).
   **The touch pad turns the car** (the owner's yes, 2027-01-02) at Car in the main menu, on "My car" and in drive select, and it goes back by itself after 5 s: Design.md, last part. New: `Turn.java`, `src/turn.c`, `tests/turn_check.c`.
   Passed for both: move, menu (all nine parts), same, live, live_car, station, draw, threads, the unit's compiler; on P3634 and K3341 every class and method used is there. Nothing of it tried in the car.
+  **Off shows the strip too: the owner's yes** (2027-01-02). **Where the time of a picture goes** (their yes): `menu.log` says it each time the menu closes, `a picture of the menu, on average: ...`: drawing, the chip, handing over, resting.
   Evaluated, not built: leaving out the car's far side (Design.md, "Ideas not built").
   **The wheels seemed to run backwards while driving** (the owner, 0.43): they turned the right way, but 53 to 70 degrees from one picture to the next at 11 to 14 pictures a second, and the spokes look the same
   after 36. Now slower, and never more than 14 degrees a picture (`anim.c`). Passed: move, menu, same, live, live_car. Log: `the buttons are lit: night`, `the buttons are not lit: day`.

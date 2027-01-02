@@ -35,7 +35,7 @@ say 1 1007; ok "drawn while it is on" yes "$(grew 5)"; there 1
 for id in 1008 1009 1010 1006 1003 1004 1005 1014 1007 1008; do say 1 $id; sleep .05; done; grew 20 > /dev/null
 printf "MR2 99 0 1003 0 0 -1 0 0 1\n1003 1 Half" > $T.menu; ok "a half-written file is not followed" yes "$(grew 10)"
 sleep 1.2; kill -STOP $P; sleep 2; kill -CONT $P; ok "it stood still for 2 s: said, and on what" yes "$(says 1 "^stalled: .* up to [2-9][0-9][0-9][0-9] ms, .* on: the menu, unit" && echo yes)"
-say 0 1008; ok "stops drawing when the menu closes" yes "$(still)"; ok "but goes on counting" yes "$(beats)"
+say 0 1008; ok "stops drawing when the menu closes" yes "$(still)"; ok "and says where the time of a picture went" yes "$(says 1 "^a picture of the menu, on average: drawing [0-9.]* ms" && echo yes)"; ok "but goes on counting" yes "$(beats)"
 say 1 1010; ok "opens again" yes "$(grew 5)"
 D=; for x in 0 60138002 60138004 60138006 60138008 60138010 60138012 60138014 -1; do say 1 1003 $x; D=$D$(grew 4); done; ok "the car in every drive mode" yesyesyesyesyesyesyesyesyes "$D"
 # drive <front> <set> <arrows> <level>: Audi drive select

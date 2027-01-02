@@ -51,6 +51,14 @@ static void stalls(double t, double took, double cpu, const Menu *m, int car, in
     if (took >= SLOW) { n++; if (took > worst) { worst = took; its = cpu; if (m->behind) snprintf(on, sizeof on, "a list, %d", m->behind); else strcpy(on, m->page ? "our page" : m->shown ? "the menu" : "nothing of ours"); if (!car) strcat(on, ", car loading"); } }
     if (!n || (!end && t - told < APART)) return;
     printf("stalled: %d x, up to %.0f ms, %.0f of it our processor time, on: %s, unit on for %.0f s\n", n, worst * 1000, its * 1000, on, t); fflush(stdout); n = 0; worst = 0; told = t; }
+/* Where the time of a picture in the menu goes, for the log: a line each time the menu closes, 20 at the most. Every 16th picture waits for the chip
+ * before it is handed over: only so its own time is known, and so seldom that it costs next to nothing. */
+enum { T_DRAW, T_CPU, T_CHIP, T_SWAP, T_REST, T_ALL };
+static struct { double s[T_ALL]; int n, chips; } spent;
+static void spent_say(void) {
+    static int lines; double *s = spent.s; int n = spent.n;
+    if (n >= 32 && lines++ < 20) { printf("a picture of the menu, on average: drawing %.1f ms (%.1f of it our processor time), then the chip %.1f, handing over %.1f, resting %.1f; %d pictures\n", s[T_DRAW] / n * 1000, s[T_CPU] / n * 1000, spent.chips ? s[T_CHIP] / spent.chips * 1000 : 0, s[T_SWAP] / (n - spent.chips) * 1000, s[T_REST] / n * 1000, n); fflush(stdout); }
+    memset(&spent, 0, sizeof spent); }
 static int look(Menu *m) { char b[MENU_SIZE]; int n, f = open(TMP ".menu", O_RDONLY); if (f < 0) return 0; n = read(f, b, sizeof b); close(f); return n > 0 && menu_parse(b, n, m); }
 /* The real car. Said once each, for the log: never how fast it goes. */
 static void car_does(Drive *d, double s) {
@@ -171,7 +179,7 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
             rest(&m, t, touched);
             continue; }
         if (!m.shown) {
-            if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); }
+            if (was.shown) { printf("shown for %.1f s, %ld pictures, longest %.0f ms\n", t - opened, frames, worst * 1000); fflush(stdout); spent_say(); }
             if (car) an.there = 1;
             /* The first picture of a background took 0.6 to 0.7 s in the car (0.35): each is drawn once now, unseen, while nothing else is on. */
             if (car && t - warmed > .3 && (i = scene_behind_number(warm)) >= 0) {
@@ -186,10 +194,13 @@ int live(int w, int h, int smooth, const char *kzb, int type, int line) {
         if (frames > 1 && t - last > worst) worst = t - last;
         anim_drive(&an, drive_known(&dr), drive_wheels(&dr)); anim_step(&an, (float)(t - last)); last = t;
         i = anim_front(&an); tx.title = i < m.n ? m.name[i] : NULL; tx.line = i + 1 == tx.car ? menu_mode(&m) : NULL;
-        scene_draw(w, h, &an, &tx); frames++;
+        { double a = now(), u = used(), b; int chip = spent.n % 16 == 15;
+        scene_draw(w, h, &an, &tx); frames++; b = now(); spent.s[T_DRAW] += b - a; spent.s[T_CPU] += used() - u;
+        if (chip) { glFinish(); a = now(); spent.s[T_CHIP] += a - b; spent.chips++; b = a; }
         if (!window_swap()) { printf("ERROR: a picture was refused\n"); rc = 6; break; }
+        a = now(); if (!chip) spent.s[T_SWAP] += a - b;
         while ((f = glGetError())) printf("ERROR: graphics 0x%lx\n", f);
-        rest(&m, t, touched);
+        b = now(); rest(&m, t, touched); spent.s[T_REST] += now() - b; spent.n++; }
     }
     stalls(now(), 0, 0, &m, car, 1);
     if (beat >= 0) close(beat);
