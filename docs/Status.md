@@ -4,7 +4,8 @@ Read this first in a new session; keep it current. Details are in the other thre
 
 ## Now
 
-- **Last build: 0.43** (2027-01-02), sent to the owner, not released on GitHub, not in a car yet. All 14 parts of the check passed on it.
+- **Last build: 0.44** (2027-01-02), sent to the owner, not released on GitHub, not in a car yet. All 14 parts of the check passed on it.
+- **0.43** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day. All 14 parts of the check passed on it.
 - **0.42** (2027-01-02), sent to the owner, not released on GitHub; in the owner's car since that day: **its lights are not told there** (InTheCar.md). All 14 parts of the check passed on it.
 - **0.41** (2026-12-31), release v0.41, the latest one on GitHub. All 13 parts of the check passed on it, its Java also against P3634 (1,781 screens) and K3341 (1,777).
   In the owner's car since 2026-12-31: the menus are right again (by their word, no logs yet). So are the arrows in Navigation, the Android Auto view
@@ -12,7 +13,11 @@ Read this first in a new session; keep it current. Details are in the other thre
 - **One package for everybody** since 0.41 (the owner, 2026-12-31): the C7-test zip. The one named K3663 was the same without READ-ME-FIRST and Swdlautorun.txt; it is not made any more
   (`tools/package.py`; changed after 0.41 was built, tried in a copy).
 - **What each family of cars tells about its lights** is in [Lights.md](Lights.md), for the menu on other cars.
-- **Changed since 0.43** (not built, not in the car): **the low beam goes with the lighting of the buttons** (`Real.java`; the owner's yes, 2027-01-02), as 0.43's own signal for it is most likely never filled in by
+- **New in 0.44: the installer copies all files at once** (issue #3, 2027-01-02). An RS 6 with P3634: 0.41's final script was cut off at 60 s with 180 of 851 files copied, no script among them, so the green menu said
+  "script not found". It started a program or more for each file; 0.42 raised the limit to 180 s (svintit), which would still have been tight with 926 files. Now one `ls`, one `awk`, one `cp`: in the stand-in unit
+  under 1 s instead of 32 s. The idea is the reporter's, whose own version of it worked in that car (their words): **the first car with P3634**. `result.txt` says at once that it has started, so an old result
+  cannot be taken for a new one. New tests in `tests/package_in_unit.sh`: few programs, cut off in the middle, no list, a file missing. Ours has not been tried in a car. Issue #2 asks for installing from USB: not tried, a tester is needed.
+- **Also new in 0.44** (changed since 0.43; not in the car yet): **the low beam goes with the lighting of the buttons** (`Real.java`; the owner's yes, 2027-01-02), as 0.43's own signal for it is most likely never filled in by
   K3663. Buttons dark: the daytime strip, no glint (not behind the lists, where the car is a still picture). **The switch at Off shows the strip, too**: nothing tells it from Auto by day (Design.md).
   **The touch pad turns the car** (the owner's yes, 2027-01-02) at Car in the main menu, on "My car" and in drive select, and it goes back by itself after 5 s: Design.md, last part. New: `Turn.java`, `src/turn.c`, `tests/turn_check.c`.
   Passed for both: move, menu (all nine parts), same, live, live_car, station, draw, threads, the unit's compiler; on P3634 and K3341 every class and method used is there. Nothing of it tried in the car.

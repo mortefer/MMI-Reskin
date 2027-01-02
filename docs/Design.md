@@ -202,7 +202,8 @@ Its unit folder: stage 1 (`mifs-stage1.img`: zlib from 0x800, then an image at t
 | 0.40 | wheels to choose in "My car", with a close look at the front wheel; a hint in the main menu that a colour can be chosen; the car is drawn first, 18 % less painting (without smooth edges); smooth edges off unless chosen; stalls in the logs | 45 minutes in the owner's car without a hang; **Tone, Telephone and Setup MMI with Audi's old pictures** |
 | 0.41 | Audi's old pictures in our places mended; Tone without the driver's side wheels; the route's arrows point to the pin; Android Auto seen from further back; station logos in the testers' package too, with a notice | in the owner's car: menus, arrows, Android Auto view and Tone's wheels as meant; Tone slow to appear right after the start |
 | 0.42 | the real car's lights on the 3D car, wheels and Navigation's road stand and roll with it; installing turns the 3D menu on; Telephone closer; the drive mode under "Car" visible; our look for the clock bar and the car's height; logs to a USB stick too | in the owner's car: runs; its lights are not told there, reverse and movement are |
-| 0.43 | the first click after a start goes the right way; low beam from a second service, reversing lights, the wheels turn back in reverse | not tried |
+| 0.43 | the first click after a start goes the right way; low beam from a second service, reversing lights, the wheels turn back in reverse | in the owner's car: runs; low beam is not told that way, the lighting of the buttons is |
+| 0.44 | low beam with the lighting of the buttons, the daytime strip while they are dark; the touch pad turns the car; slower wheels; the log says where the time of a picture goes; the installer copies all files at once (issue #3) | not tried |
 
 ## Pictures (outside this repo)
 
@@ -732,7 +733,7 @@ The owner's idea and yes to the pictures, 2027-01-02. `Real.java` asks the car, 
   `tools/others/`. 0.29's Java on P3634 and K3341: 2,818 uses checked, none missing, all 1,781 and 1,777 screens open, pop-ups too.
 - Green menu 13 (12 until 0.38), `logs.sh`: our logs on the card, for testers without SSH; no VIN, phone data or places.
 
-## The touch pad turns the car (after 0.43, not tried in the car yet)
+## The touch pad turns the car (0.44, not tried in the car yet)
 
 - **Where** (the owner, 2027-01-02): at Car in the main menu, on "My car" while the whole car is to be seen, in drive select. Not behind the lists: the car there is a still picture, 0.6 s for a new one.
 - **How it feels**: once across the pad is a good half turn, all the way round as often as one likes; up and down from just over the floor to some 49 degrees from above. It follows the finger softly, stays as it was left and goes back

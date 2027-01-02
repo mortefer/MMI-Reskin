@@ -116,6 +116,16 @@ install)
     ok "both packages take the same trains" "3 `cat /t/others/MmiReskin/unit/trains.txt`" "`grep -c . /t/card/MmiReskin/unit/trains.txt` `cat /t/card/MmiReskin/unit/trains.txt`"
     for t in "P3634 ER" "K3341 US"; do train $t; card; ok "$t: installs with the logos too" MMIRESKIN_INSTALLED "`upd`"; sh $D/uninstall.sh > /dev/null; same "$t"; done
     train K3663; card; head -c 1000 /t/card/MmiReskin/unit/mmi3d > $K/unit/mmi3d; ok "damaged card refused" MMIRESKIN_FAILED "`upd`"; same "after it"
+    card; rm $K/unit/menu_on.sh; ok "a file missing on the card: refused, and named" "MMIRESKIN_FAILED 1" "`upd` `grep -c '^menu_on.sh is missing' $K/result.txt`"; same "after it"
+    card; : > $K/unit/files.lst; ok "no list of files: refused" MMIRESKIN_FAILED "`upd`"; same "after it"
+    # Few programs however many files: one car was too slow for some of them for each file, and the update cut it off in the middle.
+    cp /bin/cp /simtools/cp.real
+    rm -f /bin/cp; { echo '#!/bin/sh'; echo 'echo x >> /tmp/copies'; echo 'if [ -f /tmp/cut ] && [ $# -gt 100 ]; then /simtools/cp.real $1 $2 $3 /mnt/app/mmi-reskin/; for p in /proc/[0-9]*; do case "`/simtools/tr "\000" " " < $p/cmdline 2>/dev/null`" in *final/setup.sh*) kill -9 ${p#/proc/} ;; esac; done; exit 1; fi'; echo 'exec /simtools/cp.real "$@"'; } > /bin/cp; chmod 755 /bin/cp
+    card; echo old > $K/unit/old.png; rm -f /tmp/copies; ok "installs in a few steps" "MMIRESKIN_INSTALLED few" "`upd` `[ \`wc -l < /tmp/copies\` -lt 20 ] && echo few`"; ok "a file that is not in the list stays on the card" no "`[ -f $D/old.png ] && echo yes || echo no`"
+    sh $D/uninstall.sh > /dev/null; same "after it"
+    card; echo MMIRESKIN_INSTALLED > $K/result.txt; : > /tmp/cut; upd > /dev/null; ok "cut off in the middle: the card says so, and no result of before" "1 0" "`grep -c 'it was cut off' $K/result.txt` `grep -c '^MMIRESKIN_' $K/result.txt`"; ok "Audi's menu then" "3 stock" "`echo \`ls $D | wc -l\`` `start`"
+    rm /tmp/cut; ok "once more: installed" "MMIRESKIN_INSTALLED ours" "`upd` `start`"; : > $K/UNINSTALL; ok "and off again" MMIRESKIN_REMOVED "`upd`"; same "after it"
+    rm -f /bin/cp; /simtools/cp.real /simtools/cp.real /bin/cp; chmod 755 /bin/cp; rm -f /tmp/copies
     card; echo 900 > /tmp/free; ok "no room: refused" MMIRESKIN_FAILED "`upd`"; rm /tmp/free; same "after it"
     ;;
 run)

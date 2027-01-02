@@ -8,8 +8,8 @@ FOR WHICH CARS
   A6 / A7 C7.5 (also S and RS) with one of these software versions:
 @TRAINS@
   Any other version is refused and nothing is changed.
-  It has run in two cars so far: an A6 allroad with K3663 and a US car with
-  K3341. P3634 was checked on a computer only.
+  It has run in three cars so far: an A6 allroad with K3663, a US car with
+  K3341 and an RS 6 with P3634 (0.41, with its installer changed).
 
 PLEASE KNOW THIS FIRST
   - One car's MMI froze once while this was on, then restarted by itself. While
@@ -26,7 +26,8 @@ PLEASE KNOW THIS FIRST
 BEFORE YOU START
   - Park. Do not install, test or change settings while driving.
   - Engine running outdoors, or a charger connected.
-  - You need an empty SD card (FAT32, 2 to 32 GB).
+  - You need an empty SD card (FAT32, 2 to 32 GB), best formatted anew: with
+    other update folders on it the update started again and again in one car.
   - The green engineering menu turns the 3D menu on again after you turned it off,
     and saves logs. It opens with BACK and the lower left of the four keys around the knob, held
     together; some owners report a long press of MENU instead.
@@ -40,7 +41,10 @@ INSTALL
   2. Put it in SD slot 1, the other slot empty. The update starts by itself
      within about two minutes. Let it finish, do not switch anything off. If it
      asks about versions or a tester, press Cancel.
-     MmiReskin/result.txt on the card then ends in MMIRESKIN_INSTALLED.
+     MmiReskin/result.txt on the card then ends in MMIRESKIN_INSTALLED. It does
+     not? Then it was cut off or refused: read what it says.
+     0.41 did not install fully in some cars (the green menu then said "script not
+     found"). Just install this version over it.
      It starts by itself only once: Swdlautorun.txt on the card is renamed to
      _Swdlautorun.txt right at the beginning.
      Nothing happens? Hold BACK and the upper left key at the knob together
@@ -64,9 +68,13 @@ WHAT TO LOOK AT
   - Radio, Media, Tone, Phone: the new look, with the car behind the lists?
   - Change the volume while a list is open. Reversing camera, a phone call.
   - Is the map in the cockpit as smooth as before?
-  - Parked, engine on, main menu open: do the lights of the car in the picture
-    follow yours (low and high beam, signals, hazards, brake, reverse)? Not every
-    car tells the MMI about its lights; those it does not tell stay as they are.
+  - Parked, engine on, main menu open: the car in the picture shows low beam and
+    rear lights when the buttons are lit, and the daytime strip when they are
+    dark, also with the light switch at Off. Reverse: reversing lights behind.
+    Turn signals, hazards, brake lights and high beam do NOT show: a C7 does not
+    tell the MMI about them.
+  - The touch pad turns the car: at "Car" in the main menu, on "My car" and in
+    drive select. It goes back by itself after 5 seconds.
 
 IF SOMETHING IS WRONG
   - First, BEFORE any (other) restart: green menu, "13. Save the logs on the

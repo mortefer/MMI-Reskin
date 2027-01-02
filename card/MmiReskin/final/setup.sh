@@ -25,7 +25,16 @@ if [ -f "$CARD/Swdlautorun.txt" ]; then
     fi
 fi
 
-bytes() { wc -c < "$1" | sed 's/ //g'; }
+# whole <folder>: is every file of files.lst in there, with its size? Names the first that is not. All files at once: a program or
+# more for each of them took one car longer than the update allows its final script, which was then cut off in the middle.
+whole() {
+    ls -l "$1" | awk -v LIST="$PKG/unit/files.lst" '
+        { have[$NF] = $5 }
+        END {
+            while ((getline LINE < LIST) > 0) { split(LINE, F, " "); N++; if (have[F[1]] != F[2]) { print F[1] " is missing or damaged."; exit 1 } }
+            if (!N) { print "The list of files is missing."; exit 1 }
+        }'
+}
 
 # Everything off again, by the files of this card, whatever is on the unit.
 remove() {
@@ -49,9 +58,7 @@ install() {
     if [ ! -f /eso/content.kzb ] && [ ! -f /mnt/app/eso/content.kzb ]; then echo "The unit's 3D file is missing."; return 1; fi
     if [ ! -f /eso/bin/apps/dmdt ]; then echo "The unit's screen tool is missing."; return 1; fi
     # The whole package must be readable before anything is written.
-    while read -r NAME SIZE; do
-        if [ ! -f "$PKG/unit/$NAME" ] || [ "`bytes "$PKG/unit/$NAME"`" != "$SIZE" ]; then echo "$NAME on the card is missing or damaged."; return 1; fi
-    done < "$PKG/unit/files.lst"
+    whole "$PKG/unit" || { echo "So the card is not complete."; return 1; }
     FREE=`df -k /mnt/app | awk '$NF ~ /^\/mnt\/app\/?$/ { print $4; exit }'`
     echo "Free on /mnt/app: $FREE KB"
     if [ -z "$FREE" ] || [ "$FREE" -lt $NEED_KB ]; then echo "Not enough room."; return 1; fi
@@ -60,10 +67,10 @@ install() {
     mount -uw /mnt/app || { echo "Could not make /mnt/app writable."; return 1; }
     rm -rf /mnt/app/mmi-reskin /mnt/app/mmi-reskin.new
     mkdir -p $DIR || { echo "Could not make $DIR."; return 1; }
-    while read -r NAME SIZE; do
-        if ! cp "$PKG/unit/$NAME" "$DIR/$NAME" || [ "`bytes "$DIR/$NAME"`" != "$SIZE" ]; then echo "$NAME did not arrive whole."; return 1; fi
-        chmod 755 "$DIR/$NAME"
-    done < "$PKG/unit/files.lst"
+    # Only what is in the list: the card may hold files of an older version. By their names alone, from inside the folder: short enough for one call.
+    FILES=`awk '{ print $1 }' "$PKG/unit/files.lst"`
+    ( cd "$PKG/unit" && cp $FILES $DIR/ && cd $DIR && chmod 755 $FILES ) || { echo "Could not copy the files."; return 1; }
+    whole $DIR || { echo "So not everything arrived on the unit."; return 1; }
     # The update copied the green menu page already; not on every way in.
     if ! cp "$PKG/GEM/mmi-reskin.esd" $ESD; then echo "Could not write the green menu page."; return 1; fi
     # Every installation turns the menu on, the first one too: nobody needs the green menu for it.
@@ -84,6 +91,9 @@ install() {
     return 0
 }
 
+# On the card before anything is done, in the place of the result of a run before: who finds no result below it knows that it was cut off.
+echo "Started. Does the last line not say INSTALLED, REMOVED or FAILED? Then it was cut off: start the update once more." > "$PKG/result.txt"
+sync
 {
     echo "MMI-Reskin `cat "$PKG/unit/version.txt"`"
     DO=install
@@ -99,5 +109,5 @@ install() {
         remove
         echo MMIRESKIN_FAILED
     fi
-} > "$PKG/result.txt" 2>&1
+} >> "$PKG/result.txt" 2>&1
 sync

@@ -32,7 +32,7 @@ light and scene for each item. The screens behind the menu have a new look too:
 lists, corner buttons, windows, colours and font, with the car moving behind them.
 
 **A test version, at your own risk.** It is not made or approved by Audi. So far
-it has run in two cars, one in Europe and one in the US.
+it has run in three cars, an A6 allroad, a C7.5 in the US and an RS 6.
 
 ## Which cars
 
@@ -41,7 +41,7 @@ A6 / A7 C7.5, also S and RS, with one of these software versions:
 | Version | |
 |---|---|
 | `MHI2_ER_AU57x_K3663_1` | runs in a car |
-| `MHI2_ER_AU57x_P3634` | checked on a computer only |
+| `MHI2_ER_AU57x_P3634` | in an RS 6, 0.41 with its installer changed (issue #3) |
 | `MHI2_US_AU57x_K3341` | runs in a car |
 
 The installer refuses every other version and changes nothing there.
