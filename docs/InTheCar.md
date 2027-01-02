@@ -31,6 +31,11 @@ As of 2026-12-31. The user's car: A6 allroad C7.5, 3.0 TDI, MHI2_ER_AU57x_K3663_
   Ours stalled twice, 461 and 369 ms with 6 and 12 ms of our own work. **The interface stood still for 3.9 s once**, from the open main menu to a screen that is not ours, about 2.5 minutes
   after the unit's start; our picture missed 0.46 s at the most around then. The longest one seen so far. Which entry was pressed is not in the log, nor why;
   probably Android Auto (the owner, from memory). To compare: the same switch with the 3D menu off, and a second time in the same run.
+- **0.42 (2027-01-02, logs of 10:09, the first minutes after installing)**: runs, no error. **The car's lights do not come**: `the car has: daytime 0/0, low 0/0, high 0/0, signals 0/0, brake 0/0,
+  rear fog 0/0, gear 0/0`, and 0 is Audi's "not existing". The owner saw no headlights and no signals in the picture. What does come: reverse gear (the other service) and the speed.
+  So the lamps glint as before. None of Audi's own Java uses the lights from there either. Not tried yet: `DimmedHeadlight` (5) of `DSIGeneralVehicleStates`, by its name the low beam.
+  Signals, brake and high beam: no other source found in Audi's Java interfaces. Another car may tell them.
+  A fault of ours: with the lights not known `drive_wheels` does not see the reverse gear, so the wheels roll forwards then.
 
 ## STOP: the unit hung and restarted, with ACC and brake guard faults (reported 2026-12-30, evening)
 
